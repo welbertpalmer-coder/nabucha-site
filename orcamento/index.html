@@ -356,6 +356,18 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
         <div class="row2" data-v="feito"><button class="sec" id="voz-desfazer">Desfazer</button><button class="mic" id="voz-mais"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> Gravar mais</button></div>
         <div class="voz-links"><button class="link" id="voz-mao" data-entrada="mao">Prefiro preencher na mão</button><button class="link" id="voz-todos" data-entrada="mao">Ver todos os campos</button></div>
       </div>
+      <div class="card">
+        <h2 id="jeito-h">Como vai cobrar este serviço?</h2>
+        <p class="jeito-res" id="jeito-res" hidden></p>
+        <div class="cmp jeito" id="jeito">
+          <button class="opt" data-jeito="diaria"><strong>Por diária</strong><span>Dias de serviço × diária</span></button>
+          <button class="opt" data-jeito="custo"><strong>Custos + lucro</strong><span>Dias, equipe e gastos, mais o seu lucro</span></button>
+          <button class="opt" data-jeito="m2"><strong>Por m²</strong><span>Mede os cômodos, preço por m²</span></button>
+          <button class="opt" data-jeito="fechado"><strong>Preço fechado</strong><span>Você diz o valor no fim</span></button>
+        </div>
+        <p class="hint" id="jeito-hint"></p>
+      </div>
+      <div id="slot1"></div>
       <div class="card" id="rooms-card">
         <h2 id="rooms-h">Cômodos</h2>
         <p class="hint" id="rooms-hint">Só largura e comprimento, em metros. O resto vem do padrão: toque em "ajustar" se for diferente.</p>
@@ -372,18 +384,6 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
           <button class="chip add" data-add="Outro">+ Outro</button>
         </div>
         </div>
-      </div>
-      <div id="slot1"></div>
-      <div class="card">
-        <h2 id="jeito-h">Como vai cobrar este serviço?</h2>
-        <p class="jeito-res" id="jeito-res" hidden></p>
-        <div class="cmp jeito" id="jeito">
-          <button class="opt" data-jeito="custo"><strong>Custos + lucro</strong><span>Dias, equipe e gastos, mais o seu lucro</span></button>
-          <button class="opt" data-jeito="diaria"><strong>Por diária</strong><span>Dias de serviço × diária</span></button>
-          <button class="opt" data-jeito="m2"><strong>Por m²</strong><span>Mede os cômodos, preço por m²</span></button>
-          <button class="opt" data-jeito="fechado"><strong>Preço fechado</strong><span>Você diz o valor no fim</span></button>
-        </div>
-        <p class="hint" id="jeito-hint"></p>
       </div>
     </section>
 
@@ -506,7 +506,7 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
       <h2>O essencial</h2>
       <p class="sub">Cobra normalmente por</p>
       <div class="seg" role="group" aria-label="Modo padrão" id="cfg-modo">
-        <button data-modo="custo">Custos + lucro</button><button data-modo="diaria">Diária</button><button data-modo="m2">m²</button><button data-modo="fechado">Fechado</button>
+        <button data-modo="diaria">Diária</button><button data-modo="custo">Custos + lucro</button><button data-modo="m2">m²</button><button data-modo="fechado">Fechado</button>
       </div>
       <div class="row">
         <label class="money">Sua diária<input id="cfg-diaria" inputmode="decimal"></label>
@@ -698,7 +698,7 @@ const DEF_CFG={
     {k:'descasca',nome:'Descascando ou bolhas',dias:'1',preco:'150',txt:'Raspar a tinta solta e firmar a parede.'},
     {k:'infil',nome:'Infiltração ou umidade',dias:'0',preco:'0',aviso:true,txt:'Resolver a causa antes de pintar. Fica fora do serviço e da garantia.'}
   ],
-  linha:'standard',modo:'custo',diaria:'300',ajud:'180',lucro:'20',dificil:'20',garantia:'1 ano com tinta premium; 6 meses nas outras linhas.',
+  linha:'standard',modo:'diaria',diaria:'300',ajud:'180',lucro:'20',dificil:'20',garantia:'1 ano com tinta premium; 6 meses nas outras linhas.',
   prep:'0,5',validade:'7',pay:['Pix','50% de entrada'],showMat:true,num:1,visto:false
 };
 const ACAB={fosco:'Fosco',acet:'Acetinado',semi:'Semibrilho',brilho:'Brilho'};
@@ -725,7 +725,7 @@ if(!C){C=clone(DEF_CFG);try{const old=JSON.parse(localStorage.getItem('nabucha-p
 let view='orc';
 // Configuração rápida (primeira vez): 4 perguntas curtas antes do formulário de Meus preços.
 const RAP=[
-  {q:'Como você cobra mais?',op:[['m2','Por m²'],['diaria','Por diária'],['custo','Custos + lucro'],['fechado','Preço fechado']],ev:'rapido-cobra',
+  {q:'Como você cobra mais?',op:[['diaria','Por diária'],['custo','Custos + lucro'],['m2','Por m²'],['fechado','Preço fechado']],ev:'rapido-cobra',
    set:v=>{C.modo=v;if(!O.rooms.length&&!O.cliente.nome&&O.step===1)O.modo=v}},
   {q:'Quanto é a sua diária?',valor:true},
   {q:'Trabalha com ajudante?',op:[['0','Sozinho'],['1','1 ajudante'],['2','2 ou mais']],ev:'rapido-equipe',
@@ -806,7 +806,7 @@ function roomPad(r){
   return`pé-direito <b>${esc(r.h||'?')}</b> · ${r.teto?'com teto':'sem teto'} · ${r.portas} ${r.portas===1?'porta':'portas'} · ${r.janelas} ${r.janelas===1?'janela':'janelas'}`;
 }
 function renderRooms(){
-  {const t=document.getElementById('teste-quarto');if(t)t.hidden=O.rooms.length>0||ehExemplo();}
+  {const t=document.getElementById('teste-quarto');if(t)t.hidden=O.rooms.length>0||ehExemplo()||(!porM2()&&!O.medir);}
   $('#rooms').innerHTML=O.rooms.map(r=>{
     const falta=r.modo==='med'&&!(num(r.l)&&num(r.c));
     if(O.entrada==='voz'&&O.vozCampos&&!r.edit&&!falta&&!r.aberto){const a=areas(r);
@@ -876,12 +876,12 @@ function renderJeito(){
   $('#jeito-res').innerHTML=`<span>${esc(MODOS[O.modo]||'')}</span><button class="link" data-jeito-abrir>trocar</button>`;
   $('#jeito-hint').textContent=JEITO_HINT[O.modo]||'';
   const m=porM2(),fech=!m&&!O.medir&&!O.rooms.length;
-  $('#rooms-h').textContent='Cômodos';
-  $('#rooms-hint').textContent=m?'Só largura e comprimento, em metros. O resto vem do padrão: toque em "ajustar" se for diferente.':'Só largura e comprimento, em metros. O Na Bucha calcula o material e sugere os dias. Sem medidas? Diga os dias logo abaixo.';
+  $('#rooms-h').textContent=m?'Cômodos':'Medidas (opcional)';
+  $('#rooms-hint').textContent=m?'Só largura e comprimento, em metros. O resto vem do padrão: toque em "ajustar" se for diferente.':(fech?'Se quiser, meça os cômodos: o Na Bucha calcula a tinta e sugere os dias.':'Só largura e comprimento, em metros. O Na Bucha calcula o material e sugere os dias.');
   $('#medir').hidden=!fech;$('#rooms-in').hidden=fech;
   // card de dias: no 1º passo quando não é por m²; na revisão quando é
   const slot=m?$('#slot3'):$('#slot1');if($('#dias-card').parentNode!==slot)slot.appendChild($('#dias-card'));
-  $('.steps [data-go="1"]').textContent='1 · Cômodos';
+  $('.steps [data-go="1"]').textContent=m?'1 · Cômodos':'1 · Serviço';
 }
 function renderDias(){
   $('#dias').value=O.diasM;$('#erro').value=O.erroM;$('#aj-n').textContent=nAjud();
