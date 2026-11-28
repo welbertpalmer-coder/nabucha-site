@@ -292,6 +292,12 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 .entrada .ter[hidden]{display:none}.entrada .rodape{text-align:center}.entrada .rodape a{color:inherit;font-weight:600}
 .rapido{border:2px solid #1F3BFF}.rapido h2{margin:0 0 6px}.rap-op{display:flex;flex-wrap:wrap;gap:8px}
 #v-cfg.rap>*:not(#rapido):not(h1){display:none!important}body.rap .bar{visibility:hidden}
+.mapa{position:relative;border-radius:14px;overflow:hidden;background:#EAF0FF;aspect-ratio:1/1;max-height:340px}.mapa svg{width:100%;height:100%;display:block}
+.mapa .br{fill:#C9D5FF;stroke:#1F3BFF;stroke-width:1.2;vector-effect:non-scaling-stroke}.mapa circle{fill:#1F3BFF;opacity:0;transition:opacity .4s}.mapa circle.on{opacity:.85}.mapa circle.eu{fill:#FF5A1F}
+.capi-mapa{position:absolute;left:50%;top:50%;width:64px;margin:-70px 0 0 -32px;opacity:0;transform:scale(.4);transform-origin:50% 100%;transition:opacity .3s,transform .4s cubic-bezier(.3,1.6,.6,1)}
+.capi-mapa.on{opacity:1;transform:scale(1);animation:tchau .9s ease-in-out .4s 3}@keyframes tchau{0%,100%{rotate:0deg}25%{rotate:-12deg}75%{rotate:12deg}}
+#media-txt.entra{animation:entra .5s ease 1.9s both}@keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.capi-mapa.on{animation:none}#media-txt.entra{animation:none}.mapa circle{transition:none}}
 .media{border:2px solid #1F3BFF;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;margin-top:10px}.media h3{font-family:var(--display);font-size:18px;margin:0}.media p{margin:0}
 </style>
 <script src="/registro.js"></script>
@@ -1606,14 +1612,28 @@ function precosResumo(){const sv={};C.svcs.slice(0,6).forEach(x=>{if(x.base)sv[x
   return JSON.stringify({m:C.modo,d:C.diaria,a:C.ajud,l:C.lucro,t:C.linha,e:C.equipe||'',c:String(C.pintor.cidade||'').slice(0,40),sv}).slice(0,300)}
 function compartilhar(){R.ev('precos-compartilhados',precosResumo());if(R.enviar)R.enviar()}
 // Busca a média da cidade do mesmo jeito de cobrar. O servidor só responde para quem compartilhou.
+// Mapa: pontos só por cidade (coordenada aproximada). Mesma projeção usada para desenhar o contorno do Brasil.
+const MX=lon=>(lon+74.2)*10*Math.cos(Math.PI/12),MY=lat=>(5.4-lat)*10;
+function desenharMapa(j){const box=$('#mapa');if(!box||!Array.isArray(j.pontos))return;box.hidden=false;
+  const ns='http://www.w3.org/2000/svg',g=$('#mapa-g'),pts=$('#mapa-pts'),calmo=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  pts.innerHTML='';const eu=j.eu?[MX(j.eu[1]),MY(j.eu[0])]:null;
+  j.pontos.forEach((p,i)=>{const c=document.createElementNS(ns,'circle');const x=MX(p[1]),y=MY(p[0]);c.setAttribute('cx',x.toFixed(1));c.setAttribute('cy',y.toFixed(1));
+    c.setAttribute('r',String(Math.min(7,2.5+Math.sqrt(p[2]))));if(eu&&Math.abs(x-eu[0])<.5&&Math.abs(y-eu[1])<.5)c.classList.add('eu');pts.appendChild(c);
+    setTimeout(()=>c.classList.add('on'),calmo?0:80+i*25)});
+  if(!eu)return;const S=5,fim=[191-S*eu[0],196-S*eu[1]],t0=performance.now(),dur=calmo?0:1500;
+  const passo=t=>{const k=dur?Math.min(1,(t-t0)/dur):1,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,s=1+(S-1)*e;
+    g.setAttribute('transform','translate('+(fim[0]*e).toFixed(2)+' '+(fim[1]*e).toFixed(2)+') scale('+s.toFixed(3)+')');
+    if(k<1)requestAnimationFrame(passo);else{const cp=$('#capi-mapa');if(cp)cp.classList.add('on')}};
+  setTimeout(()=>requestAnimationFrame(passo),calmo?0:500)}
 function brlM(v){return 'R$ '+Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2})}
 function buscarMedia(espera,tentativas){
   if(!R.url||!R.vid){const t=$('#media-txt');if(t)t.textContent='A média aparece aqui quando tiver pintores suficientes na sua cidade.';return}
   setTimeout(()=>{fetch(R.url+'/media?vid='+encodeURIComponent(R.vid())).then(r=>r.json().then(j=>({st:r.status,j}))).then(({st,j})=>{
     const t=$('#media-txt');if(!t)return;
     if(st===403&&tentativas>0)return buscarMedia(3000,tentativas-1);
-    if(st!==200){t.textContent='Não consegui buscar a média agora. Tente de novo depois de outro orçamento.';return}
-    const modo=(MODOS[j.metodo]||'').toLowerCase(),cid=j.cidade||C.pintor.cidade||'sua cidade';
+    const modo=(MODOS[j.metodo||C.modo]||'').toLowerCase(),cid=j.cidade||C.pintor.cidade||'sua cidade';
+    if(st!==200||typeof j.pronto!=='boolean'){t.textContent='A média de quem cobra '+modo+' em '+cid+' aparece aqui quando tiver pintores suficientes.';return}
+    desenharMapa(j);t.classList.add('entra');
     if(!j.pronto){t.textContent=(j.pintores===1?'Por enquanto só você cobra ':'Por enquanto são '+j.pintores+' pintores que cobram ')+modo+' em '+cid+'. A média aparece quando tiver '+j.minimo+'.';return}
     const v=j.valores||{},L=[],sv=svByK('pint');
     if(v.diaria!=null)L.push((j.metodo==='fechado'?'Diária de referência':'Diária')+': média '+brlM(v.diaria)+(C.diaria?' (a sua: '+brlM(num(C.diaria))+')':''));
@@ -1623,7 +1643,7 @@ function buscarMedia(espera,tentativas){
   }).catch(()=>{const t=$('#media-txt');if(t)t.textContent='Sem internet agora. A média aparece no próximo envio.'})},espera)}
 function renderMedia(){const el=$('#media');if(ehExemplo()){el.hidden=true;return}
   const cid=esc(C.pintor.cidade||'sua cidade'),nota='<p class="hint" style="margin:0">A média da cidade é montada com os preços de quem compartilha. Compartilhe os seus pra ver também.</p>';
-  if(C.compartilha===true){el.innerHTML='<h3>Média de '+cid+'</h3><p id="media-txt">Buscando a média de quem cobra '+esc((MODOS[C.modo]||'').toLowerCase())+'…</p>';el.hidden=false;buscarMedia(1500,1);return}
+  if(C.compartilha===true){el.innerHTML='<h3>Média de '+cid+'</h3><div class="mapa" id="mapa" hidden><svg viewBox="0 0 382 392" aria-label="Mapa do Brasil com os pintores do Na Bucha"><g id="mapa-g"><path class="br" d="M71,42L75,46L79,46L82,44L83,47L86,45L89,42L92,41L95,40L98,36L102,34L105,31L101,30L98,29L98,26L96,22L96,19L93,15L91,12L96,13L99,15L102,15L105,15L108,17L111,15L114,12L117,13L120,12L123,10L127,9L130,6L131,3L134,2L137,3L137,6L136,9L139,9L140,12L142,15L139,18L139,21L137,24L137,27L138,30L140,33L140,36L143,39L146,41L149,42L152,41L153,38L156,39L159,37L162,35L165,34L168,35L171,35L174,35L177,34L174,31L177,29L182,30L185,29L188,29L190,32L193,32L196,32L199,31L202,31L205,32L208,30L210,25L211,22L213,19L215,16L218,13L221,12L223,17L224,21L226,27L227,30L227,33L229,36L232,36L235,40L234,43L231,46L228,50L225,52L221,55L220,58L217,62L216,65L215,68L212,68L209,69L213,70L218,68L221,66L224,64L226,67L227,70L230,74L233,73L236,73L240,71L240,74L239,77L238,80L239,77L241,73L246,69L249,70L248,67L250,64L252,61L255,61L258,61L261,61L264,62L267,64L270,64L273,66L276,67L279,70L282,69L285,71L287,75L284,77L287,76L287,79L286,82L285,85L288,81L291,79L290,82L293,80L297,79L302,79L305,81L309,82L312,81L315,83L318,83L322,83L326,82L331,83L334,85L337,86L340,88L343,91L346,93L349,96L352,98L356,101L360,103L363,105L367,105L373,105L376,110L377,113L378,116L379,122L381,127L380,130L380,133L379,138L377,143L375,146L373,149L370,151L368,155L365,159L362,161L358,165L356,168L355,171L353,175L350,179L347,182L343,180L342,183L340,187L339,190L340,194L339,201L340,207L341,210L341,213L340,216L339,219L339,222L338,226L338,230L336,233L334,237L333,240L333,247L332,250L329,254L327,257L327,260L323,262L321,266L320,269L321,273L315,276L311,280L311,283L305,283L302,284L301,281L299,284L296,284L293,285L290,284L286,285L283,288L280,290L277,292L274,292L266,295L261,299L257,302L254,304L251,308L248,308L248,312L247,316L247,319L247,323L248,326L247,330L247,335L245,338L243,341L239,345L236,348L233,352L231,358L228,363L225,367L220,371L216,373L220,370L222,367L225,365L226,362L227,358L224,358L222,355L223,358L221,362L220,365L217,366L214,369L213,373L213,376L210,383L207,387L201,391L200,386L202,383L203,380L200,379L198,376L195,373L192,371L189,369L186,368L183,366L180,363L177,365L176,362L172,358L169,356L166,355L162,357L162,354L165,351L168,348L170,345L173,343L175,340L178,338L180,335L183,333L186,331L189,329L192,328L195,326L198,323L198,318L198,315L196,311L193,309L190,310L191,306L191,303L192,299L192,296L191,293L188,293L185,294L182,294L181,291L180,288L180,285L179,282L178,279L175,277L172,276L169,276L166,276L163,276L160,275L157,275L157,272L157,269L158,266L158,263L157,260L156,257L157,254L155,251L157,248L158,245L159,241L161,237L160,233L159,230L154,228L152,225L152,221L153,218L147,217L143,217L139,217L135,217L135,213L135,209L132,205L135,205L134,200L133,197L133,194L131,191L128,190L123,189L120,189L117,186L114,185L111,184L108,182L105,181L102,179L99,179L96,179L93,176L90,174L88,171L86,168L85,165L85,161L85,158L86,155L86,152L83,152L80,152L77,152L74,153L68,157L64,159L61,161L58,162L55,165L52,165L48,164L45,164L42,163L38,164L35,163L34,160L34,156L34,152L35,149L32,151L29,154L25,154L22,154L19,154L19,151L15,149L11,148L12,145L10,142L8,139L6,136L4,133L2,130L3,127L4,124L7,121L10,119L10,116L10,113L12,110L12,107L15,105L18,102L21,100L24,99L27,98L30,98L33,96L37,96L40,97L41,94L42,91L43,88L43,84L44,81L44,77L45,74L46,70L46,66L45,63L45,60L42,58L40,55L40,52L40,48L43,48L46,47L49,48L49,45L46,44L43,43L42,39L45,36L49,37L53,37L56,37L58,34L61,37L64,34L68,36L69,40ZM237,56L240,56L245,56L248,56L249,59L248,62L246,65L245,68L242,68L239,69L236,72L233,71L230,72L227,69L226,66L226,63L226,60L228,57L231,55L237,56Z"/><g id="mapa-pts"></g></g></svg><img class="capi-mapa" id="capi-mapa" src="/img/capi/capi-feliz.webp" alt="Capi acenando na sua cidade"></div><p id="media-txt">Buscando a média de quem cobra '+esc((MODOS[C.modo]||'').toLowerCase())+'…</p>';el.hidden=false;buscarMedia(1500,1);return}
   else if(C.compartilha===false)el.innerHTML=nota+'<button class="link" data-media="sim" style="align-self:flex-start;min-height:44px">Compartilhar meus preços</button>';
   else el.innerHTML='<h3>Quer saber se tá cobrando certo?</h3><p>Seus preços entram na média de '+cid+', sem nome nem telefone. Você vê a média assim que tiver pintores suficientes.</p><button class="mic" data-media="sim" style="width:100%">Sim, quero comparar</button><button class="link" data-media="nao" style="min-height:44px">Agora não</button>'+nota;
   el.hidden=false}

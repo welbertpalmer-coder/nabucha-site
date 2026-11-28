@@ -96,7 +96,7 @@ async function tabela(db) {
     id INTEGER PRIMARY KEY AUTOINCREMENT, quando TEXT NOT NULL, tipo TEXT NOT NULL, nome TEXT, pagina TEXT,
     detalhe TEXT, nota INTEGER, contato TEXT, vid TEXT, sid TEXT, versao TEXT, aparelho TEXT)`).run();
   const cols = (await db.prepare(`PRAGMA table_info(registros)`).all()).results.map(c => c.name);
-  for (const c of ['cidade', 'uf', 'pais', 'origem']) if (!cols.includes(c)) await db.prepare(`ALTER TABLE registros ADD COLUMN ${c} TEXT`).run();
+  for (const c of ['cidade', 'uf', 'pais', 'origem', 'lat', 'lon']) if (!cols.includes(c)) await db.prepare(`ALTER TABLE registros ADD COLUMN ${c} TEXT`).run();
   tabelaPronta = true;
 }
 async function registrar(req, env, origin) {
@@ -116,12 +116,15 @@ async function registrar(req, env, origin) {
   const agora = new Date().toISOString().replace('T', ' ').slice(0, 19);
   const cf = req.cf || {};
   const cidade = corta(cf.city, 60), uf = corta(cf.regionCode || cf.region, 10), pais = corta(cf.country, 4);
-  const ins = env.DB.prepare(`INSERT INTO registros (quando,tipo,nome,pagina,detalhe,nota,contato,vid,sid,versao,aparelho,cidade,uf,pais,origem) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+  // ponto aproximado da cidade (1 casa decimal, ~10 km), só para o mapa da média
+  const um = v => (isFinite(Number(v)) && v !== null && v !== '' ? (Math.round(Number(v) * 10) / 10).toFixed(1) : null);
+  const lat = um(cf.latitude), lon = um(cf.longitude);
+  const ins = env.DB.prepare(`INSERT INTO registros (quando,tipo,nome,pagina,detalhe,nota,contato,vid,sid,versao,aparelho,cidade,uf,pais,origem,lat,lon) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
   await env.DB.batch(lista.map(r => {
     const nota = Number.isInteger(r.nota) && r.nota >= 1 && r.nota <= 5 ? r.nota : null;
     return ins.bind(agora, r.t, corta(r.n, 40), corta(r.p, 40), corta(r.d, r.t === 'coment' ? 1000 : 300), nota,
       r.t === 'coment' ? corta(r.contato, 40) : '', vid, corta(r.sid, 10), corta(r.v, 20), corta(r.a, 60),
-      cidade, uf, pais, corta(r.o, 30));
+      cidade, uf, pais, corta(r.o, 30), r.t === 'ev' && r.n === 'precos-compartilhados' ? lat : null, r.t === 'ev' && r.n === 'precos-compartilhados' ? lon : null);
   }));
   // limpeza: apaga o que tiver mais de 180 dias (de vez em quando)
   if (Math.random() < 0.02) await env.DB.prepare(`DELETE FROM registros WHERE quando < datetime('now','-180 days')`).run();
@@ -162,7 +165,7 @@ async function media(url, env, origin) {
   await tabela(env.DB);
   const vid = corta(url.searchParams.get('vid'), 12);
   if (!vid) return json({ erro: 'Sem código' }, 400, origin);
-  const rows = (await env.DB.prepare(`SELECT r.vid, r.nome, r.detalhe, r.cidade, r.uf FROM registros r JOIN (
+  const rows = (await env.DB.prepare(`SELECT r.vid, r.nome, r.detalhe, r.cidade, r.uf, r.lat, r.lon FROM registros r JOIN (
       SELECT vid, MAX(id) AS id FROM registros WHERE tipo='ev' AND nome IN ('precos-compartilhados','media-nao') GROUP BY vid
     ) u ON u.id = r.id`).all()).results;
   const lista = [];
@@ -170,7 +173,7 @@ async function media(url, env, origin) {
     if (r.nome !== 'precos-compartilhados') continue;
     let d = {}; try { d = JSON.parse(r.detalhe || '{}'); } catch (e) {}
     const cid = normCid(d.c) || normCid(r.cidade);
-    lista.push({ vid: r.vid, cid, nomeCid: String(d.c || r.cidade || '').slice(0, 40), metodo: ['custo', 'diaria', 'm2', 'fechado'].includes(d.m) ? d.m : 'custo', diaria: numBR(d.d), m2: numBR(d.sv && d.sv.pint), lucro: numBR(d.l) });
+    lista.push({ vid: r.vid, cid, nomeCid: String(d.c || r.cidade || '').slice(0, 40), metodo: ['custo', 'diaria', 'm2', 'fechado'].includes(d.m) ? d.m : 'custo', diaria: numBR(d.d), m2: numBR(d.sv && d.sv.pint), lucro: numBR(d.l), lat: r.lat == null ? null : Number(r.lat), lon: r.lon == null ? null : Number(r.lon) });
   }
   const eu = lista.find(x => x.vid === vid);
   if (!eu) return json({ erro: 'Só para quem compartilha os próprios preços', compartilha: false }, 403, origin);
@@ -180,7 +183,11 @@ async function media(url, env, origin) {
   const CAMPOS = { custo: ['diaria', 'lucro'], diaria: ['diaria'], m2: ['m2'], fechado: ['diaria'] };
   const n = grupo.length, pronto = n >= MIN_MEDIA, valores = {};
   if (pronto) for (const k of CAMPOS[eu.metodo]) valores[k] = med(k);
-  return json({ cidade: eu.nomeCid, metodo: eu.metodo, pintores: n, minimo: MIN_MEDIA, pronto, valores }, 200, origin);
+  // pontos do mapa: só cidades (coordenada aproximada), nunca endereço; somados por ponto
+  const mapa = {};
+  for (const x of lista) if (x.lat != null && x.lon != null) { const k = x.lat + ',' + x.lon; mapa[k] = (mapa[k] || 0) + 1; }
+  const pontos = Object.entries(mapa).map(([k, q]) => { const [a, b] = k.split(',').map(Number); return [a, b, q]; });
+  return json({ cidade: eu.nomeCid, metodo: eu.metodo, pintores: n, minimo: MIN_MEDIA, pronto, valores, pontos, eu: eu.lat != null ? [eu.lat, eu.lon] : null }, 200, origin);
 }
 
 export default {
