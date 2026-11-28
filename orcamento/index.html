@@ -298,13 +298,13 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 .capi-mapa.on{opacity:1;transform:scale(1);animation:tchau .9s ease-in-out .4s 3}@keyframes tchau{0%,100%{rotate:0deg}25%{rotate:-12deg}75%{rotate:12deg}}
 #media-txt.entra,#cmp.entra{animation:entra .5s ease 1.9s both}@keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.capi-mapa.on{animation:none}#media-txt.entra,#cmp.entra{animation:none}.mapa circle{transition:none}}
-.media{border:2px solid #1F3BFF;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.media{background:var(--surface);color:var(--ink);border:2px solid #1F3BFF;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .mapa{max-height:240px}.cmp{display:flex;flex-direction:column;gap:12px}.cmp[hidden]{display:none}
 .cmp-eu{text-align:center}.cmp small{display:block;color:var(--muted);font-size:13px;line-height:1.2}.cmp-eu b{font-family:var(--display);font-size:32px;line-height:1.15;font-variant-numeric:tabular-nums}
 .cmp-row{display:flex;gap:10px}.cmp-row>div{flex:1;background:var(--soft);border-radius:12px;padding:10px 8px;text-align:center}.cmp-row b{font-family:var(--display);font-size:18px;font-variant-numeric:tabular-nums}.cmp-row .falta{font-size:13px;font-weight:600;font-family:var(--body)}
-.barra{position:relative;height:10px;border-radius:99px;background:var(--line);margin:26px 10px 8px}.barra .faixa{position:absolute;top:0;bottom:0;border-radius:99px;background:var(--good);opacity:.45}
+.barra{position:relative;height:10px;border-radius:99px;background:var(--line);margin:28px 14px 22px}.barra .faixa{position:absolute;top:0;bottom:0;border-radius:99px;background:var(--good);opacity:.45}
 .barra i{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .9s cubic-bezier(.3,1.3,.6,1)}.barra i.eu{background:#FF5A1F;z-index:2}.barra i.cid{background:var(--accent)}
-.barra i::after{content:attr(data-t);position:absolute;bottom:20px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;font-style:normal;white-space:nowrap;color:var(--ink)}.barra i.cid::after{bottom:auto;top:20px;color:var(--muted)}
+.barra i b{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;white-space:nowrap;color:var(--ink);font-family:var(--body)}.barra i.cid b{bottom:auto;top:18px;color:var(--muted)}
 .veredito{text-align:center;font-weight:700;margin:6px 0 0}.cred{font-size:12px;color:var(--muted);text-align:center;margin:0}.cred a{color:inherit}
 .cmp details{font-size:14px;color:var(--muted)}.cmp summary{cursor:pointer;min-height:32px}.media h3{font-family:var(--display);font-size:18px;margin:0}.media p{margin:0}
 </style>
@@ -1654,7 +1654,7 @@ function montarCard(j){const box=$('#cmp'),t=$('#media-txt');if(!box)return;j=j|
   const mn=Math.min(...vals),mx=Math.max(...vals),meio=(mn+mx)/2,metade=Math.max((mx-mn)/2*1.36,meio*.25),lo=meio-metade,hi=meio+metade;
   const pos=x=>((x-lo)/(hi-lo)*100).toFixed(1)+'%';
   h+='<div class="barra" aria-hidden="true">'+(abr?'<span class="faixa" style="left:'+pos(abr.min)+';width:calc('+pos(abr.max)+' - '+pos(abr.min)+')"></span>':'')+
-    (cidV!=null?'<i class="cid" data-t="Cidade" style="left:'+pos(cidV)+'"></i>':'')+'<i class="eu" data-t="Você" style="left:'+pos(eu)+'"></i></div>';
+    (cidV!=null?'<i class="cid" style="left:'+pos(cidV)+'"><b>Cidade</b></i>':'')+'<i class="eu" style="left:'+pos(eu)+'"><b>Você</b></i></div>';
   let ver;
   if(cidV!=null){const d=(eu-cidV)/cidV;ver=Math.abs(d)<=.07?'Você está na média da cidade':d>0?'Você cobra acima da média':'Você cobra abaixo da média'}
   else ver=eu<abr.min?'Abaixo da faixa da ABRAPP':eu>abr.max?'Acima da faixa da ABRAPP':'Dentro da faixa da ABRAPP';
