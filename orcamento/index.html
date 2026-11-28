@@ -1626,13 +1626,13 @@ function desenharMapa(j){const box=$('#mapa');if(!box||!Array.isArray(j.pontos))
   const ns='http://www.w3.org/2000/svg',g=$('#mapa-g'),pts=$('#mapa-pts'),calmo=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   pts.innerHTML='';const eu=j.eu?[MX(j.eu[1]),MY(j.eu[0])]:null;
   j.pontos.forEach((p,i)=>{const c=document.createElementNS(ns,'circle');const x=MX(p[1]),y=MY(p[0]);c.setAttribute('cx',x.toFixed(1));c.setAttribute('cy',y.toFixed(1));
-    c.dataset.r=Math.min(7,2.5+Math.sqrt(p[2]));c.setAttribute('r',c.dataset.r);if(eu&&Math.abs(x-eu[0])<.5&&Math.abs(y-eu[1])<.5)c.classList.add('eu');pts.appendChild(c);
+    c.dataset.r=Math.min(8,3.5+Math.sqrt(p[2]));c.setAttribute('r',c.dataset.r);if(eu&&Math.abs(x-eu[0])<.5&&Math.abs(y-eu[1])<.5)c.classList.add('eu');pts.appendChild(c);
     setTimeout(()=>c.classList.add('on'),calmo?0:80+i*25)});
   {const ce=pts.querySelector('.eu');if(ce)pts.appendChild(ce)}if(!eu)return false;const S=5,fim=[191-S*eu[0],196-S*eu[1]],t0=performance.now(),dur=calmo?0:1300,cs=[...pts.querySelectorAll('circle')];
   const passo=t=>{const k=dur?Math.min(1,(t-t0)/dur):1,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,s=1+(S-1)*e;
     g.setAttribute('transform','translate('+(fim[0]*e).toFixed(2)+' '+(fim[1]*e).toFixed(2)+') scale('+s.toFixed(3)+')');cs.forEach(c=>c.setAttribute('r',(c.dataset.r*(1+.12*(s-1))/s).toFixed(2)));
     if(k<1)requestAnimationFrame(passo);else{const cp=$('#capi-mapa');if(cp)cp.classList.add('on')}};
-  setTimeout(()=>requestAnimationFrame(passo),calmo?0:300);return !calmo}
+  setTimeout(()=>requestAnimationFrame(passo),calmo?0:1000);return !calmo}
 function brlM(v){return 'R$ '+Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2})}
 // Referência da Tabela ABRAPP 2026 (Associação Brasileira dos Pintores Profissionais), mão de obra sem material.
 // Lida das imagens públicas do artigo da ABRAPP. Por enquanto só a diária do pintor profissional (8h).
@@ -1670,7 +1670,7 @@ function buscarMedia(espera,tentativas){
     if(st===403&&tentativas>0)return buscarMedia(3000,tentativas-1);
     const modo=(MODOS[j.metodo||C.modo]||'').toLowerCase(),cid=j.cidade||C.pintor.cidade||'sua cidade';
     if(st!==200||typeof j.pronto!=='boolean'){if(!montarCard({}))t.textContent='A média de quem cobra '+modo+' em '+cid+' aparece aqui quando tiver pintores suficientes.';return}
-    const z=desenharMapa(j);const card=$('#cmp');if(card){card.style.animationDelay=z?'3.6s':'.3s';card.classList.add('entra')}
+    const z=desenharMapa(j);const card=$('#cmp');if(card){card.style.animationDelay=z?'4.3s':'.3s';card.classList.add('entra')}
     if(!montarCard(j)){t.classList.add('entra');t.textContent=(j.pintores===1?'Por enquanto só você cobra ':'Por enquanto são '+j.pintores+' pintores que cobram ')+modo+' em '+cid+'. A média aparece quando tiver '+j.minimo+'.'}
   }).catch(()=>{const t=$('#media-txt');if(!montarCard({})&&t)t.textContent='Sem internet agora. A média aparece no próximo envio.'})},espera)}
 function renderMedia(){const el=$('#media');if(ehExemplo()){el.hidden=true;return}
