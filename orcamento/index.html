@@ -294,9 +294,8 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 #v-cfg.rap>*:not(#rapido):not(h1){display:none!important}body.rap .bar{visibility:hidden}
 .mapa{position:relative;border-radius:14px;background:#EAF0FF;aspect-ratio:1/1;max-height:340px}.mapa svg{width:100%;height:100%;display:block;border-radius:14px;overflow:hidden}
 .mapa .uf{fill:#C9D5FF;stroke:#fff;stroke-width:1.1;stroke-linejoin:round;vector-effect:non-scaling-stroke}.mapa .uf-tinta{fill:#FF9A52}.mapa .br{fill:none;stroke:#1F3BFF;stroke-width:1.2;stroke-linejoin:round;vector-effect:non-scaling-stroke}.mapa circle{fill:#1F3BFF;opacity:0;transition:opacity .4s}.mapa circle.on{opacity:.85}.mapa circle.eu{fill:#FF5A1F;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;transform-box:fill-box;transform-origin:center}.mapa circle.eu.on{opacity:1;animation:pop .45s cubic-bezier(.3,1.8,.6,1)}@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
-.capi-rolo{position:absolute;left:0;top:0;width:var(--w);height:calc(var(--w)*1.29);background:url(/img/capi/capi-rolo.webp) 0 0/400% 100% no-repeat;opacity:0;pointer-events:none;transition:opacity .25s;will-change:transform}.capi-rolo.on{opacity:1}.capi-rolo.anda{animation:rolo .44s steps(4) infinite}@keyframes rolo{to{background-position:calc(var(--w)*-4) 0}}
 #media-txt.entra,#cmp.entra{animation:entra .5s ease 1.9s both}@keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.capi-rolo.anda,.mapa circle.eu.on{animation:none}#media-txt.entra,#cmp.entra{animation:none}.mapa circle{transition:none}}
+@media(prefers-reduced-motion:reduce){.mapa circle.eu.on{animation:none}#media-txt.entra,#cmp.entra{animation:none}.mapa circle{transition:none}}
 .media{background:var(--surface);color:var(--ink);border:2px solid #1F3BFF;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .mapa{max-height:240px}.cmp{display:flex;flex-direction:column;gap:12px}.cmp[hidden]{display:none}
 .cmp-eu{text-align:center}.cmp small{display:block;color:var(--muted);font-size:13px;line-height:1.2}.cmp-eu b{font-family:var(--display);font-size:32px;line-height:1.15;font-variant-numeric:tabular-nums}
@@ -1628,7 +1627,7 @@ const UF_SVG=Object.keys(UFS).map(k=>'<path class="uf" data-uf="'+k+'" d="'+UFS[
 function ufDoPonto(x,y){const ps=[...document.querySelectorAll('#mapa .uf')];
   try{const sv=$('#mapa svg'),pt=sv.createSVGPoint();pt.x=x;pt.y=y;const f=ps.find(p=>p.isPointInFill(pt));if(f)return f}catch(e){}
   let best=null,bd=1e9;ps.forEach(p=>{try{const b=p.getBBox(),d=Math.hypot(b.x+b.width/2-x,b.y+b.height/2-y);if(d<bd){bd=d;best=p}}catch(e){}});return best}
-// Mapa: pontos aparecem, zoom no estado do pintor, a Capi passa o rolo e pinta o estado, o ponto dele aparece.
+// Mapa: pontos aparecem, zoom no estado do pintor, o estado é pintado da esquerda pra direita, o ponto dele aparece.
 // Devolve em quantos ms a animação termina (0 = sem animação), para o card entrar depois.
 function desenharMapa(j){const box=$('#mapa');if(!box||!Array.isArray(j.pontos))return 0;box.hidden=false;
   const ns='http://www.w3.org/2000/svg',g=$('#mapa-g'),pts=$('#mapa-pts'),calmo=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1645,21 +1644,14 @@ function desenharMapa(j){const box=$('#mapa');if(!box||!Array.isArray(j.pontos))
   ret(r1,bx,by,0,bh/2);ret(r2,bx+bw,meio,0,bh/2+1);
   const cs=[...pts.querySelectorAll('circle')],pos=(s,e)=>{g.setAttribute('transform','translate('+(fim[0]*e).toFixed(2)+' '+(fim[1]*e).toFixed(2)+') scale('+s.toFixed(3)+')');cs.forEach(c=>c.setAttribute('r',(c.dataset.r*(1+.12*(s-1))/s).toFixed(2)))};
   if(calmo){pos(S,1);ret(r1,bx,by,bw,bh/2);ret(r2,bx,meio,bw,bh/2+1);if(ceu)ceu.classList.add('on');return 0}
-  const Z0=900,ZD=1200,P0=Z0+ZD+150,PD=1150,cp=$('#capi-rolo');
-  const pinta=()=>{if(!cp||!tinta){ret(r1,bx,by,bw,bh/2);ret(r2,bx,meio,bw,bh/2+1);return}
-    const w=Math.round(Math.max(54,Math.min(84,box.clientWidth*.2))),h=w*1.29,br=box.getBoundingClientRect(),ctm=g.getScreenCTM();cp.style.setProperty('--w',w+'px');
-    const tela=(x,y)=>{const p=new DOMPoint(x,y).matrixTransform(ctm);return[p.x-br.left,p.y-br.top]};
-    const lugar=(x,y,dir)=>{const [sx,sy]=tela(x,y);cp.style.transform='translate('+(sx-(dir>0?.93:.07)*w).toFixed(1)+'px,'+(sy-.93*h).toFixed(1)+'px)'+(dir>0?'':' scaleX(-1)')};
-    // scaleX(-1) espelha em volta do centro; a ponta do rolo fica a .07*w da borda esquerda.
-    lugar(bx,by+bh/4,1);cp.classList.add('on','anda');const t0=performance.now();
-    const quadro=t=>{const k=Math.min(2,(t-t0)/PD);
-      if(k<1){const x=bx+bw*k;ret(r1,bx,by,x-bx,bh/2);lugar(x,by+bh/4,1)}
-      else{ret(r1,bx,by,bw,bh/2);const x=bx+bw*(2-k);ret(r2,x,meio,bx+bw-x,bh/2+1);lugar(x,by+bh*3/4,-1)}
-      if(k<2)requestAnimationFrame(quadro);else{cp.classList.remove('anda');
-        if(ceu){ceu.classList.add('on');const [ex,ey]=tela(eu[0],eu[1]),cr=cp.getBoundingClientRect(),qx=ex+br.left,qy=ey+br.top;if(qx>cr.left-8&&qx<cr.right+8&&qy>cr.top-8&&qy<cr.bottom+8)cp.classList.remove('on')}}};
+  const Z0=900,ZD=1200,P0=Z0+ZD+150,PD=1500;
+  const pinta=()=>{if(!tinta){ret(r1,bx,by,bw,bh/2);ret(r2,bx,meio,bw,bh/2+1);return}
+    ret(r2,bx,meio,0,0);const t0=performance.now();
+    const quadro=t=>{const k=Math.min(1,(t-t0)/PD),e=1-Math.pow(1-k,3);ret(r1,bx,by,bw*e,bh+1);
+      if(k<1)requestAnimationFrame(quadro);else if(ceu)ceu.classList.add('on')};
     requestAnimationFrame(quadro)};
   setTimeout(()=>{const t1=performance.now();const p2=t=>{const k=Math.min(1,(t-t1)/ZD),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;pos(1+(S-1)*e,e);if(k<1)requestAnimationFrame(p2);else setTimeout(pinta,150)};requestAnimationFrame(p2)},Z0);
-  return P0+2*PD+350}
+  return P0+PD+350}
 function brlM(v){return 'R$ '+Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2})}
 // Referência da Tabela ABRAPP 2026 (Associação Brasileira dos Pintores Profissionais), mão de obra sem material.
 // Lida das imagens públicas do artigo da ABRAPP. Por enquanto só a diária do pintor profissional (8h).
@@ -1702,7 +1694,7 @@ function buscarMedia(espera,tentativas){
   }).catch(()=>{const t=$('#media-txt');if(!montarCard({})&&t)t.textContent='Sem internet agora. A média aparece no próximo envio.'})},espera)}
 function renderMedia(){const el=$('#media');if(ehExemplo()){el.hidden=true;return}
   const cid=esc(C.pintor.cidade||'sua cidade'),nota='<p class="hint" style="margin:0">A média da cidade é montada com os preços de quem compartilha. Compartilhe os seus pra ver também.</p>';
-  if(C.compartilha===true){el.innerHTML='<h3>Seu preço em '+cid+'</h3><div class="mapa" id="mapa" hidden><svg viewBox="0 0 382 392" aria-label="Mapa do Brasil com os pintores do Na Bucha"><defs><clipPath id="tinta-clip" clipPathUnits="userSpaceOnUse"><rect id="tc1" width="0" height="0"/><rect id="tc2" width="0" height="0"/></clipPath></defs><g id="mapa-g">'+UF_SVG+'<path class="br" d="'+BR_BORDA+'"/><g id="mapa-pts"></g></g></svg><div class="capi-rolo" id="capi-rolo" role="img" aria-label="Capi pintando o seu estado"></div></div><div class="cmp" id="cmp" hidden></div><p id="media-txt" class="hint" style="margin:0;text-align:center">Buscando os preços de '+cid+'…</p>';el.hidden=false;buscarMedia(1500,1);return}
+  if(C.compartilha===true){el.innerHTML='<h3>Seu preço em '+cid+'</h3><div class="mapa" id="mapa" hidden><svg viewBox="0 0 382 392" aria-label="Mapa do Brasil com os pintores do Na Bucha"><defs><clipPath id="tinta-clip" clipPathUnits="userSpaceOnUse"><rect id="tc1" width="0" height="0"/><rect id="tc2" width="0" height="0"/></clipPath></defs><g id="mapa-g">'+UF_SVG+'<path class="br" d="'+BR_BORDA+'"/><g id="mapa-pts"></g></g></svg></div><div class="cmp" id="cmp" hidden></div><p id="media-txt" class="hint" style="margin:0;text-align:center">Buscando os preços de '+cid+'…</p>';el.hidden=false;buscarMedia(1500,1);return}
   else if(C.compartilha===false)el.innerHTML=nota+'<button class="link" data-media="sim" style="align-self:flex-start;min-height:44px">Compartilhar meus preços</button>';
   else el.innerHTML='<h3>Quer saber se tá cobrando certo?</h3><p>Compare seu preço com outros pintores de '+cid+'. Sem nome nem telefone.</p><button class="mic" data-media="sim" style="width:100%">Sim, quero comparar</button><button class="link" data-media="nao" style="min-height:44px">Agora não</button>'+nota;
   el.hidden=false}
