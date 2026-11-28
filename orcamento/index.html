@@ -363,11 +363,27 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
           <button class="opt" data-jeito="diaria"><strong>Por diária</strong><span>Dias de serviço × diária</span></button>
           <button class="opt" data-jeito="custo"><strong>Custos + lucro</strong><span>Dias, equipe e gastos, mais o seu lucro</span></button>
           <button class="opt" data-jeito="m2"><strong>Por m²</strong><span>Mede os cômodos, preço por m²</span></button>
-          <button class="opt" data-jeito="fechado"><strong>Preço fechado</strong><span>Você diz o valor no fim</span></button>
+          <button class="opt" data-jeito="fechado"><strong>Empreita</strong><span>Preço fechado: você digita o valor</span></button>
         </div>
         <p class="hint" id="jeito-hint"></p>
       </div>
       <div id="slot1"></div>
+      <div class="card" id="fech-card" hidden>
+        <h2>Valor do serviço</h2>
+        <label class="money">Quanto vai cobrar pela mão de obra<input id="fech" inputmode="decimal"></label>
+        <p class="hint">Empreita: é só digitar o valor. O prazo você põe na revisão.</p>
+      </div>
+      <div class="card" id="mat-card">
+        <h2>Material</h2>
+        <div class="seg" role="group" aria-label="Material">
+          <button id="mat-no">Sem material</button><button id="mat-yes">Com material</button>
+        </div>
+        <p class="hint" id="mat-hint"></p>
+        <button class="link" id="medir-lista" style="align-self:flex-start;min-height:44px" hidden>Mandar a lista de tinta pro cliente? Medir os cômodos</button>
+        <div class="lines" id="mat-list"></div>
+        <label id="mat-val-l" class="money">Valor cobrado pelo material<input id="mat-val" inputmode="decimal"></label>
+        <label class="check"><input type="checkbox" id="show-mat">Mandar a lista de material para o cliente</label>
+      </div>
       <div class="card" id="rooms-card">
         <h2 id="rooms-h">Cômodos</h2>
         <p class="hint" id="rooms-hint">Só largura e comprimento, em metros. O resto vem do padrão: toque em "ajustar" se for diferente.</p>
@@ -421,16 +437,6 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
         <button class="conta" id="conta"></button>
         <div class="lines" id="lines"></div>
       </div>
-      <div class="card">
-        <h2>Material</h2>
-        <div class="seg" role="group" aria-label="Material">
-          <button id="mat-no">Cliente compra</button><button id="mat-yes">Eu forneço</button>
-        </div>
-        <div class="lines" id="mat-list"></div>
-        <p class="hint" id="mat-hint"></p>
-        <label id="mat-val-l" class="money">Valor cobrado pelo material<input id="mat-val" inputmode="decimal"></label>
-        <label class="check"><input type="checkbox" id="show-mat">Mandar a lista de material para o cliente</label>
-      </div>
       <div id="slot3"></div>
       <div class="card" id="dias-card">
         <h2>Dias e equipe</h2>
@@ -458,14 +464,13 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
           <button class="opt" data-modo="custo"><small>Custos + lucro</small><strong id="v-cu">R$ 0</strong><span id="d-cu"></span></button>
           <button class="opt" data-modo="diaria"><small>Por diária</small><strong id="v-di">R$ 0</strong><span id="d-di"></span></button>
           <button class="opt" data-modo="m2"><small>Por m²</small><strong id="v-m2">R$ 0</strong><span id="d-m2"></span></button>
-          <button class="opt" data-modo="fechado"><small>Preço fechado</small><strong id="v-fe">R$ 0</strong><span id="d-fe">Você digita o valor</span></button>
+          <button class="opt" data-modo="fechado"><small>Empreita</small><strong id="v-fe">R$ 0</strong><span id="d-fe">Você digita o valor</span></button>
         </div></div></details>
         <div id="lucro-box" style="display:flex;flex-direction:column;gap:8px">
           <p class="sub">Quanto quer ganhar em cima dos custos</p>
           <div class="chips" id="lucro-chips"></div>
           <label id="lucro-outro-l">Seu valor (%)<input id="lucro" inputmode="decimal"></label>
         </div>
-        <label class="money" id="fech-l">Valor da mão de obra<input id="fech" inputmode="decimal"></label>
         <p class="verdict" id="verdict"></p>
         <p class="hint ref-precos" id="ref-precos" hidden>Esse valor usa a diária e os preços de referência do app. <button class="link" data-cfg style="min-height:44px">Ajustar para os meus preços</button></p>
       </div>
@@ -506,12 +511,22 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
       <h2>O essencial</h2>
       <p class="sub">Cobra normalmente por</p>
       <div class="seg" role="group" aria-label="Modo padrão" id="cfg-modo">
-        <button data-modo="diaria">Diária</button><button data-modo="custo">Custos + lucro</button><button data-modo="m2">m²</button><button data-modo="fechado">Fechado</button>
+        <button data-modo="diaria">Diária</button><button data-modo="custo">Custos + lucro</button><button data-modo="m2">m²</button><button data-modo="fechado">Empreita</button>
       </div>
       <div class="row">
         <label class="money">Sua diária<input id="cfg-diaria" inputmode="decimal"></label>
         <label class="money">Diária do ajudante<input id="cfg-ajud" inputmode="decimal"></label>
       </div>
+      <span id="calc-di-casa" hidden></span>
+      <details id="calc-di"><summary>Calcular minha diária <span>Opcional</span></summary><div class="in" style="display:flex;flex-direction:column;gap:10px">
+        <label class="money">Gastos do mês<input id="cd-gastos" inputmode="decimal"></label>
+        <p class="hint">Combustível, ferramentas, celular, MEI… Se paga ajudante por mês, some aqui.</p>
+        <label class="money">Quanto quer ganhar no mês, limpo<input id="cd-ganho" inputmode="decimal"></label>
+        <label>Dias que você pinta no mês<input id="cd-dias" inputmode="numeric" placeholder="20"></label>
+        <p class="hint">Conte só os dias que pinta de verdade (chuva e folga ficam fora).</p>
+        <div class="floor" id="cd-res" hidden></div>
+        <button class="mic" id="cd-usar" hidden>Usar esta diária</button>
+      </div></details>
       <label>Quanto quer ganhar em cima dos custos (%)<input id="cfg-lucro" inputmode="decimal"></label>
       <p class="sub">Tinta que você mais usa</p>
       <div class="seg" role="group" aria-label="Linha padrão" id="cfg-linha">
@@ -704,7 +719,7 @@ const DEF_CFG={
 };
 const ACAB={fosco:'Fosco',acet:'Acetinado',semi:'Semibrilho',brilho:'Brilho'};
 const LUCROS=[['15','Serviço simples'],['20','Normal'],['25',''],['30','Alto padrão']];
-const MODOS={custo:'Custos + lucro',diaria:'Por diária',m2:'Por m²',fechado:'Preço fechado'};
+const MODOS={custo:'Custos + lucro',diaria:'Por diária',m2:'Por m²',fechado:'Empreita'};
 function novoOrc(c,exemplo){
   const o={cliente:{nome:'',whats:'',local:''},rooms:[],situs:['repintura'],liso:false,linha:c.linha,sv:{},
     mat:{inclui:false,valor:'',auto:true},modo:c.modo,rep:{},acab:'fosco',diasM:'',erroM:'',ajud:+(c.equipe||0)||0,
@@ -712,7 +727,7 @@ function novoOrc(c,exemplo){
   c.svcs.forEach(s=>o.sv[s.k]={on:false,dem:s.demBase});
   if(exemplo){o.cliente={nome:'Dona Marta (exemplo)',whats:'',local:'Centro'};o.situs=['cor'];
     o.rooms=[sala('Sala','4','5'),sala('Quarto','3','3,5')];
-    if(o.modo==='diaria'){o.diasM='3';o.prazo='4'}} // exemplo na diária: 3 diárias, prazo com 1 dia de folga
+    o.diasM='3';o.prazo='4'} // exemplo: 3 dias de serviço, prazo com 1 dia de folga (os dias não saem das medidas)
   return o;
 }
 function sala(nome,l,c){return{id:id(),nome,modo:'med',l,c,h:'2,80',teto:true,portas:1,janelas:1,ap:'',at:'',aberto:false}}
@@ -727,7 +742,7 @@ if(!C){C=clone(DEF_CFG);try{const old=JSON.parse(localStorage.getItem('nabucha-p
 let view='orc';
 // Configuração rápida (primeira vez): 4 perguntas curtas antes do formulário de Meus preços.
 const RAP=[
-  {q:'Como você cobra mais?',op:[['diaria','Por diária'],['custo','Custos + lucro'],['m2','Por m²'],['fechado','Preço fechado']],ev:'rapido-cobra',
+  {q:'Como você cobra mais?',op:[['diaria','Por diária'],['custo','Custos + lucro'],['m2','Por m²'],['fechado','Empreita']],ev:'rapido-cobra',
    set:v=>{C.modo=v;if(!O.rooms.length&&!O.cliente.nome&&O.step===1)O.modo=v}},
   {q:'Quanto é a sua diária?',valor:true},
   {q:'Trabalha com ajudante?',op:[['0','Sozinho'],['1','1 ajudante'],['2','2 ou mais']],ev:'rapido-equipe',
@@ -781,7 +796,7 @@ function calc(){
   const maoM2=lines.reduce((x,l)=>x+l.sub,0)+repPreco;
   const ds=lines.reduce((x,l)=>x+l.dias,0);
   const dias=ds>0?Math.ceil((ds+num(C.prep)+repDias)*2)/2:0;
-  const diasU=vazio(O.diasM)?dias:num(O.diasM);
+  const diasU=vazio(O.diasM)?(O.modo==='m2'?dias:0):num(O.diasM); // medida só dá os dias no m²; na diária, custos e empreita vale o que o pintor digita
   const erroAuto=diasU?Math.max(1,Math.ceil(diasU*0.15)):0;
   const erro=vazio(O.erroM)?erroAuto:num(O.erroM);
   const nAj=nAjud(),dPint=num(C.diaria),dAj=nAj*num(C.ajud);
@@ -800,6 +815,9 @@ function calc(){
 
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
+// Orçamento salvo em diária/custos que usava os dias tirados das medidas: grava esses dias como digitados, para o total não mudar
+function migrarDias(o){try{if(o&&(o.modo==='diaria'||o.modo==='custo')&&vazio(o.diasM)&&o.rooms&&o.rooms.length){const prev=O;O=o;const k=calc();O=prev;if(k.dias)o.diasM=String(k.dias).replace('.',',')}}catch(e){}return o}
+migrarDias(O);
 function bind(sel,get,set,after){const el=$(sel);el.value=get();el.oninput=()=>{set(el.value);save();(after||refresh)()}}
 
 // ---------- ORÇAMENTO ----------
@@ -808,7 +826,7 @@ function roomPad(r){
   return`pé-direito <b>${esc(r.h||'?')}</b> · ${r.teto?'com teto':'sem teto'} · ${r.portas} ${r.portas===1?'porta':'portas'} · ${r.janelas} ${r.janelas===1?'janela':'janelas'}`;
 }
 function renderRooms(){
-  {const t=document.getElementById('teste-quarto');if(t)t.hidden=O.rooms.length>0||ehExemplo()||(!porM2()&&!O.medir);}
+  {const t=document.getElementById('teste-quarto');if(t)t.hidden=O.rooms.length>0||ehExemplo()||(!porM2()&&!O.medir&&!O.mat.inclui);}
   $('#rooms').innerHTML=O.rooms.map(r=>{
     const falta=r.modo==='med'&&!(num(r.l)&&num(r.c));
     if(O.entrada==='voz'&&O.vozCampos&&!r.edit&&!falta&&!r.aberto){const a=areas(r);
@@ -855,35 +873,55 @@ function renderP2(){
   $('#svcs-off').innerHTML=off.map(row).join('')||'<p class="hint">Todos os serviços estão no orçamento.</p>';
 }
 function renderP3(){
-  $('#mat-no').classList.toggle('on',!O.mat.inclui);$('#mat-yes').classList.toggle('on',O.mat.inclui);
-  $('#mat-val-l').hidden=!O.mat.inclui;$('#show-mat').checked=!!O.showMat;
   $$('#p3 .opt').forEach(b=>{const on=b.dataset.modo===O.modo;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   $('#pay').innerHTML=PAYS.map(p=>`<button class="chip ${O.pay.includes(p)?'on':''}" data-pay="${p}" aria-pressed="${O.pay.includes(p)}">${p}</button>`).join('');
-  $('#prazo').value=O.prazo;$('#validade').value=O.validade;$('#obs').value=O.obs;$('#mat-val').value=O.mat.valor;
-  $('#lucro').value=O.lucro;$('#cobrar-h').textContent='Preço · '+MODOS[O.modo];$('#fech').value=O.fechado;
+  $('#prazo').value=O.prazo;$('#validade').value=O.validade;$('#obs').value=O.obs;
+  $('#lucro').value=O.lucro;$('#cobrar-h').textContent='Preço · '+MODOS[O.modo];
   const lucOutro=!!O.lucroOutro||!LUCROS.some(([v])=>num(v)===num(O.lucro));
   $('#lucro-chips').innerHTML=LUCROS.map(([v,t])=>`<button class="chip ${!lucOutro&&num(O.lucro)===num(v)?'on':''}" data-lucro="${v}">${v}%${t?' · '+t:''}</button>`).join('')+`<button class="chip ${lucOutro?'on':''}" data-lucro="outro">Outro</button>`;
   $('#lucro-outro-l').hidden=!lucOutro;
-  $('#lucro-box').hidden=O.modo!=='custo';$('#fech-l').hidden=O.modo!=='fechado';
+  $('#lucro-box').hidden=O.modo!=='custo';
 }
 const porM2=()=>O.modo==='m2';
+const precisaMed=()=>porM2()||!!O.mat.inclui||!!O.medir||O.rooms.length>0;
 function nAjud(){return O.ajud===true?1:Math.max(0,Math.floor(Number(O.ajud)||0))}
-const JEITO_HINT={custo:'Diga os dias e a equipe abaixo. Não sabe os dias? Meça os cômodos e o Na Bucha sugere.',
-  diaria:'Diga os dias abaixo. Não sabe? Meça os cômodos e o Na Bucha sugere.',m2:'',
-  fechado:'O valor você digita na revisão. Os dias servem para o prazo e para o seu valor mínimo (abaixo dele você tem prejuízo).'};
+const JEITO_HINT={custo:'Diga os dias e a equipe abaixo. O app soma os custos e o seu lucro.',
+  diaria:'Diga os dias abaixo: o preço é dias × diária.',m2:'Meça os cômodos: as medidas dão o preço do serviço e a tinta.',
+  fechado:'É só digitar o valor do serviço abaixo.'};
 function renderJeito(){
   $$('#jeito [data-jeito]').forEach(b=>{const on=b.dataset.jeito===O.modo;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   const ab=!!O.jeitoAberto;$('#jeito').hidden=!ab;$('#jeito-hint').hidden=!ab;$('#jeito-res').hidden=ab;
   $('#jeito-h').textContent=ab?'Como vai cobrar este serviço?':'Cobrança';
   $('#jeito-res').innerHTML=`<span>${esc(MODOS[O.modo]||'')}</span><button class="link" data-jeito-abrir>trocar</button>`;
   $('#jeito-hint').textContent=JEITO_HINT[O.modo]||'';
-  const m=porM2(),fech=!m&&!O.medir&&!O.rooms.length;
-  $('#rooms-h').textContent=m?'Cômodos':'Medidas (opcional)';
-  $('#rooms-hint').textContent=m?'Só largura e comprimento, em metros. O resto vem do padrão: toque em "ajustar" se for diferente.':(fech?'Se quiser, meça os cômodos: o Na Bucha calcula a tinta e sugere os dias.':'Só largura e comprimento, em metros. O Na Bucha calcula o material e sugere os dias.');
-  $('#medir').hidden=!fech;$('#rooms-in').hidden=fech;
-  // card de dias: no 1º passo quando não é por m²; na revisão quando é
+  const m=porM2(),fe=O.modo==='fechado',com=!!O.mat.inclui;
+  // Serviço e material separados: medidas só no m² (serviço + tinta) ou para a tinta (com material ou lista para o cliente)
+  const med=precisaMed();
+  $('#rooms-card').hidden=!med||!O.entrada;$('#medir').hidden=true;$('#rooms-in').hidden=false;
+  $('#rooms-h').textContent=m?'Cômodos':com?'Medidas para a tinta':'Medidas para a lista de tinta';
+  $('#rooms-hint').textContent=m?'Só largura e comprimento, em metros. As medidas dão o preço do serviço e a tinta. O resto vem do padrão: toque em "ajustar" se for diferente.'
+    :(com?'Só largura e comprimento, em metros. Servem só para calcular a tinta: o preço do serviço não muda.':'Servem só para a lista do que o cliente vai comprar: o preço do serviço não muda.');
+  if(m)$('#p1').insertBefore($('#rooms-card'),$('#mat-card'));else $('#mat-card').after($('#rooms-card'));
+  $('#fech-card').hidden=!fe||!O.entrada;$('#fech').value=O.fechado;
+  // card de dias: no 1º passo na diária e no custos; na revisão no m²; na empreita não aparece
   const slot=m?$('#slot3'):$('#slot1');if($('#dias-card').parentNode!==slot)slot.appendChild($('#dias-card'));
+  $('#dias-card').hidden=fe;
+  renderMat();
   $('.steps [data-go="1"]').textContent=m?'1 · Cômodos':'1 · Serviço';
+}
+function renderMat(){
+  $('#mat-no').classList.toggle('on',!O.mat.inclui);$('#mat-yes').classList.toggle('on',!!O.mat.inclui);
+  $('#mat-val-l').hidden=!O.mat.inclui;$('#show-mat').checked=!!O.showMat;$('#mat-val').value=O.mat.valor;
+}
+function refreshMat(k){
+  $('#mat-list').innerHTML=k.mats.map(m=>`<div class="ln"><div>${esc(m.mat)}<small>${esc(m.txt)}</small></div><div class="v">${m.custo?brl(m.custo):''}</div></div>`).join('')+
+    (k.mats.length?`<div class="ln"><div><strong>Material estimado</strong><small>10% de sobra · preços de referência em Meus preços</small></div><div class="v">${brl(k.matCusto)}</div></div>`:'');
+  const semMed=!(k.P+k.T);$('#mat-list').hidden=semMed;$('#show-mat').closest('label').hidden=semMed;
+  $('#mat-hint').textContent=O.mat.inclui?(semMed?(porM2()?'Meça os cômodos para calcular a tinta.':'Meça os cômodos abaixo para calcular a tinta, ou digite quanto vai cobrar pelo material.'):'O material entra no total do orçamento.')
+    :(semMed?'O cliente compra o material.':'O cliente compra. Esta é a lista do que comprar.');
+  $('#medir-lista').hidden=!!O.mat.inclui||porM2()||!!O.medir||O.rooms.length>0||ehExemplo();
+  if(semMed&&O.mat.inclui&&O.mat.auto)$('#mat-val').value='';
+  if(!semMed&&O.mat.inclui&&O.mat.auto){$('#mat-val').value=k.matCusto.toFixed(2).replace('.',',')}
 }
 function renderDias(){
   $('#dias').value=O.diasM;$('#erro').value=O.erroM;$('#aj-n').textContent=nAjud();
@@ -932,10 +970,10 @@ function renderCfg(){
 
 // ---------- atualização dos números ----------
 function refreshDias(k){
-  $('#dias').placeholder=k.dias?dd(k.dias):'';$('#erro').placeholder=String(k.erroAuto);
-  $('#dias-hint').innerHTML=(k.dias?`Sugestão pelas medidas e pelo que você rende por dia: <b>${dd(k.dias)} dias</b>${k.repDias?` (com ${dd(k.repDias)} de reparos)`:''}. Mude se souber melhor.`:(porM2()?'':'Sem medidas: digite os dias que você acha que leva.'))+
+  const sug=porM2()&&k.dias;$('#dias').placeholder=sug?dd(k.dias):'';$('#erro').placeholder=String(k.erroAuto);
+  $('#dias-hint').innerHTML=(sug?`Sugestão pelas medidas e pelo que você rende por dia: <b>${dd(k.dias)} dias</b>${k.repDias?` (com ${dd(k.repDias)} de reparos)`:''}. Mude se souber melhor.`:(porM2()?'':'Digite os dias que você acha que leva.'))+
     ` Os dias para imprevisto (chuva, secagem) valem ${nAjud()?'para você e '+(nAjud()>1?'os ajudantes':'o ajudante'):'para a equipe toda'}.`+
-    (!vazio(O.diasM)&&k.dias&&Math.abs(k.dias-k.diasU)>=2&&Math.abs(k.dias-k.diasU)/Math.max(k.dias,k.diasU)>=0.3?
+    (sug&&!vazio(O.diasM)&&Math.abs(k.dias-k.diasU)>=2&&Math.abs(k.dias-k.diasU)/Math.max(k.dias,k.diasU)>=0.3?
       `<span class="voz-falta" style="display:block;margin-top:8px">Você pôs <b>${dd(k.diasU)} dias</b>, mas pelas medidas e pelo que você rende dá <b>${dd(k.dias)}</b>. Confira. <button class="link" data-usar-dias>Usar ${dd(k.dias)} dias</button></span>`:'');
   $('#outros-sum').textContent=k.outros?brl0(k.outros):'Opcional';
   const fl=$('#floor');fl.hidden=!k.piso;
@@ -945,6 +983,7 @@ function refresh(){
   const k=calc();
   if(view==='orc'){
     if(O.step===1&&!porM2())refreshDias(k);
+    if(O.step===1)refreshMat(k);
     if(O.step===1)O.rooms.forEach(r=>{const a=areas(r);const el=document.querySelector(`[data-area="${r.id}"]`);if(el)el.textContent=`Paredes ${m2(a.p)}`+(a.t?` · Teto ${m2(a.t)}`:'')});
     if(O.step===2&&porM2())k.lines.forEach(l=>{const el=document.querySelector(`[data-pr="${l.k}"]`);if(!el)return;
       const d=l.dem-l.demBase;el.innerHTML=`<b>${brl(l.preco)}/m²</b>${d?` (${brl(l.base)} ${d>0?'+':'−'} ${Math.abs(d)} × ${brl(l.extra)})`:''} · ${m2(l.area)} = <b>${brl(l.sub)}</b>`});
@@ -955,12 +994,6 @@ function refresh(){
       $('#lines').innerHTML=k.lines.map(l=>`<div class="ln"><div>${esc(l.nome)}<small>${demTxt(l.dem)}${porM2()?` · ${m2(l.area)} × ${brl(l.preco)}`:''}</small></div><div class="v">${porM2()?brl(l.sub):''}</div></div>`).join('')+
         k.reps.filter(r=>!r.aviso).map(r=>`<div class="ln"><div>${esc(r.nome)}<small>reparo · ${dd(num(r.dias))} dia(s)</small></div><div class="v">${O.modo==='m2'?brl(num(r.preco)):''}</div></div>`).join('')+
         (O.modo!=='m2'?`<div class="ln"><div>Mão de obra<small>${MODOS[O.modo]}</small></div><div class="v">${brl(k.mao)}</div></div>`:'');
-      $('#mat-list').innerHTML=k.mats.map(m=>`<div class="ln"><div>${esc(m.mat)}<small>${esc(m.txt)}</small></div><div class="v">${m.custo?brl(m.custo):''}</div></div>`).join('')+
-        (k.mats.length?`<div class="ln"><div><strong>Material estimado</strong><small>10% de sobra · preços de referência em Meus preços</small></div><div class="v">${brl(k.matCusto)}</div></div>`:'');
-      const semMed=!(k.P+k.T);$('#mat-list').hidden=semMed;$('#show-mat').closest('label').hidden=semMed;
-      $('#mat-hint').innerHTML=semMed?(O.mat.inclui?'Sem medidas não dá para calcular: digite quanto vai cobrar pelo material.':'Sem medidas, sem lista de material. Para calcular, meça os cômodos no 1º passo.'):'';
-      if(semMed&&O.mat.inclui&&O.mat.auto)$('#mat-val').value='';
-      if(!semMed&&O.mat.inclui&&O.mat.auto){$('#mat-val').value=k.matCusto.toFixed(2).replace('.',',')}
       refreshDias(k);
       const sub=(v)=>k.piso&&v&&v<k.piso-0.5?'<span class="bad">abaixo do mínimo</span>':'';
       $('#v-cu').textContent=brl0(k.maoCu);$('#d-cu').innerHTML=`mínimo + ${dd(k.lucroP)}%`;
@@ -993,7 +1026,8 @@ function show(v){view=v;if(v!=='cfg'){window.__precos1=false;if(rapI>=0){rapI=-1
 function goStep(n){R.ev('passo',String(n),true);
   const k=calc();
   if(n>1&&porM2()&&k.P+k.T===0){toast('Preencha as medidas de um cômodo');O.step=1}
-  else if(n>1&&(O.modo==='diaria'||O.modo==='custo')&&!k.diasU){toast('Diga quantos dias o serviço leva (ou meça os cômodos)');O.step=1}
+  else if(n>1&&(O.modo==='diaria'||O.modo==='custo')&&!k.diasU){toast('Diga quantos dias o serviço leva');O.step=1}
+  else if(n>1&&O.modo==='fechado'&&!k.maoFe){toast('Digite o valor do serviço');O.step=1}
   else if(n>2&&!k.lines.length){toast('Marque pelo menos um serviço');O.step=2}
   else O.step=n;
   save();renderOrc();renderBar();refresh();window.scrollTo(0,0);
@@ -1035,8 +1069,9 @@ function svClick(e){const box=e.target.closest('[data-sv]');if(!box)return;const
   const b=e.target.closest('[data-dem]');if(b){const x=st(k);x.dem=Math.min(6,Math.max(1,x.dem+Number(b.dataset.dem)));save();renderP2();refresh()}}
 $('#svcs').addEventListener('click',svClick);$('#svcs-off').addEventListener('click',svClick);
 $('#conta').addEventListener('click',()=>goStep(1));
-$('#mat-no').addEventListener('click',()=>{O.mat.inclui=false;save();renderP3();refresh()});
-$('#mat-yes').addEventListener('click',()=>{O.mat.inclui=true;O.mat.auto=true;save();renderP3();refresh()});
+$('#mat-no').addEventListener('click',()=>{O.mat.inclui=false;R.ev('material','sem');save();renderJeito();renderRooms();refresh()});
+$('#mat-yes').addEventListener('click',()=>{O.mat.inclui=true;O.mat.auto=true;R.ev('material','com');save();renderJeito();renderRooms();refresh()});
+$('#medir-lista').addEventListener('click',()=>{O.medir=true;save();renderJeito();renderRooms();refresh()});
 $('#mat-val').addEventListener('input',e=>{O.mat.valor=e.target.value;O.mat.auto=e.target.value.trim()==='';save();refresh()});
 $('#show-mat').addEventListener('change',e=>{O.showMat=e.target.checked;save()});
 $$('#p3 .opt').forEach(b=>b.addEventListener('click',()=>{O.modo=b.dataset.modo;save();renderJeito();renderP3();refresh();toast('Agora: '+MODOS[O.modo])}));
@@ -1079,6 +1114,15 @@ $('#cfg-linha').addEventListener('click',e=>{const b=e.target.closest('[data-lin
 $('#cfg-modo').addEventListener('click',e=>{const b=e.target.closest('[data-modo]');if(!b)return;C.modo=b.dataset.modo;if(C.compartilha===true)compartilhar();
   if(!O.rooms.length&&!O.cliente.nome&&O.step===1)O.modo=C.modo;save();renderCfg()});
 bind('#cfg-diaria',()=>C.diaria,v=>C.diaria=v);
+// Calculadora de diária: (gastos do mês + quanto quer ganhar) ÷ dias que pinta
+function calcDi(){const g=num($('#cd-gastos').value),l=num($('#cd-ganho').value),d=num($('#cd-dias').value)||20;
+  C.calcDi={g:$('#cd-gastos').value,l:$('#cd-ganho').value,d:$('#cd-dias').value};save();
+  const ok=(g+l)>0,di=ok?Math.round((g+l)/d):0;$('#cd-res').hidden=!ok;$('#cd-usar').hidden=!ok;if(!ok)return 0;
+  $('#cd-res').innerHTML=`<span>Sua diária</span><strong>${brl0(di)}</strong><span>${brl0(g/d)} cobrem os gastos e ${brl0(l/d)} é o seu ganho (${dd(l/(g+l)*100)}%).${C.modo==='custo'?' No Custos + lucro, o app ainda soma o lucro em cima da diária.':''}</span>`;
+  return di}
+['#cd-gastos','#cd-ganho','#cd-dias'].forEach(id=>$(id).addEventListener('input',calcDi));
+$('#calc-di').addEventListener('toggle',()=>{if(!$('#calc-di').open)return;const c=C.calcDi||{};$('#cd-gastos').value=c.g||'';$('#cd-ganho').value=c.l||'';$('#cd-dias').value=c.d||'';calcDi();R.ev('calc-diaria')});
+$('#cd-usar').addEventListener('click',()=>{const di=calcDi();if(!di)return;C.diaria=String(di);$('#cfg-diaria').value=C.diaria;const r=document.getElementById('rap-diaria');if(r)r.value=C.diaria;save();refresh();R.ev('calc-diaria-usou');toast('Diária de '+brl0(di)+' salva')});
 bind('#cfg-ajud',()=>C.ajud,v=>C.ajud=v);
 bind('#cfg-lucro',()=>C.lucro,v=>C.lucro=v,()=>{});
 bind('#cfg-garantia',()=>C.garantia,v=>C.garantia=v,()=>{});
@@ -1237,7 +1281,7 @@ function abrirOv(id,foco){lastFocus=document.activeElement;$(id).hidden=false;do
 function fecharOv(id){$(id).hidden=true;if($('#sheet-wrap').hidden&&$('#hist-wrap').hidden&&$('#cli-wrap').hidden&&$('#pag-wrap').hidden&&$('#rec-wrap').hidden)document.body.style.overflow=''}
 function abrirHist(cli){delPend=null;filtroCli=cli||null;renderHist();abrirOv('#hist-wrap','#hist-fechar')}
 const fecharHist=()=>fecharOv('#hist-wrap');
-function carregar(o,msg){if(H.some(h=>h.id===O.id))guardar(false);O=o;save();fecharOv('#hist-wrap');fecharOv('#cli-wrap');if(!$('#sheet-wrap').hidden)closeSheet();show('orc');toast(msg)}
+function carregar(o,msg){if(H.some(h=>h.id===O.id))guardar(false);O=migrarDias(o);save();fecharOv('#hist-wrap');fecharOv('#cli-wrap');if(!$('#sheet-wrap').hidden)closeSheet();show('orc');toast(msg)}
 $('#hist-abrir').addEventListener('click',()=>{R.ev('meus-orcamentos','',true);abrirHist()});
 $('#hist-folha').addEventListener('click',()=>abrirHist());
 $('#hist-fechar').addEventListener('click',fecharHist);
@@ -1590,7 +1634,8 @@ function renderEntrada(){
   box.hidden=e!=='voz';
   $('.steps').hidden=!e;
   const cards={jeito:$('#jeito').closest('.card'),dias:$('#slot1'),rooms:$('#rooms-card')};
-  Object.entries(cards).forEach(([k,el])=>{el.hidden=!e||(e==='voz'&&!(campos||[]).includes(k))});
+  Object.entries(cards).forEach(([k,el])=>{el.hidden=!e||(e==='voz'&&!(campos||[]).includes(k))||(k==='rooms'&&!precisaMed())});
+  const base=!e||(e==='voz'&&!campos);$('#mat-card').hidden=base;$('#fech-card').hidden=base||O.modo!=='fechado';
   $('#voz-mao').hidden=!!campos;$('#voz-todos').hidden=!campos;
   const ocupado=['gravando','enviando'].includes(box.dataset.estado);
   if(e==='voz'&&!ocupado){if(campos)vozSet('feito',O.vozRes||'');else if(box.dataset.estado==='feito')vozSet('pronto','')}
@@ -1601,11 +1646,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-entrada]')
   if(O.entrada==='voz')vozGravar();else window.scrollTo(0,0)});
 // Primeiro orçamento de verdade: confere Meus preços antes (já vêm preenchidos)
 function precosPrimeiro(){if(C.visto||ehExemplo())return false;window.__precos1=true;const d=document.getElementById('det-logo');if(d)d.open=true;R.ev('precos-primeiro');if(!C.rapido)rapI=0;show('cfg');rapRender();return true}
-function rapRender(){const on=view==='cfg'&&rapI>=0&&rapI<RAP.length;$('#rapido').hidden=!on;$('#v-cfg').classList.toggle('rap',on);document.body.classList.toggle('rap',on);if(!on)return;
+function rapRender(){const on=view==='cfg'&&rapI>=0&&rapI<RAP.length;$('#rapido').hidden=!on;
+  if($('#calc-di').parentNode.id==='rap-corpo')$('#calc-di-casa').after($('#calc-di'));$('#v-cfg').classList.toggle('rap',on);document.body.classList.toggle('rap',on);if(!on)return;
   const p=RAP[rapI];$('#rap-passo').textContent=(rapI+1)+' de '+RAP.length;
   $('#rap-corpo').innerHTML='<h2>'+p.q+'</h2>'+(p.valor
     ?'<label class="money">Sua diária<input id="rap-diaria" inputmode="decimal" value="'+esc(C.diaria)+'"></label><p class="hint">Já vem um valor médio. Mude se a sua for diferente.</p><button class="mic" id="rap-ok" style="width:100%">Continuar</button>'
     :'<div class="rap-op">'+p.op.map(o=>'<button class="chip" data-rv="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>');
+  if(p.valor)$('#rap-corpo').insertBefore($('#calc-di'),$('#rap-ok'));
   window.scrollTo(0,0)}
 function rapProx(){rapI++;save();if(rapI>=RAP.length){R.ev('rapido-terminou');rapFim()}else rapRender()}
 function rapFim(){rapI=-1;C.rapido=true;save();rapRender();renderCfg();window.scrollTo(0,0)}
