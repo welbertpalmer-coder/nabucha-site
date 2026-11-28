@@ -292,7 +292,7 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 .entrada .ter[hidden]{display:none}.entrada .rodape{text-align:center}.entrada .rodape a{color:inherit;font-weight:600}
 .rapido{border:2px solid #1F3BFF}.rapido h2{margin:0 0 6px}.rap-op{display:flex;flex-wrap:wrap;gap:8px}
 #v-cfg.rap>*:not(#rapido):not(h1){display:none!important}body.rap .bar{visibility:hidden}
-.mapa{position:relative;border-radius:14px;overflow:hidden;background:#EAF0FF;aspect-ratio:1/1;max-height:340px}.mapa svg{width:100%;height:100%;display:block}
+.mapa{position:relative;border-radius:14px;background:#EAF0FF;aspect-ratio:1/1;max-height:340px}.mapa svg{width:100%;height:100%;display:block;border-radius:14px;overflow:hidden}
 .mapa .uf{fill:#C9D5FF;stroke:#fff;stroke-width:1.1;stroke-linejoin:round;vector-effect:non-scaling-stroke}.mapa .uf-tinta{fill:#FF9A52}.mapa .br{fill:none;stroke:#1F3BFF;stroke-width:1.2;stroke-linejoin:round;vector-effect:non-scaling-stroke}.mapa circle{fill:#1F3BFF;opacity:0;transition:opacity .4s}.mapa circle.on{opacity:.85}.mapa circle.eu{fill:#FF5A1F;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;transform-box:fill-box;transform-origin:center}.mapa circle.eu.on{opacity:1;animation:pop .45s cubic-bezier(.3,1.8,.6,1)}@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
 .capi-rolo{position:absolute;left:0;top:0;width:var(--w);height:calc(var(--w)*1.29);background:url(/img/capi/capi-rolo.webp) 0 0/400% 100% no-repeat;opacity:0;pointer-events:none;transition:opacity .25s;will-change:transform}.capi-rolo.on{opacity:1}.capi-rolo.anda{animation:rolo .44s steps(4) infinite}@keyframes rolo{to{background-position:calc(var(--w)*-4) 0}}
 #media-txt.entra,#cmp.entra{animation:entra .5s ease 1.9s both}@keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -1639,7 +1639,7 @@ function desenharMapa(j){const box=$('#mapa');if(!box||!Array.isArray(j.pontos))
   if(ceu)pts.appendChild(ceu);if(!eu)return 0;
   const uf=ufDoPonto(eu[0],eu[1]);let bb={x:eu[0]-20,y:eu[1]-20,width:40,height:40};try{if(uf)bb=uf.getBBox()}catch(e){}
   const M=2,bx=bb.x-M,by=bb.y-M,bw=bb.width+2*M,bh=bb.height+2*M,cx=bx+bw/2,cy=by+bh/2;
-  const S=Math.max(1.6,Math.min(6,.62*Math.min(382/bw,392/bh))),fim=[191-S*cx,196-S*cy];
+  const S=Math.max(1.6,Math.min(6,.56*Math.min(382/bw,392/bh))),fim=[191-S*cx,196-S*cy];
   const tinta=uf?uf.cloneNode():null;if(tinta){tinta.setAttribute('class','uf-tinta');tinta.removeAttribute('data-uf');tinta.setAttribute('clip-path','url(#tinta-clip)');uf.after(tinta)}
   const r1=$('#tc1'),r2=$('#tc2'),meio=by+bh/2,ret=(r,x,y,w,h)=>{r.setAttribute('x',x);r.setAttribute('y',y);r.setAttribute('width',Math.max(0,w));r.setAttribute('height',h)};
   ret(r1,bx,by,0,bh/2);ret(r2,bx+bw,meio,0,bh/2+1);
@@ -1647,7 +1647,7 @@ function desenharMapa(j){const box=$('#mapa');if(!box||!Array.isArray(j.pontos))
   if(calmo){pos(S,1);ret(r1,bx,by,bw,bh/2);ret(r2,bx,meio,bw,bh/2+1);if(ceu)ceu.classList.add('on');return 0}
   const Z0=900,ZD=1200,P0=Z0+ZD+150,PD=1150,cp=$('#capi-rolo');
   const pinta=()=>{if(!cp||!tinta){ret(r1,bx,by,bw,bh/2);ret(r2,bx,meio,bw,bh/2+1);return}
-    const w=Math.round(Math.max(60,Math.min(96,box.clientWidth*.24))),h=w*1.29,br=box.getBoundingClientRect(),ctm=g.getScreenCTM();cp.style.setProperty('--w',w+'px');
+    const w=Math.round(Math.max(54,Math.min(84,box.clientWidth*.2))),h=w*1.29,br=box.getBoundingClientRect(),ctm=g.getScreenCTM();cp.style.setProperty('--w',w+'px');
     const tela=(x,y)=>{const p=new DOMPoint(x,y).matrixTransform(ctm);return[p.x-br.left,p.y-br.top]};
     const lugar=(x,y,dir)=>{const [sx,sy]=tela(x,y);cp.style.transform='translate('+(sx-(dir>0?.93:.07)*w).toFixed(1)+'px,'+(sy-.93*h).toFixed(1)+'px)'+(dir>0?'':' scaleX(-1)')};
     // scaleX(-1) espelha em volta do centro; a ponta do rolo fica a .07*w da borda esquerda.
