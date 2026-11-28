@@ -342,13 +342,13 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
       </div>
       <div class="card voz" id="voz" data-estado="pronto">
         <h2>Fale o serviço</h2>
-        <p class="hint" data-v="pronto erro">Grave como no WhatsApp: cliente, cômodos e medidas, como está a parede. O Na Bucha preenche e você confere.</p>
+        <p class="hint" data-v="pronto erro">Grave como no WhatsApp: cliente, quantos dias, como está a parede e, se quiser, as medidas. O Na Bucha preenche e você confere.</p>
         <div class="voz-cab" data-v="erro"><span class="tr-mini" id="voz-tr-erro"></span><div id="voz-erro-txt"></div></div>
         <button class="mic" id="voz-gravar" data-v="pronto erro"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> Gravar áudio</button>
         <p class="hint" data-v="pronto erro" style="font-size:12px;opacity:.8">O áudio vira texto num servidor e não fica guardado. <a href="../privacidade.html" target="_blank" rel="noopener" style="color:inherit">Privacidade</a></p>
         <div class="relogio" data-v="gravando" role="status"><span class="ponto" aria-hidden="true"></span><span id="voz-tempo">0:00</span></div>
         <div class="ondas" data-v="gravando" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <p class="hint" data-v="gravando" style="justify-content:center">Fale à vontade: cliente, cômodos, medidas e como está a parede.</p>
+        <p class="hint" data-v="gravando" style="justify-content:center">Fale à vontade: cliente, quantos dias, como está a parede e, se quiser, as medidas.</p>
         <button class="mic enviar-g" id="voz-enviar" data-v="gravando">Pronto, enviar <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
         <div class="voz-links" data-v="gravando"><button class="link" id="voz-cancelar">Cancelar</button></div>
         <div class="lendo" data-v="enviando" role="status"><span id="voz-tr-lendo" style="display:block;width:96px"></span><b>A Capi tá fazendo a conta do seu áudio…</b><span class="hint">Leva uns 15 segundos.</span></div>
@@ -667,6 +667,7 @@ const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const brl0=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
 const m2=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1})+' m²';
 const dd=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1});
+const diTxt=k=>O.modo==='diaria'&&k.diasU?` (${dd(k.diasU)} ${k.diasU===1?'diária':'diárias'})`:''; // na diária, a folha mostra quantas diárias
 const num=v=>{if(v==null)return 0;let s=String(v).trim().replace(/\s/g,'');if(!s)return 0;if(s.includes(',')){s=s.replace(/\./g,'').replace(',','.')}else if(/^\d{1,3}(\.\d{3})+$/.test(s)){s=s.replace(/\./g,'')}const n=parseFloat(s);return isFinite(n)&&n>0?n:0};
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let uid=Date.now()%100000;const id=()=>'i'+(uid++);
@@ -710,7 +711,8 @@ function novoOrc(c,exemplo){
     outros:{alim:'',comb:'',ferr:'',alug:''},medir:false,lucro:c.lucro,fechado:'',prazo:'',prazoAuto:true,entrada:null,vozCampos:null,vozRes:'',validade:c.validade,pay:c.pay.slice(),showMat:c.showMat,obs:'',step:1};
   c.svcs.forEach(s=>o.sv[s.k]={on:false,dem:s.demBase});
   if(exemplo){o.cliente={nome:'Dona Marta (exemplo)',whats:'',local:'Centro'};o.situs=['cor'];
-    o.rooms=[sala('Sala','4','5'),sala('Quarto','3','3,5')]}
+    o.rooms=[sala('Sala','4','5'),sala('Quarto','3','3,5')];
+    if(o.modo==='diaria'){o.diasM='3';o.prazo='4'}} // exemplo na diária: 3 diárias, prazo com 1 dia de folga
   return o;
 }
 function sala(nome,l,c){return{id:id(),nome,modo:'med',l,c,h:'2,80',teto:true,portas:1,janelas:1,ap:'',at:'',aberto:false}}
@@ -1118,7 +1120,7 @@ function texto(k){
   if(m2m){k.lines.forEach(l=>L.push(`• ${l.nome} (${demTxt(l.dem)}): ${m2(l.area)} × ${brl(l.preco)} = ${brl(l.sub)}`));
     k.reps.filter(r=>!r.aviso).forEach(r=>L.push(`• Reparo: ${r.nome}: ${brl(num(r.preco))}`))}
   else escopo(k).forEach(t=>L.push('• '+t));
-  L.push('',`Mão de obra: ${brl(k.mao)}`);
+  L.push('',`Mão de obra${diTxt(k)}: ${brl(k.mao)}`);
   if(k.mat)L.push(`Material: ${brl(k.mat)}`);
   L.push(`*Total: ${brl(k.total)}*`,'');
   L.push('*Não incluso:*');naoIncl().forEach(t=>L.push('• '+t));L.push('');
@@ -1137,7 +1139,7 @@ function sheet(k){
   const rooms=O.rooms.map(r=>{const a=areas(r);return`<tr><td>${esc(r.nome)}</td><td class="r">${m2(a.p)}</td><td class="r">${a.t?m2(a.t):'—'}</td></tr>`}).join('');
   const serv=m2m?k.lines.map(l=>`<tr><td>${esc(l.nome)}<br><small style="color:#565B75">${demTxt(l.dem)} · ${m2(l.area)} × ${brl(l.preco)}</small></td><td class="r">${brl(l.sub)}</td></tr>`).join('')+
       k.reps.filter(r=>!r.aviso).map(r=>`<tr><td>Reparo: ${esc(r.nome)}</td><td class="r">${brl(num(r.preco))}</td></tr>`).join('')
-    :escopo(k).map(t=>`<tr><td>${esc(t)}</td><td class="r">✓</td></tr>`).join('')+`<tr><td><strong>Mão de obra</strong></td><td class="r">${brl(k.mao)}</td></tr>`;
+    :escopo(k).map(t=>`<tr><td>${esc(t)}</td><td class="r">✓</td></tr>`).join('')+`<tr><td><strong>Mão de obra</strong>${diTxt(k)}</td><td class="r">${brl(k.mao)}</td></tr>`;
   return`
   <div class="sh-head"><div class="sh-who">${okLogo()?`<div class="sh-logo"><img src="${okLogo()}" alt=""></div>`:(ehExemplo()?'<div class="sh-logo sh-logo-ex">Sua logo aqui</div>':'')}<div><h3>${esc(p.nome)||'<span style="opacity:.7">Orçamento de pintura</span>'}</h3><p>${esc(p.whats)}${p.cidade?' · '+esc(p.cidade):''}</p>${p.cnpj?`<p>CNPJ ${esc(p.cnpj)}</p>`:''}</div></div>
   <div class="sh-num">Orçamento<b>Nº ${numero()}</b>${hoje}</div></div>

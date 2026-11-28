@@ -190,9 +190,9 @@ h1 span:nth-child(3){animation-delay:.3s;color:var(--limao)}
       <div class="balao digitando" id="aDig"><b></b><b></b><b></b></div>
       <div class="balao orc" id="aOrc">
         <h4>ORÇAMENTO <span>Sala e 2 quartos</span></h4>
-        <div class="lin"><span>Paredes 86 m² · 2 demãos</span><span>R$ 1.290</span></div>
-        <div class="lin"><span>Teto · 32 m²</span><span>R$ 384</span></div>
-        <div class="lin"><span>Massa e lixa</span><span>R$ 260</span></div>
+        <div class="lin"><span>Pintura · 4 diárias</span><span>R$ 1.200</span></div>
+        <div class="lin"><span>Ajudante · 4 diárias</span><span>R$ 720</span></div>
+        <div class="lin"><span>Massa, lixa e teto</span><span>incluso</span></div>
         <div class="lin"><span>Material (tinta, rolo)</span><span>R$ 610</span></div>
         <div class="tot"><span>TOTAL</span><strong id="aTot">R$ 0</strong></div>
       </div>
@@ -309,7 +309,7 @@ h1 span:nth-child(3){animation-delay:.3s;color:var(--limao)}
   const alt = [30,55,80,45,95,60,35,70,90,50,40,75,55,85,45,30,65,50];
   alt.forEach(()=>onda.appendChild(document.createElement("b")));
   const barras = [...onda.children];
-  const tot = $("#aTot"), TOTAL = 2544;
+  const tot = $("#aTot"), TOTAL = 2530;
   const fmt = n=>"R$ "+n.toLocaleString("pt-BR");
   function anima(el, kf, opt){ return el.animate(kf, Object.assign({fill:"forwards", easing:"cubic-bezier(.2,.8,.2,1)"}, opt)); }
   const espera = ms=>new Promise(r=>setTimeout(r,ms));
