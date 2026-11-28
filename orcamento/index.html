@@ -1062,7 +1062,7 @@ $('#cfg-svcs').addEventListener('change',e=>{if(e.target.tagName!=='SELECT')retu
 $('#add-svc').addEventListener('click',()=>{const k='c'+id();C.svcs.push({k,nome:'Novo serviço',base:'',extra:'0',demBase:1,aplica:'paredes',prod:'20',m:null});O.sv[k]={on:false,dem:1};save();renderCfg();
   const all=$$('#cfg-svcs .sv-name');all[all.length-1].select()});
 $('#cfg-linha').addEventListener('click',e=>{const b=e.target.closest('[data-linha]');if(!b)return;C.linha=b.dataset.linha;save();renderCfg()});
-$('#cfg-modo').addEventListener('click',e=>{const b=e.target.closest('[data-modo]');if(!b)return;C.modo=b.dataset.modo;
+$('#cfg-modo').addEventListener('click',e=>{const b=e.target.closest('[data-modo]');if(!b)return;C.modo=b.dataset.modo;if(C.compartilha===true)compartilhar();
   if(!O.rooms.length&&!O.cliente.nome&&O.step===1)O.modo=C.modo;save();renderCfg()});
 bind('#cfg-diaria',()=>C.diaria,v=>C.diaria=v);
 bind('#cfg-ajud',()=>C.ajud,v=>C.ajud=v);
@@ -1604,10 +1604,26 @@ $('#rapido').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='r
 // Média da cidade: só para quem escolhe compartilhar os próprios preços (sem nome nem telefone).
 function precosResumo(){const sv={};C.svcs.slice(0,6).forEach(x=>{if(x.base)sv[x.k]=x.base});
   return JSON.stringify({m:C.modo,d:C.diaria,a:C.ajud,l:C.lucro,t:C.linha,e:C.equipe||'',c:String(C.pintor.cidade||'').slice(0,40),sv}).slice(0,300)}
-function compartilhar(){R.ev('precos-compartilhados',precosResumo())}
+function compartilhar(){R.ev('precos-compartilhados',precosResumo());if(R.enviar)R.enviar()}
+// Busca a média da cidade do mesmo jeito de cobrar. O servidor só responde para quem compartilhou.
+function brlM(v){return 'R$ '+Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2})}
+function buscarMedia(espera,tentativas){
+  if(!R.url||!R.vid){const t=$('#media-txt');if(t)t.textContent='A média aparece aqui quando tiver pintores suficientes na sua cidade.';return}
+  setTimeout(()=>{fetch(R.url+'/media?vid='+encodeURIComponent(R.vid())).then(r=>r.json().then(j=>({st:r.status,j}))).then(({st,j})=>{
+    const t=$('#media-txt');if(!t)return;
+    if(st===403&&tentativas>0)return buscarMedia(3000,tentativas-1);
+    if(st!==200){t.textContent='Não consegui buscar a média agora. Tente de novo depois de outro orçamento.';return}
+    const modo=(MODOS[j.metodo]||'').toLowerCase(),cid=j.cidade||C.pintor.cidade||'sua cidade';
+    if(!j.pronto){t.textContent=(j.pintores===1?'Por enquanto só você cobra ':'Por enquanto são '+j.pintores+' pintores que cobram ')+modo+' em '+cid+'. A média aparece quando tiver '+j.minimo+'.';return}
+    const v=j.valores||{},L=[],sv=svByK('pint');
+    if(v.diaria!=null)L.push((j.metodo==='fechado'?'Diária de referência':'Diária')+': média '+brlM(v.diaria)+(C.diaria?' (a sua: '+brlM(num(C.diaria))+')':''));
+    if(v.lucro!=null)L.push('Lucro: média '+String(v.lucro).replace('.',',')+'% (o seu: '+C.lucro+'%)');
+    if(v.m2!=null)L.push('m² de pintura: média '+brlM(v.m2)+(sv&&sv.base?' (o seu: '+brlM(num(sv.base))+')':''));
+    t.innerHTML=esc(j.pintores+' pintores que cobram '+modo+' em '+cid+':')+'<br>'+L.map(esc).join('<br>');
+  }).catch(()=>{const t=$('#media-txt');if(t)t.textContent='Sem internet agora. A média aparece no próximo envio.'})},espera)}
 function renderMedia(){const el=$('#media');if(ehExemplo()){el.hidden=true;return}
   const cid=esc(C.pintor.cidade||'sua cidade'),nota='<p class="hint" style="margin:0">A média da cidade é montada com os preços de quem compartilha. Compartilhe os seus pra ver também.</p>';
-  if(C.compartilha===true)el.innerHTML='<h3>Média de '+cid+'</h3><p>Seus preços já entram na média, sem nome nem telefone. Ela aparece aqui quando tiver pintores suficientes na sua cidade.</p>';
+  if(C.compartilha===true){el.innerHTML='<h3>Média de '+cid+'</h3><p id="media-txt">Buscando a média de quem cobra '+esc((MODOS[C.modo]||'').toLowerCase())+'…</p>';el.hidden=false;buscarMedia(1500,1);return}
   else if(C.compartilha===false)el.innerHTML=nota+'<button class="link" data-media="sim" style="align-self:flex-start;min-height:44px">Compartilhar meus preços</button>';
   else el.innerHTML='<h3>Quer saber se tá cobrando certo?</h3><p>Seus preços entram na média de '+cid+', sem nome nem telefone. Você vê a média assim que tiver pintores suficientes.</p><button class="mic" data-media="sim" style="width:100%">Sim, quero comparar</button><button class="link" data-media="nao" style="min-height:44px">Agora não</button>'+nota;
   el.hidden=false}

@@ -2,6 +2,7 @@
 // Recebe o áudio do orçamento (WAV 16 kHz), transcreve com Whisper e extrai os campos com Llama.
 // Nada é guardado: o áudio e o texto só passam por aqui e voltam para o celular.
 // Rota /registro: guarda uso anônimo, erros e comentários do site no banco D1 (binding DB).
+// Rota /registro/media?vid=CODIGO: média de preços da cidade, só para quem compartilhou os próprios preços.
 // Rota /registro/relatorio?k=CHAVE: resumo para o Claude ler (CHAVE_RELATORIO é um segredo do Worker).
 // Cidade e estado vêm da Cloudflare (aproximados, pela rede da pessoa). O IP nunca é guardado.
 
@@ -151,11 +152,47 @@ async function relatorio(url, env, origin) {
   return json({ dias, gerado: new Date().toISOString(), por_dia: porDia, funil, erros, comentarios, aparelhos, cidades, origens, horarios, retorno }, 200, origin);
 }
 
+// Média da cidade: usa o último envio de cada pintor que escolheu compartilhar (e não desistiu depois).
+const MIN_MEDIA = 3; // só mostra a média com pelo menos 3 pintores na cidade
+const numBR = v => { const t = String(v == null ? '' : v).trim().replace(/\s|R\$/g, ''); if (!t) return NaN;
+  const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t); return isFinite(n) && n > 0 ? n : NaN; };
+const normCid = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+async function media(url, env, origin) {
+  if (!env.DB) return json({ erro: 'Banco não ligado' }, 503, origin);
+  await tabela(env.DB);
+  const vid = corta(url.searchParams.get('vid'), 12);
+  if (!vid) return json({ erro: 'Sem código' }, 400, origin);
+  const rows = (await env.DB.prepare(`SELECT r.vid, r.nome, r.detalhe, r.cidade, r.uf FROM registros r JOIN (
+      SELECT vid, MAX(id) AS id FROM registros WHERE tipo='ev' AND nome IN ('precos-compartilhados','media-nao') GROUP BY vid
+    ) u ON u.id = r.id`).all()).results;
+  const lista = [];
+  for (const r of rows) {
+    if (r.nome !== 'precos-compartilhados') continue;
+    let d = {}; try { d = JSON.parse(r.detalhe || '{}'); } catch (e) {}
+    const cid = normCid(d.c) || normCid(r.cidade);
+    lista.push({ vid: r.vid, cid, nomeCid: String(d.c || r.cidade || '').slice(0, 40), metodo: ['custo', 'diaria', 'm2', 'fechado'].includes(d.m) ? d.m : 'custo', diaria: numBR(d.d), m2: numBR(d.sv && d.sv.pint), lucro: numBR(d.l) });
+  }
+  const eu = lista.find(x => x.vid === vid);
+  if (!eu) return json({ erro: 'Só para quem compartilha os próprios preços', compartilha: false }, 403, origin);
+  // A média é separada pelo jeito de cobrar: cada pintor só vê (e só entra) na média do mesmo jeito que ele cobra.
+  const grupo = (eu.cid ? lista.filter(x => x.cid === eu.cid) : [eu]).filter(x => x.metodo === eu.metodo);
+  const med = k => { const v = grupo.map(x => x[k]).filter(n => !isNaN(n)); return v.length >= MIN_MEDIA ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 100) / 100 : null; };
+  const CAMPOS = { custo: ['diaria', 'lucro'], diaria: ['diaria'], m2: ['m2'], fechado: ['diaria'] };
+  const n = grupo.length, pronto = n >= MIN_MEDIA, valores = {};
+  if (pronto) for (const k of CAMPOS[eu.metodo]) valores[k] = med(k);
+  return json({ cidade: eu.nomeCid, metodo: eu.metodo, pintores: n, minimo: MIN_MEDIA, pronto, valores }, 200, origin);
+}
+
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '';
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(origin) });
+    if (url.pathname === '/registro/media' && req.method === 'GET') {
+      if (!ORIGENS.includes(origin)) return json({ erro: 'Origem não autorizada' }, 403, origin);
+      try { return await media(url, env, origin); }
+      catch (e) { return json({ erro: 'Falha na média', detalhe: String(e).slice(0, 200) }, 500, origin); }
+    }
     if (url.pathname === '/registro/relatorio' && req.method === 'GET') {
       try { return await relatorio(url, env, origin); }
       catch (e) { return json({ erro: 'Falha no relatório', detalhe: String(e).slice(0, 200) }, 500, origin); }

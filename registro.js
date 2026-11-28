@@ -175,6 +175,6 @@
   }
   document.addEventListener('click', e => { const b = e.target.closest('[data-coment]'); if (b) { e.preventDefault(); abrir(b.dataset.coment || 'caixa', b.hasAttribute('data-coment-nota')); } });
 
-  window.nbReg = { ev: ev, erro: erro, abrir: abrir };
+  window.nbReg = { ev: ev, erro: erro, abrir: abrir, url: URL_REG, vid: function () { return vid; }, enviar: function () { despachar(false); } };
   ev('abriu', pagina, true);
 })();
