@@ -707,7 +707,7 @@ const MODOS={custo:'Custos + lucro',diaria:'Por diária',m2:'Por m²',fechado:'P
 function novoOrc(c,exemplo){
   const o={cliente:{nome:'',whats:'',local:''},rooms:[],situs:['repintura'],liso:false,linha:c.linha,sv:{},
     mat:{inclui:false,valor:'',auto:true},modo:c.modo,rep:{},acab:'fosco',diasM:'',erroM:'',ajud:+(c.equipe||0)||0,
-    outros:{alim:'',comb:'',ferr:'',alug:''},medir:true,lucro:c.lucro,fechado:'',prazo:'',prazoAuto:true,entrada:null,vozCampos:null,vozRes:'',validade:c.validade,pay:c.pay.slice(),showMat:c.showMat,obs:'',step:1};
+    outros:{alim:'',comb:'',ferr:'',alug:''},medir:false,lucro:c.lucro,fechado:'',prazo:'',prazoAuto:true,entrada:null,vozCampos:null,vozRes:'',validade:c.validade,pay:c.pay.slice(),showMat:c.showMat,obs:'',step:1};
   c.svcs.forEach(s=>o.sv[s.k]={on:false,dem:s.demBase});
   if(exemplo){o.cliente={nome:'Dona Marta (exemplo)',whats:'',local:'Centro'};o.situs=['cor'];
     o.rooms=[sala('Sala','4','5'),sala('Quarto','3','3,5')]}
