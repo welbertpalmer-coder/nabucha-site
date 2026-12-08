@@ -305,6 +305,15 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 .cmp-barra i b{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;white-space:nowrap;color:var(--ink);font-family:var(--body);font-style:normal}.cmp-barra i.cid b{bottom:auto;top:18px;color:var(--muted)}
 .veredito{text-align:center;font-weight:700;margin:6px 0 0}.cred{font-size:12px;color:var(--muted);text-align:center;margin:0}.cred a{color:inherit}
 .cmp details{font-size:14px;color:var(--muted)}.cmp summary{cursor:pointer;min-height:32px}.media h3{font-family:var(--display);font-size:18px;margin:0}.media p{margin:0}
+/* MINHAS OBRAS */
+#ob-wrap{z-index:20;background:var(--bg);padding:0}#ob-wrap .hist{min-height:100vh;border-radius:0;box-shadow:none;border:0;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(90px + env(safe-area-inset-bottom,0px));max-width:560px}
+#ob-t{font-size:28px;line-height:34px}#ob-corpo{display:flex;flex-direction:column;gap:12px}
+.ob-hero{background:#1F3BFF;color:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:2px}.ob-hero b{font-family:var(--display);font-size:26px;line-height:32px;color:#C8FF2F}
+.ob-card{background:var(--surface);color:var(--ink);border:0;border-radius:20px;padding:16px;box-shadow:var(--nb-sombra-card);display:flex;flex-direction:column;gap:10px;font:inherit;text-align:left;width:100%}button.ob-card{cursor:pointer}
+.ob-card h3,.ob-sec{font-family:var(--display);font-size:19px;margin:0}.ob-sec{margin-top:6px}.ob-l{display:flex;justify-content:space-between;align-items:center;gap:8px}.ob-l>b{font-size:18px;min-width:0;overflow-wrap:anywhere}.ob-card .ob-sub{color:var(--muted)}
+.ob-tag{flex:none;border-radius:99px;padding:3px 10px;font-size:14px;font-weight:700;background:var(--soft);color:var(--accent)}.ob-tag.am{background:#FEF3C7;color:#78350F}.ob-tag.vd{background:#DCFCE7;color:#14532D}
+.ob-card .barra i.lar{background:#B45309}.ob-b2{display:flex;gap:8px}.ob-b2>*{flex:1}.hist a.mic{text-decoration:none}.ob-vazio{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:14px 0}.ob-vazio img{width:130px}
+.desf{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;max-width:536px;margin:0 auto;background:#0D1A3D;color:#fff;border-radius:14px;padding:6px 8px 6px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px}.desf[hidden]{display:none}.desf button{font:inherit;font-weight:700;min-height:44px;padding:0 12px;border:0;background:none;color:#C8FF2F;cursor:pointer}
 </style>
 <script src="/registro.js"></script>
 <link rel="stylesheet" href="/tema-2026.css">
@@ -315,8 +324,9 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
   <header>
     <div class="brand"><span class="sym"><svg viewBox="-2 2 204 96" fill="#C8FF2E" aria-hidden="true"><rect x="0" y="18" width="14" height="64" rx="6"/><rect x="8" y="38" width="170" height="24" rx="10"/><rect x="22" y="27" width="26" height="46" rx="11"/><rect x="56" y="8" width="26" height="84" rx="11"/><rect x="90" y="19" width="26" height="62" rx="11"/><rect x="124" y="8" width="26" height="84" rx="11"/><rect x="158" y="27" width="26" height="46" rx="11"/><path d="M176 38 Q200 44 200 50 Q200 56 176 62 Z"/></svg></span><span class="brand-in">Na Bucha</span></div>
     <div class="hd-right">
-      <button class="tab" id="tab-orc">Orçamento</button>
-      <button class="tab" id="tab-cfg">Meus preços</button>
+      <button class="tab" id="tab-ob">Obras</button>
+      <button class="tab" id="tab-orc">Orçar</button>
+      <button class="tab" id="tab-cfg" aria-label="Meus preços">Preços</button>
     </div>
   </header>
 
@@ -333,6 +343,7 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
         <div class="ola"><span class="tr-mini" id="ola-trena"></span><div><h2>Bora orçar?</h2><p class="hint">Orçamento pronto para o WhatsApp em minutos.</p></div></div>
         <button class="mic" id="ver-exemplo">Ver um exemplo em 10 segundos</button>
         <button class="sec" data-entrada="mao">Começar meu orçamento</button>
+        <button class="sec" id="ent-obra">Acompanhar uma obra</button>
         <button class="ter" id="voz-link" data-entrada="voz"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> Prefiro gravar um áudio</button>
         <p class="hint" id="voz-iab" hidden style="text-align:center">Para gravar áudio, abra no Chrome ou Safari (três pontinhos › Abrir no navegador).</p>
         <p class="hint rodape"><a href="../ajuda/">Como funciona?</a></p>
@@ -410,15 +421,15 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
         <div class="chips" id="situ"></div>
         <p class="hint" id="situ-hint"></p>
         <label class="check"><input type="checkbox" id="liso">Acabamento liso (massa corrida)</label>
-        <p class="sub">Precisa de reparo antes de pintar?</p>
+        <p class="ob-sub">Precisa de reparo antes de pintar?</p>
         <div class="chips" id="rep"></div>
         <p class="hint" id="rep-hint"></p>
-        <p class="sub">Acabamento da tinta</p>
+        <p class="ob-sub">Acabamento da tinta</p>
         <div class="seg" role="group" aria-label="Acabamento" id="acab">
           <button data-acab="fosco">Fosco</button><button data-acab="acet">Acetinado</button><button data-acab="semi">Semibrilho</button><button data-acab="brilho">Brilho</button>
         </div>
         <p class="hint" id="acab-hint"></p>
-        <p class="sub">Linha da tinta</p>
+        <p class="ob-sub">Linha da tinta</p>
         <div class="seg" role="group" aria-label="Linha da tinta" id="linha">
           <button data-linha="premium">Premium</button><button data-linha="standard">Standard</button><button data-linha="economica">Econômica</button>
         </div>
@@ -467,7 +478,7 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
           <button class="opt" data-modo="fechado"><small>Empreita</small><strong id="v-fe">R$ 0</strong><span id="d-fe">Você digita o valor</span></button>
         </div></div></details>
         <div id="lucro-box" style="display:flex;flex-direction:column;gap:8px">
-          <p class="sub">Quanto quer ganhar em cima dos custos</p>
+          <p class="ob-sub">Quanto quer ganhar em cima dos custos</p>
           <div class="chips" id="lucro-chips"></div>
           <label id="lucro-outro-l">Seu valor (%)<input id="lucro" inputmode="decimal"></label>
         </div>
@@ -501,7 +512,7 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
   <div id="v-cfg" style="display:flex;flex-direction:column;gap:14px" hidden>
     <h1>Meus preços</h1>
     <div class="card rapido" id="rapido" hidden>
-      <p class="sub" id="rap-passo" style="margin:0">1 de 4</p>
+      <p class="ob-sub" id="rap-passo" style="margin:0">1 de 4</p>
       <div id="rap-corpo"></div>
       <button class="link" id="rap-pular" style="align-self:flex-start;min-height:44px">Pular e ver tudo</button>
     </div>
@@ -509,7 +520,7 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
     <p class="hint">Preenche uma vez. Todo orçamento novo já sai com isso. Fica salvo neste celular.</p>
     <div class="card">
       <h2>O essencial</h2>
-      <p class="sub">Cobra normalmente por</p>
+      <p class="ob-sub">Cobra normalmente por</p>
       <div class="seg" role="group" aria-label="Modo padrão" id="cfg-modo">
         <button data-modo="diaria">Diária</button><button data-modo="custo">Custos + lucro</button><button data-modo="m2">m²</button><button data-modo="fechado">Empreita</button>
       </div>
@@ -528,7 +539,7 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
         <button class="mic" id="cd-usar" hidden>Usar esta diária</button>
       </div></details>
       <label>Quanto quer ganhar em cima dos custos (%)<input id="cfg-lucro" inputmode="decimal"></label>
-      <p class="sub">Tinta que você mais usa</p>
+      <p class="ob-sub">Tinta que você mais usa</p>
       <div class="seg" role="group" aria-label="Linha padrão" id="cfg-linha">
         <button data-linha="premium">Premium</button><button data-linha="standard">Standard</button><button data-linha="economica">Econômica</button>
       </div>
@@ -632,10 +643,13 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
     </div>
   </div>
 </div>
+<div class="hist-wrap" id="ob-wrap" hidden role="dialog" aria-modal="true" aria-labelledby="ob-t">
+  <div class="hist"><div class="hist-cab"><h2 id="ob-t">Minhas obras</h2><button class="link" id="ob-fechar">Fechar</button></div><div id="ob-corpo"></div></div>
+</div>
 <div class="hist-wrap" id="hist-wrap" hidden role="dialog" aria-modal="true" aria-labelledby="hist-t">
   <div class="hist">
     <div class="hist-cab"><h2 id="hist-t">Meus orçamentos</h2><button class="link" id="hist-fechar">Fechar</button></div>
-    <p class="hint" style="margin:0" id="hist-filtro-t">Ficam guardados só neste celular. Os últimos 30 (serviço com pagamento em aberto não sai).</p>
+    <p class="hint" style="margin:0" id="hist-filtro-t">Ficam guardados só neste celular. </p>
     <div class="resumo" id="resumo"></div>
     <div id="hist-lista" style="display:flex;flex-direction:column;gap:10px"></div>
     <div class="backup"><button class="link" id="bk-salvar">Salvar cópia de segurança</button><label class="link" style="cursor:pointer">Restaurar cópia<input type="file" id="bk-abrir" accept="application/json,.json" hidden></label></div>
@@ -672,12 +686,13 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 </div>
 <div class="motivo" id="motivo" hidden role="dialog" aria-labelledby="motivo-t"><div class="motivo-cab"><b id="motivo-t">Travou em alguma coisa?</b><button class="link" id="motivo-x" aria-label="Fechar">Fechar</button></div><p class="hint" style="margin:0">Um toque e você ajuda a melhorar o Na Bucha.</p><div class="chips"><button class="chip" data-motivo="sem-obra">Não tenho obra agora</button><button class="chip" data-motivo="muito-campo">Muita coisa para preencher</button><button class="chip" data-motivo="preco">O preço não bate</button><button class="chip" data-motivo="olhando">Só estava olhando</button></div></div>
 <div class="toast" id="toast" hidden></div>
+<div class="desf" id="desf" hidden role="status"><span id="desf-t"></span><button id="desf-b">Desfazer</button></div>
 
 <script>
 const R=window.nbReg||{ev(){},erro(){},abrir(){}};
 (function(){
 const KEY='nabucha-proto-v5'; // v6 usa o mesmo lugar: só acrescenta campos
-const PAYS=['Pix','Dinheiro','Cartão','50% de entrada','Ao terminar'];
+const PAYS=['Pix','Dinheiro','Cartão','Cheque','50% de entrada','Ao terminar'];
 const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const brl0=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
 const m2=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1})+' m²';
@@ -1230,9 +1245,13 @@ $('#copy').addEventListener('click',()=>{R.ev('copiou-texto');const t=texto(calc
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast('Texto copiado'),fall)}else fall()});
 
 // Meus orçamentos + Meus clientes: tudo local (só neste aparelho)
-const HKEY='nabucha-hist-v1',KKEY='nabucha-cli-v1',HMAX=30;
+const HKEY='nabucha-hist-v1',KKEY='nabucha-cli-v1',OKEY='nabucha-obras-v1',HMAX=500;
 let H=[],K=[];try{H=JSON.parse(localStorage.getItem(HKEY)||'[]')||[]}catch(e){H=[]}try{K=JSON.parse(localStorage.getItem(KKEY)||'[]')||[]}catch(e){K=[]}
-const hsave=()=>{try{localStorage.setItem(HKEY,JSON.stringify(H))}catch(e){while(H.length>5){H.pop();try{localStorage.setItem(HKEY,JSON.stringify(H));break}catch(e2){}}}};
+// memória cheia: nunca apaga orçamento sozinho; avisa o pintor
+const memCheia=()=>setTimeout(()=>toast('Memória cheia: não deu para guardar. Salve uma cópia e apague orçamentos antigos.'),0);
+const hsave=()=>{try{localStorage.setItem(HKEY,JSON.stringify(H))}catch(e){memCheia()}};
+let OB=[];try{OB=JSON.parse(localStorage.getItem(OKEY)||'[]')||[]}catch(e){OB=[]}
+const osave=()=>{try{localStorage.setItem(OKEY,JSON.stringify(OB))}catch(e){memCheia()}};
 const ksave=()=>{try{localStorage.setItem(KKEY,JSON.stringify(K))}catch(e){}};
 const hid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const dig=t=>String(t||'').replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');
@@ -1251,22 +1270,22 @@ function guardar(enviado,numEnv){
   const i=H.findIndex(h=>h.id===O.id);const ant=i>=0?H[i]:null;
   const st=enviado?((ant&&(ant.st==='fechado'||ant.st==='perdido'))?ant.st:'enviado'):(ant&&ant.st)||'rascunho';
   const e={id:O.id,cliId:O.cliId||null,quando:Date.now(),enviadoEm:enviado?Date.now():(ant&&ant.enviadoEm)||null,cliente:O.cliente.nome||'',local:O.cliente.local||'',whats:O.cliente.whats||'',total:k.total,
-    st,enviado:st!=='rascunho',num:numEnv||(ant&&ant.num)||null,o:clone(O)};if(ant&&ant.pag)e.pag=ant.pag;
+    st,enviado:st!=='rascunho',num:numEnv||(ant&&ant.num)||null,o:clone(O)};e.criadoEm=ant?(ant.criadoEm||ant.quando):e.quando;if(ant&&ant.fechouEm)e.fechouEm=ant.fechouEm;if(ant&&ant.pag)e.pag=ant.pag;
   if(i>=0)H.splice(i,1);H.unshift(e);aparar();hsave();save();renderHistRow();
 }
-// serviço com pagamento em aberto não sai da lista quando passa de 30
-function aparar(){for(let j=H.length-1;H.length>HMAX&&j>=0;j--){const pi=pagInfo(H[j]);if(!(pi&&!pi.quit))H.splice(j,1)}}
-function renderHistRow(){$('#hist-row').hidden=!H.length&&!K.length;document.querySelector('.hd-right').hidden=!H.length&&!K.length&&view!=='cfg';const atr=r2(rastreados().reduce((x,o)=>x+o.i.atraso,0));$('#hist-row-t').innerHTML=`<b>Meus</b> · ${H.length} orç. · ${K.length} cliente${K.length===1?'':'s'}${atr?` · <span class="atr">${brl0(atr)} atrasado</span>`:''}`;$('#rec-abrir').hidden=!H.some(h=>stOf(h)==='fechado');$('#cli-escolher').hidden=!K.length}
+// só corta depois de 500, e nunca serviço fechado
+function aparar(){for(let j=H.length-1;H.length>HMAX&&j>=0;j--){if(stOf(H[j])!=='fechado')H.splice(j,1)}}
+function renderHistRow(){$('#hist-row').hidden=!H.length&&!K.length;document.querySelector('.hd-right').hidden=!H.length&&!K.length&&!OB.length&&view!=='cfg';const atr=r2(rastreados().reduce((x,o)=>x+o.i.atraso,0));$('#hist-row-t').innerHTML=`<b>Meus</b> · ${H.length} orç. · ${K.length} cliente${K.length===1?'':'s'}${atr?` · <span class="atr">${brl0(atr)} atrasado</span>`:''}`;$('#rec-abrir').hidden=!H.some(h=>stOf(h)==='fechado');$('#cli-escolher').hidden=!K.length}
 const TAG={rascunho:['Rascunho',''],enviado:['Enviado','env'],fechado:['Fechou','fec'],perdido:['Não fechou','per']};
 let delPend=null,filtroCli=null;
 function stOf(h){return h.st||(h.enviado?'enviado':'rascunho')}
-function renderResumo(){const ini=new Date();ini.setDate(1);ini.setHours(0,0,0,0);const m=H.filter(h=>h.quando>=ini.getTime());
-  const env=m.filter(h=>stOf(h)!=='rascunho'),fec=m.filter(h=>stOf(h)==='fechado');
+function renderResumo(){const ini=new Date();ini.setDate(1);ini.setHours(0,0,0,0);const ini0=ini.getTime(),m=H.filter(h=>(h.criadoEm||h.quando)>=ini0);
+  const env=m.filter(h=>stOf(h)!=='rascunho'),fec=H.filter(h=>stOf(h)==='fechado'&&(h.fechouEm||h.criadoEm||h.quando)>=ini0);
   $('#resumo').innerHTML=`<div><small>Enviados no mês</small><b>${env.length}</b></div><div><small>Fechados</small><b>${fec.length}</b></div><div><small>Valor fechado</small><b>${brl0(fec.reduce((x,h)=>x+((h.pag&&h.pag.acomp&&h.pag.valor)||h.total||0),0))}</b></div>`+(H.some(h=>stOf(h)==='fechado')?`<button class="link" id="hist-rec" style="grid-column:1/-1;justify-content:center">Ver recebimentos e gráficos</button>`:'')}
 function renderHist(){
   const L=$('#hist-lista');renderResumo();const lst=filtroCli?H.filter(h=>h.cliId===filtroCli):H;
   const ck=filtroCli&&K.find(k=>k.id===filtroCli);
-  $('#hist-filtro-t').innerHTML=ck?`Só de <b>${escH(ck.nome)}</b> · <button class="link" id="hist-tudo">ver todos</button>`:'Ficam guardados só neste celular. Os últimos 30 (serviço com pagamento em aberto não sai).';
+  $('#hist-filtro-t').innerHTML=ck?`Só de <b>${escH(ck.nome)}</b> · <button class="link" id="hist-tudo">ver todos</button>`:'Ficam guardados só neste celular. ';
   if(!lst.length){L.innerHTML='<div class="hist-vazio">Nenhum orçamento guardado ainda.<br>Eles entram aqui quando você chega na folha do orçamento.</div>';return}
   L.innerHTML=lst.map(h=>{const st=stOf(h),[tt,tc]=TAG[st];const dias=h.enviadoEm?(Date.now()-h.enviadoEm)/864e5:0;
     const cobrar=st==='enviado'&&dias>=2?`<a class="link" target="_blank" rel="noopener" href="${waLink(h.whats,`Oi${h.cliente?' '+h.cliente.split(' ')[0]:''}, tudo bem? Conseguiu ver o orçamento que te mandei? Se quiser, ajusto alguma coisa.`)}">Cobrar resposta</a>`:'';
@@ -1274,11 +1293,11 @@ function renderHist(){
     <div class="hi-sub">${h.local?escH(h.local)+' · ':''}${dataBR(h.quando)}${h.num?' · Nº '+String(h.num).padStart(4,'0'):''}${h.id===O.id?' · aberto agora':''}${st==='enviado'&&dias>=2?' · sem resposta há '+Math.floor(dias)+' dias':''}</div>${pagLinhaHist(h)}
     <div class="hi-acts"><button class="link" data-h-abrir="${h.id}">Abrir e editar</button><button class="link" data-h-dup="${h.id}">Duplicar</button>${cobrar}
     ${st==='enviado'?`<button class="link" data-h-st="fechado" data-id="${h.id}">Fechou</button><button class="link" data-h-st="perdido" data-id="${h.id}">Não fechou</button>`:''}
-    ${st==='fechado'?`<button class="link" data-h-pag="${h.id}">${h.pag&&h.pag.acomp?'Pagamento':'Acompanhar pagamento'}</button>`:''}${st==='fechado'||st==='perdido'?`<button class="link" data-h-st="enviado" data-id="${h.id}">Desfazer status</button>`:''}
+    ${st==='fechado'?`<button class="link" data-h-pag="${h.id}">${h.pag&&h.pag.acomp?'Pagamento':'Acompanhar pagamento'}</button><button class="link" data-h-obra="${h.id}">${OB.some(o=>o.hId===h.id)?'Ver prazo':'Marcar início'}</button>`:''}${st==='fechado'||st==='perdido'?`<button class="link" data-h-st="enviado" data-id="${h.id}">Desfazer status</button>`:''}
     <button class="link del" data-h-del="${h.id}">${delPend===h.id?((h.pag&&(h.pag.recs||[]).length)?'Tem '+brl0(h.pag.recs.reduce((x,r)=>x+r.v,0))+' recebido anotado. Toque de novo para apagar tudo':'Toque de novo para apagar'):'Apagar'}</button></div></div>`}).join('');
 }
 function abrirOv(id,foco){lastFocus=document.activeElement;$(id).hidden=false;document.body.style.overflow='hidden';$(foco).focus({preventScroll:true})}
-function fecharOv(id){$(id).hidden=true;if($('#sheet-wrap').hidden&&$('#hist-wrap').hidden&&$('#cli-wrap').hidden&&$('#pag-wrap').hidden&&$('#rec-wrap').hidden)document.body.style.overflow=''}
+function fecharOv(id){$(id).hidden=true;if($('#ob-wrap').hidden&&$('#sheet-wrap').hidden&&$('#hist-wrap').hidden&&$('#cli-wrap').hidden&&$('#pag-wrap').hidden&&$('#rec-wrap').hidden)document.body.style.overflow=''}
 function abrirHist(cli){delPend=null;filtroCli=cli||null;renderHist();abrirOv('#hist-wrap','#hist-fechar')}
 const fecharHist=()=>fecharOv('#hist-wrap');
 function carregar(o,msg){if(H.some(h=>h.id===O.id))guardar(false);O=migrarDias(o);save();fecharOv('#hist-wrap');fecharOv('#cli-wrap');if(!$('#sheet-wrap').hidden)closeSheet();show('orc');toast(msg)}
@@ -1288,13 +1307,14 @@ $('#hist-fechar').addEventListener('click',fecharHist);
 $('#hist-wrap').addEventListener('click',e=>{if(e.target.id==='hist-wrap'){fecharHist();return}
   if(e.target.id==='hist-tudo'){filtroCli=null;renderHist();return}
   if(e.target.id==='hist-rec'){abrirRec();return}
+  const oh=e.target.closest('[data-h-obra]');if(oh){const ob=OB.find(o=>o.hId===oh.dataset.hObra);fecharHist();abrirOb(ob?'ver':'form',ob?ob.id:null,oh.dataset.hObra);return}
   const pg=e.target.closest('[data-h-pag]');if(pg){abrirPag(pg.dataset.hPag,(H.find(x=>x.id===pg.dataset.hPag)||{}).pag?undefined:'combinar');return}
   const a=e.target.closest('[data-h-abrir]'),d=e.target.closest('[data-h-dup]'),x=e.target.closest('[data-h-del]'),s=e.target.closest('[data-h-st]');
   if(a){const h=H.find(h=>h.id===a.dataset.hAbrir);if(h){const o=clone(h.o);o.step=3;carregar(o,'Aberto: '+(h.cliente||'orçamento')+'. Edite e mande de novo.')}}
   else if(d){const h=H.find(h=>h.id===d.dataset.hDup);if(h){const o=clone(h.o);o.id=hid();o.cliId=null;o.step=1;o.cliente=Object.assign({},o.cliente,{nome:(o.cliente.nome||'')+(o.cliente.nome?' (cópia)':''),whats:''});carregar(o,'Cópia criada. Troque o cliente e ajuste.')}}
-  else if(s){const h=H.find(h=>h.id===s.dataset.id);if(h){h.st=s.dataset.hSt;h.enviado=true;hsave();renderHist();renderHistRow();toast(h.st==='fechado'?'Boa! Serviço fechado.':h.st==='perdido'?'Anotado. Fica de aprendizado.':'Status desfeito');if(h.st==='fechado'&&!h.pag)abrirPag(h.id,'pergunta')}}
+  else if(s){const h=H.find(h=>h.id===s.dataset.id);if(h){h.st=s.dataset.hSt;h.enviado=true;if(h.st==='fechado')h.fechouEm=Date.now();else{delete h.fechouEm;OB=OB.filter(o=>o.hId!==h.id);osave()}hsave();renderHist();renderHistRow();toast(h.st==='fechado'?'Boa! Serviço fechado.':h.st==='perdido'?'Anotado. Fica de aprendizado.':'Status desfeito');if(h.st==='fechado'&&!h.pag)abrirPag(h.id,'pergunta')}}
   else if(x){const id=x.dataset.hDel;if(delPend!==id){delPend=id;renderHist();return}
-    H=H.filter(h=>h.id!==id);delPend=null;hsave();renderHistRow();renderHist();toast('Orçamento apagado')}});
+    H=H.filter(h=>h.id!==id);OB=OB.filter(o=>o.hId!==id);osave();delPend=null;hsave();renderHistRow();renderHist();toast('Orçamento apagado')}});
 // Meus clientes
 let cliModo='ver',cliDel=null,cliEd=null;
 function cliStats(k){const hs=H.filter(h=>h.cliId===k.id);const fec=hs.filter(h=>stOf(h)==='fechado');return{n:hs.length,fec:fec.reduce((x,h)=>x+(h.total||0),0)}}
@@ -1340,12 +1360,12 @@ $('#cli-wrap').addEventListener('click',e=>{if(e.target.id==='cli-wrap'){fecharO
   else if(x){const id=x.dataset.kDel;if(cliDel!==id){cliDel=id;renderCli();return}K=K.filter(k=>k.id!==id);cliDel=null;ksave();renderCli();renderHistRow();toast('Cliente apagado. Os orçamentos dele continuam na lista.')}});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#cli-wrap').hidden)fecharOv('#cli-wrap');else if(!$('#hist-wrap').hidden)fecharHist()});
 // Cópia de segurança (arquivo .json com preços, orçamentos e clientes)
-$('#bk-salvar').addEventListener('click',()=>{R.ev('backup-salvou');const d=JSON.stringify({app:'nabucha',v:1,em:new Date().toISOString(),C,O,H,K});
+$('#bk-salvar').addEventListener('click',()=>{R.ev('backup-salvou');const d=JSON.stringify({app:'nabucha',v:1,em:new Date().toISOString(),C,O,H,K,OB});
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d],{type:'application/json'}));a.download='nabucha-copia-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();toast('Cópia salva nos downloads')});
 $('#bk-abrir').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);
-  if(d.app!=='nabucha'||!d.C)throw 0;C=d.C;O=d.O||novoOrc(C,false);H=d.H||[];K=d.K||[];save();hsave();ksave();renderHistRow();renderHist();show('orc');toast('Cópia restaurada')}catch(err){toast('Esse arquivo não é uma cópia do Na Bucha')}};rd.readAsText(f);e.target.value=''});
+  if(d.app!=='nabucha'||!d.C)throw 0;C=d.C;O=d.O||novoOrc(C,false);H=d.H||[];K=d.K||[];OB=d.OB||[];save();hsave();ksave();osave();renderHistRow();renderHist();show('orc');toast('Cópia restaurada')}catch(err){toast('Esse arquivo não é uma cópia do Na Bucha')}};rd.readAsText(f);e.target.value=''});
 // ---------- RECEBIMENTOS: acompanhar o pagamento dos serviços fechados (só neste aparelho) ----------
-const FORMAS=['Pix','Dinheiro','Cartão','Transferência'];
+const FORMAS=['Pix','Dinheiro','Cartão','Cheque','Transferência'];
 const TIPOS={unica:'Tudo de uma vez',entrada:'Entrada + resto no fim',semana:'Por semana',mes:'Por mês',livre:'Sem data certa'};
 const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
@@ -1373,7 +1393,10 @@ function pagInfo(h){const p=h&&h.pag;if(!p||!p.acomp)return null;const t=hoje();
     return{d:q.d,v:q.v,e:q.e,cob,falta,st:falta<1?'pago':q.d<t?'atrasada':cob>0?'parcial':'avencer'}});
   const falta=Math.max(0,r2(V-rec)),atraso=r2(parc.filter(q=>q.st==='atrasada'&&q.falta>=1).reduce((x,q)=>x+q.falta,0));
   return{V,rec,falta,atraso,parc,prox:parc.find(q=>q.st!=='pago')||null,quit:V>0&&falta<1,mais:rec>V?r2(rec-V):0}}
-const rastreados=()=>H.filter(h=>stOf(h)==='fechado'&&h.pag&&h.pag.acomp).map(h=>({h,i:pagInfo(h)}));
+const avulsas=()=>OB.filter(o=>!o.hId);
+const servDe=id=>H.find(x=>x.id===id)||avulsas().find(x=>x.id===id);
+const servs=()=>H.concat(avulsas());
+const rastreados=()=>servs().filter(h=>stOf(h)==='fechado'&&h.pag&&h.pag.acomp).map(h=>({h,i:pagInfo(h)}));
 const semAcomp=()=>H.filter(h=>stOf(h)==='fechado'&&!(h.pag&&h.pag.acomp));
 const prim=n=>{const w=String(n||'').replace(/\s*\(.*\)$/,'').trim().split(/\s+/);while(w.length>1&&/^(dona|dna\.?|seu|sr\.?|sra\.?|srta\.?|dr\.?|dra\.?|doutor|doutora|d\.)$/i.test(w[0]))w.shift();return /^(condom|edif|igreja|escola|loja|empresa|cond\.)/i.test(w[0]||'')?'':(w[0]||'')};
 const rot=(P,k)=>{const q=P[k];if(q.e)return'Entrada';const nE=P.filter(x=>x.e).length,m=P.length-nE;return m>1?(k+1-nE)+'ª':''};
@@ -1391,7 +1414,7 @@ let pagId=null,pagModo='ver',pagRas=null,recDel=null,recForm=false,recForma='Pix
 function rascunhoDe(h){const p=h.pag||{},pay=(h.o&&h.o.pay)||[],T=r2(h.total||0);
   return{valor:vtxt(p.valor!=null?p.valor:T),tipo:p.tipo||(pay.includes('50% de entrada')?'entrada':'unica'),ent:vtxt(p.ent!=null?p.ent:(pay.includes('50% de entrada')?T/2:0)),
     entD:p.entD||hoje(),ini:p.ini||(p.tipo==='unica'?hoje():somaDias(hoje(),7)),n:p.n||4,fim:p.fim||somaDias(hoje(),14)}}
-function abrirPag(id,modo){const h=H.find(x=>x.id===id);if(!h)return;pagId=id;recDel=null;recForm=false;pararPend=false;
+function abrirPag(id,modo){const h=servDe(id);if(!h)return;pagId=id;recDel=null;recForm=false;pararPend=false;
   pagModo=modo||(h.pag&&h.pag.acomp?'ver':'pergunta');if(pagModo==='combinar')pagRas=rascunhoDe(h);
   R.ev('pagamento-abriu','',true);renderPag();abrirOv('#pag-wrap','#pag-fechar')}
 function prevParc(){const P=gerarParcelas(pagRas),V=r2(val(pagRas.valor));
@@ -1408,8 +1431,8 @@ function formComb(h){const c=pagRas,t=c.tipo,temEnt=t==='entrada'||t==='semana'|
   ${t==='semana'||t==='mes'?`<div class="row"><label>Quantas ${t==='semana'?'semanas':'parcelas'}<input id="pc-n" inputmode="numeric" value="${c.n}" autocomplete="off"></label><label>${t==='semana'?'1ª semana paga em':'1ª parcela em'}<input type="date" id="pc-ini" value="${c.ini}"></label></div>`:''}
   <div id="pc-prev">${prevParc()}</div>${h.pag&&(h.pag.recs||[]).length?'<p class="hint">As parcelas que já foram pagas ficam como estão; a mudança vale para o que falta.</p>':''}
   <div class="row2"><button class="sec" data-pg="cancelar">Cancelar</button><button class="mic" data-pg="salvar">Salvar combinado</button></div></div>`}
-function renderPag(){const h=H.find(x=>x.id===pagId);if(!h){fecharOv('#pag-wrap');return}
-  const pv=h.pag&&h.pag.acomp&&h.pag.valor;$('#pag-sub').innerHTML=`<b>${escH(h.cliente||'Sem nome')}</b>${h.local?' · '+escH(h.local):''} · ${pv&&Math.abs(pv-(h.total||0))>=1?`combinado ${brl(pv)} <span class="hint">(orçamento ${brl(h.total||0)})</span>`:'orçamento de '+brl(h.total||0)}`;
+function renderPag(){const h=servDe(pagId);if(!h){fecharOv('#pag-wrap');return}
+  const pv=h.pag&&h.pag.acomp&&h.pag.valor;$('#pag-sub').innerHTML=`<b>${escH(h.cliente||'Sem nome')}</b>${h.local?' · '+escH(h.local):''} · ${pv&&Math.abs(pv-(h.total||0))>=1?`combinado ${brl(pv)} <span class="hint">(orçamento ${brl(h.total||0)})</span>`:(h.ini?'obra sem orçamento':'orçamento de '+brl(h.total||0))}`;
   const B=$('#pag-corpo');
   if(pagModo==='pergunta'){B.innerHTML=`<div class="cli-form"><b>Quer acompanhar o pagamento deste serviço?</b>
     <p class="hint">Você anota o combinado (entrada, por semana, por mês...) e o que o cliente for pagando. O Na Bucha mostra quanto falta receber e avisa quando atrasar.</p>
@@ -1437,11 +1460,11 @@ function renderPag(){const h=H.find(x=>x.id===pagId);if(!h){fecharOv('#pag-wrap'
   ${recs.length?`<div class="parc">${recs.map(r=>`<div><span>${dBR(r.d)} · ${escH(r.f||'')}</span><span style="display:flex;gap:4px;align-items:center"><span class="v">${brl(r.v)}</span><button class="link del" data-pr-del="${r.id}" aria-label="Apagar pagamento">${recDel===r.id?'Toque de novo':'Apagar'}</button></span></div>`).join('')}</div>`:'<p class="hint">Nada recebido ainda.</p>'}
   <div class="hi-acts" style="justify-content:center"><button class="link" data-pg="mudar">Mudar combinado</button>${dig(h.whats).length>=10?`<a class="link" target="_blank" rel="noopener" href="${waLink(h.whats)}">WhatsApp do cliente</a>`:''}<button class="link del" data-pg="parar">${pararPend?'Toque de novo para parar':'Parar de acompanhar'}</button></div>`}
 function lerComb(){[['valor','#pc-valor'],['ent','#pc-ent'],['entD','#pc-entD'],['ini','#pc-ini'],['n','#pc-n'],['fim','#pc-fim']].forEach(([k,s])=>{const el=$(s);if(el)pagRas[k]=el.value})}
-function depoisMudar(){hsave();renderHistRow();if(!$('#hist-wrap').hidden)renderHist();if(!$('#rec-wrap').hidden)renderRec()}
+function depoisMudar(){hsave();osave();if(!$('#ob-wrap').hidden)renderOb();renderHistRow();if(!$('#hist-wrap').hidden)renderHist();if(!$('#rec-wrap').hidden)renderRec()}
 $('#pag-fechar').addEventListener('click',()=>fecharOv('#pag-wrap'));
 $('#pag-wrap').addEventListener('input',e=>{if(pagModo!=='combinar')return;lerComb();$('#pc-prev').innerHTML=prevParc()});
 $('#pag-wrap').addEventListener('click',e=>{if(e.target.id==='pag-wrap'){fecharOv('#pag-wrap');return}
-  const h=H.find(x=>x.id===pagId);if(!h)return;
+  const h=servDe(pagId);if(!h)return;
   const b=e.target.closest('[data-pg]'),tp=e.target.closest('[data-pc-tipo]'),fm=e.target.closest('[data-pr-forma]'),dl=e.target.closest('[data-pr-del]');
   if(e.target.closest('[data-cobrar]')){R.ev('pagamento-cobrou');return}
   if(tp){lerComb();pagRas.tipo=tp.dataset.pcTipo;if(pagRas.tipo==='unica'&&!h.pag)pagRas.ini=hoje();renderPag();return}
@@ -1461,7 +1484,7 @@ $('#pag-wrap').addEventListener('click',e=>{if(e.target.id==='pag-wrap'){fecharO
       if(lock.length){const somaL=r2(lock.reduce((x,q)=>x+q.v,0)),resto=r2(V-somaL);let novas=parc.slice(lock.length).map(q=>({d:q.d,v:q.v}));
         if(resto>0){if(!novas.length)novas=[{d:okD(pagRas.fim)?pagRas.fim:somaDias(hoje(),7),v:resto}];const vs=dividir(resto,novas.length);novas.forEach((q,k)=>q.v=vs[k])}else novas=[];
         parc=lock.concat(novas)}}
-    h.pag=Object.assign(h.pag||{},{acomp:true,valor:V,tipo:pagRas.tipo,ent:r2(val(pagRas.ent)),entD:pagRas.entD,ini:pagRas.ini,n,fim:pagRas.fim,parc});
+    h.pag=Object.assign(h.pag||{},{acomp:true,valor:V,tipo:pagRas.tipo,ent:r2(val(pagRas.ent)),entD:pagRas.entD,ini:pagRas.ini,n,fim:pagRas.fim,parc,noFim:false,pt:null});
     if(!h.pag.recs)h.pag.recs=[];R.ev('pagamento-combinado',pagRas.tipo);depoisMudar();pagModo='ver';renderPag();toast('Combinado salvo')}
   else if(a==='receber'){recForm=true;renderPag();const el=$('#pr-valor');if(el){el.focus();el.select()}}
   else if(a==='rec-cancelar'){recForm=false;renderPag()}
@@ -1478,7 +1501,7 @@ let cheiaId=null,mesSel=3;
 function chartMeses(L){const now=new Date(),cur=now.getFullYear()*12+now.getMonth();const ks=[];for(let k=-3;k<=2;k++)ks.push(cur+k);
   const idx=s=>{const[y,m]=String(s).split('-').map(Number);return y*12+m-1};
   const S=ks.map(()=>({rec:0,atr:0,prev:0}));
-  H.forEach(h=>{if(!h.pag||stOf(h)!=='fechado')return;(h.pag.recs||[]).forEach(r=>{const j=ks.indexOf(idx(r.d));if(j>=0)S[j].rec+=r.v})});
+  servs().forEach(h=>{if(!h.pag||stOf(h)!=='fechado')return;(h.pag.recs||[]).forEach(r=>{const j=ks.indexOf(idx(r.d));if(j>=0)S[j].rec+=r.v})});
   L.forEach(({i})=>i.parc.forEach(q=>{if(q.st==='pago')return;if(q.st==='atrasada'){S[3].atr+=q.falta;return}const j=ks.indexOf(idx(q.d));if(j>=0)S[j].prev+=q.falta}));
   L.forEach(({i})=>{if(!i.parc.length&&i.falta)S[3].prev+=i.falta});
   const W=340,Hh=cheiaId==='ch-mes'&&innerHeight>innerWidth?440:190,top=22,bot=28,bw=34,gap=(W-ks.length*bw)/(ks.length);const max=Math.max(1,...S.map(s=>s.rec+s.atr+s.prev));const sc=v=>v/max*(Hh-top-bot);
@@ -1491,7 +1514,7 @@ function chartMeses(L){const now=new Date(),cur=now.getFullYear()*12+now.getMont
   <div class="leg"><span><i style="background:var(--good)"></i>Recebido</span><span><i style="background:#D2361B"></i>Atrasado</span><span><i style="background:var(--accent);opacity:.45"></i>A receber</span></div>${det}`}
 function renderRec(){const L=rastreados(),t=hoje(),mes=t.slice(0,7),B=$('#rec-corpo');
   const aRec=r2(L.reduce((x,o)=>x+o.i.falta,0)),atr=r2(L.reduce((x,o)=>x+o.i.atraso,0));
-  const recMes=r2(H.filter(h=>stOf(h)==='fechado').reduce((x,h)=>x+((h.pag&&h.pag.recs)||[]).filter(r=>String(r.d).slice(0,7)===mes).reduce((y,r)=>y+r.v,0),0));
+  const recMes=r2(servs().filter(h=>stOf(h)==='fechado').reduce((x,h)=>x+((h.pag&&h.pag.recs)||[]).filter(r=>String(r.d).slice(0,7)===mes).reduce((y,r)=>y+r.v,0),0));
   const entraMes=r2(L.reduce((x,o)=>x+o.i.parc.filter(q=>q.st!=='pago'&&q.st!=='atrasada'&&q.d.slice(0,7)===mes).reduce((y,q)=>y+q.falta,0),0));
   const sem=semAcomp();
   const semHtml=sem.length?`<div class="cli-form"><b>Fechados sem acompanhamento</b>${sem.slice(0,6).map(h=>`<div class="hi-top" style="align-items:center"><span>${escH(h.cliente||'Sem nome')} · ${brl0(h.total||0)}</span><button class="link" data-r-acomp="${h.id}">Acompanhar</button></div>`).join('')}</div>`:'';
@@ -1519,6 +1542,124 @@ $('#rec-wrap').addEventListener('click',e=>{if(e.target.id==='rec-wrap'){fecharO
 $('#rec-abrir').addEventListener('click',abrirRec);
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.querySelector('.chart.cheia')){sairCheia();renderRec();e.stopImmediatePropagation();return}
   if(!$('#pag-wrap').hidden){fecharOv('#pag-wrap');e.stopImmediatePropagation()}else if(!$('#rec-wrap').hidden){fecharOv('#rec-wrap');e.stopImmediatePropagation()}},true);
+
+// ---------- MINHAS OBRAS: prazo, choque entre obras e o que falta receber (só neste aparelho) ----------
+// obra: {id,hId?,cliente,whats,st:'fechado',pag?,ini,base,dias,comb,perd:[{d,q,m}],sab,junto,feita}
+const SEM=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const dTx=s=>s===hoje()?'hoje':s===somaDias(hoje(),1)?'amanhã':SEM[pd(s).getDay()]+', '+dBR(s);
+const util=(s,sab)=>{const w=pd(s).getDay();return w!==0&&(w!==6||!!sab)};
+const proxUtil=(s,sab)=>{while(!util(s,sab))s=somaDias(s,1);return s};
+function nDia(s,n,sab){s=proxUtil(s,sab);for(let k=1;k<n;k++)s=proxUtil(somaDias(s,1),sab);return s}
+function entre(a,b,sab){let n=0;while(a<b){a=somaDias(a,1);if(util(a,sab))n++}return n}
+const perdeu=o=>(o.perd||[]).filter(p=>p.d>=o.base).reduce((x,p)=>x+p.q,0);
+const fimOb=o=>nDia(o.base,Math.max(1,Math.ceil(o.dias+perdeu(o))),o.sab);
+const ativas=()=>OB.filter(o=>!o.feita).sort((a,b)=>a.ini<b.ini?-1:a.ini>b.ini?1:0);
+const nomeOb=o=>o.cliente||'Sem nome';
+// passou do fim e ninguém disse que terminou: pergunta, não inventa atraso
+const passou=o=>fimOb(o)<hoje();
+const livreDe=o=>{const f=passou(o)?hoje():fimOb(o);return f};
+function choques(){const A=ativas(),R=[];A.forEach((b,j)=>{if(b.ini<=hoje()||b.junto)return;let pior=null;for(let k=0;k<j;k++){const f=livreDe(A[k]);if(f>=b.ini&&(!pior||f>livreDe(pior)))pior=A[k]}if(pior)R.push({a:pior,b,nova:proxUtil(somaDias(livreDe(pior),1),b.sab)})});return R}
+const plD=n=>n+(n===1?' dia':' dias');
+function situ(o){const t=hoje();if(o.ini>t)return['A começar',''];const n=entre(o.comb,fimOb(o),o.sab);if(passou(o))return['Terminou?','am'];if(n>0)return[t>o.comb?'Atrasada':'Vai atrasar','am'];return['No prazo','vd']}
+function msgAdiar(b,nova){const n=prim(b.cliente);return `Oi${n?' '+n:''}, tudo bem? A obra que estou fazendo agora vai demorar um pouco mais que o previsto. Consigo começar a sua ${dTx(nova)==='amanhã'?'amanhã':'na '+dTx(nova).replace(/^sábado/,'sábado')}. Tudo bem para você?${assina()}`.replace('na sábado','no sábado').replace('na hoje','hoje')}
+const faltaOb=o=>{const h=o.hId?H.find(x=>x.id===o.hId):o;const i=h&&pagInfo(h);return i?i.falta:null};
+let obModo='lista',obId=null,obHid=null,obDel=false,obUndo=null,desfT;
+function mudouOb(msg,antes){osave();renderHistRow();renderOb();if(antes){obUndo=antes;$('#desf-t').textContent=msg;$('#desf').hidden=false;clearTimeout(desfT);desfT=setTimeout(()=>$('#desf').hidden=true,7000)}else toast(msg)}
+$('#desf-b').addEventListener('click',()=>{if(obUndo){OB=JSON.parse(obUndo);obUndo=null;$('#desf').hidden=true;osave();if(obModo==='ver'&&!OB.some(o=>o.id===obId))obModo='lista';renderHistRow();renderOb();toast('Desfeito')}});
+function obLista(){const A=ativas(),t=hoje(),and=A.filter(o=>o.ini<=t),pend=H.filter(h=>stOf(h)==='fechado'&&h.fechouEm&&!OB.some(o=>o.hId===h.id)),esp=H.filter(h=>stOf(h)==='enviado').slice(0,3),feitas=OB.filter(o=>o.feita);
+  const novo='<button class="mic" data-ob="novo">+ Adicionar obra</button>';
+  if(!A.length&&!pend.length&&!esp.length&&!feitas.length)return `<div class="ob-vazio"><img src="/img/capi/capi-feliz.webp" alt=""><h3 class="ob-sec">Tá com obra em andamento?</h3><p style="margin:0">Coloque aqui e veja quando termina, se vai atrapalhar a próxima e quanto falta receber.</p></div>${novo}<button class="sec" data-ob="orcar">Fazer um orçamento</button>`;
+  let hero='';if(A.length){const ult=A.reduce((m,o)=>livreDe(o)>m?livreDe(o):m,''),oc=and.reduce((m,o)=>livreDe(o)>m?livreDe(o):m,''),px=A.find(o=>o.ini>t);
+    hero=oc?`<div class="ob-hero"><span>Você está ocupado até</span><b>${dTx(oc)}</b><span>${px?'Próxima obra: '+escH(nomeOb(px))+', '+dTx(px.ini):'Livre a partir de '+dTx(proxUtil(somaDias(ult,1)))}</span></div>`:`<div class="ob-hero"><span>Próxima obra</span><b>${escH(nomeOb(px))}</b><span>Começa ${dTx(px.ini)}</span></div>`}
+  let res='';
+  choques().forEach(c=>{res+=`<div class="ob-card"><div><b style="font-size:18px">Choque de datas: ${escH(nomeOb(c.b))}</b><div class="ob-sub">Está marcada para ${dTx(c.b.ini)}, mas ${escH(nomeOb(c.a))} vai até ${dTx(livreDe(c.a))}.</div></div><a class="mic" target="_blank" rel="noopener" data-ob-av href="${waLink(c.b.whats,msgAdiar(c.b,c.nova)).replace(/"/g,'&quot;')}">Avisar no WhatsApp</a><button class="sec" data-ob="mover" data-id="${c.b.id}" data-d="${c.nova}">Mudar para ${dTx(c.nova)}</button><button class="link" style="justify-content:center" data-ob="junto" data-id="${c.b.id}">Vou tocar as duas juntas</button></div>`});
+  and.filter(passou).forEach(o=>{res+=`<div class="ob-card"><div><b style="font-size:18px">Terminou a obra de ${escH(nomeOb(o))}?</b><div class="ob-sub">Pela conta, era até ${dBR(fimOb(o))}.</div></div><div class="ob-b2"><button class="mic" data-ob="fim" data-id="${o.id}">Terminei</button><button class="sec" data-ob="edit" data-id="${o.id}">Ainda não</button></div></div>`});
+  pend.forEach(h=>{res+=`<div class="ob-card"><div><b style="font-size:18px">${escH(h.cliente||'Serviço')} fechou!</b><div class="ob-sub">Quando começa?</div></div><button class="mic" data-ob="deh" data-id="${h.id}">Marcar o início</button></div>`});
+  rastreados().filter(x=>x.i.atraso).forEach(({h,i})=>{res+=`<div class="ob-card"><div><b style="font-size:18px">Pagamento atrasado: ${escH(h.cliente||'Sem nome')}</b><div class="ob-sub">${brl(i.atraso)}</div></div><div class="ob-b2"><a class="mic" target="_blank" rel="noopener" href="${waLink(h.whats,msgCobrar(h,{falta:i.atraso,varias:i.parc.filter(q=>q.st==='atrasada').length>1,d:(i.parc.find(q=>q.st==='atrasada')||{}).d},i))}">Cobrar</a><button class="sec" data-ob="pag" data-id="${h.id}">Já pagou</button></div></div>`});
+  const falta=r2(rastreados().reduce((x,o)=>x+o.i.falta,0));
+  return hero+(res?'<h3 class="ob-sec">Resolver hoje</h3>'+res:'')+(A.length?'<h3 class="ob-sec">Obras</h3>':'')+A.map(o=>{const[tx,c]=situ(o),i=faltaOb(o);return `<button class="ob-card" data-ob="abrir" data-id="${o.id}"><span class="ob-l"><b>${escH(nomeOb(o))}</b><span class="ob-tag ${c}">${tx}</span></span>${o.ini<=t?barraOb(o):''}<span class="ob-sub">${o.ini>t?'Começa '+dTx(o.ini)+' · '+plD(o.dias):'Termina '+dTx(fimOb(o))}${i?' · falta '+brl0(i):''}</span></button>`}).join('')
+    +(falta?`<button class="ob-card" data-ob="rec"><span class="ob-l"><span>Falta receber</span><b>${brl0(falta)}</b></span></button>`:'')+novo
+    +(esp.length?'<h3 class="ob-sec">Esperando resposta</h3>'+esp.map(h=>`<button class="ob-card" data-ob="hist"><span class="ob-l"><b>${escH(h.cliente||'Sem nome')}</b><span>${brl0(h.total||0)}</span></span></button>`).join(''):'')
+    +(feitas.length?`<details><summary class="link">Obras terminadas (${feitas.length})</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${feitas.map(o=>{const i=faltaOb(o);return `<button class="ob-card" data-ob="abrir" data-id="${o.id}"><span class="ob-l"><b>${escH(nomeOb(o))}</b><span>${i?'falta '+brl0(i):dBR(o.feita)}</span></span></button>`}).join('')}</div></details>`:'')
+    +(/Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent)?'<p class="hint">Para não perder suas obras, abra no Chrome ou Safari (três pontinhos › Abrir no navegador).</p>':'<p class="hint" style="text-align:center">Fica guardado só neste celular.</p>')}
+function barraOb(o){const tot=Math.max(1,entre(o.ini,fimOb(o),o.sab)+1),f=o.feita?tot:Math.min(tot,Math.max(0,entre(o.ini,hoje(),o.sab)+(util(hoje(),o.sab)?0:1)));return `<span class="barra" aria-hidden="true"><i class="${situ(o)[1]==='am'?'lar':''}" style="width:${Math.round(f/tot*100)}%"></i></span>`}
+function combOb(h){const i=pagInfo(h);if(!i||i.quit)return'';const p=h.pag,ab=i.parc.map((q,k)=>({q,k})).filter(x=>x.q.st!=='pago');
+  const tx=p.noFim&&p.tipo==='unica'?COMO.fim:p.noFim?COMO.entrada:TIPOS[p.tipo]||'';
+  const dv=p.divF&&Math.abs(Object.values(p.divF).reduce((x,v)=>x+v,0)-i.V)<1?Object.entries(p.divF).map(([f,v])=>[f,r2(v-(p.recs||[]).filter(q=>q.f===f).reduce((x,q)=>x+q.v,0))]).filter(x=>x[1]>=1):[],dvOk=r2(dv.reduce((x,q)=>x+q[1],0))===i.falta;
+  const emTx=z=>z.d?Object.entries(z.d).map(([f,v])=>brl0(v)+' em '+(f==='Pix'?f:f.toLowerCase())).join(' e '):z.formas.join(' + '),eP=i.parc.find(q=>q.e),ptH=(p.pt||[]).filter(z=>z.t!=='Entrada'||(eP&&eP.st!=='pago')).map(z=>`<span class="ob-sub">${z.t}: ${escH(emTx(z))}</span>`).join('');
+  return `<span class="ob-sub">${tx}${!p.pt&&!dvOk&&(p.formas||[]).length?' · '+escH(p.formas.join(' + ')):''}</span>${ptH}${dvOk?`<span>Falta ${dv.map(([f,v])=>`${brl0(v)} em ${escH(f==='Pix'?'Pix':f.toLowerCase())}`).join(' e ')}</span>`:''}${ab.slice(0,3).map(({q,k})=>`<div class="ob-l"><span>${q.e?'Entrada, ':i.parc.length>1&&!p.noFim?rot(i.parc,k)+' parcela, ':''}${p.noFim&&!q.e?'no fim, ':''}${dBR(q.d)}</span><span><b>${brl0(q.falta)}</b>${q.st==='atrasada'?' <span class="ob-tag am">Atrasado</span>':''}</span></div>`).join('')}${ab.length>3?`<span class="ob-sub">e mais ${ab.length-3}</span>`:''}`}
+function obVer(o){const[tx,c]=situ(o),i=faltaOb(o),n=entre(o.comb,fimOb(o),o.sab),t=hoje(),pe=(o.perd||[]).find(p=>p.d===t),h=o.hId?H.find(x=>x.id===o.hId):o;
+  const pg=h?`<div class="ob-card"><div class="ob-l"><h3>Pagamento</h3>${i!=null?`<b>${i?'Falta '+brl0(i):'Tudo recebido'}</b>`:''}</div>${combOb(h)}<button class="sec" data-ob="pag" data-id="${h.id}">${i==null?'Como ele vai pagar?':i?'Ele me pagou':'Ver pagamentos'}</button>${i?`<button class="link" style="justify-content:center" data-ob="comb" data-id="${h.id}">Mudar o combinado</button>`:''}</div>`:'';
+  return `<button class="link" style="align-self:flex-start" data-ob="lista">‹ Minhas obras</button>${o.feita?`<div class="ob-card"><b>Obra terminada em ${dBR(o.feita)}</b><button class="link" style="align-self:flex-start" data-ob="reabrir" data-id="${o.id}">Reabrir obra</button></div>${pg}`:`
+  <div class="ob-card"><div class="ob-l"><h3>Prazo</h3><span class="ob-tag ${c}">${tx}${n>0&&!passou(o)&&o.ini<=t?' '+plD(n):''}</span></div>${o.ini<=t?barraOb(o):''}<div class="ob-l"><span class="ob-sub">${o.ini<=t?'Combinado':'Começa'}<br><b style="color:var(--ink);font-size:17px">${o.ini<=t?dTx(o.comb):dTx(o.ini)}</b></span><span class="ob-sub" style="text-align:right">Vai terminar<br><b style="color:var(--ink);font-size:17px">${dTx(fimOb(o))}</b></span></div>
+  ${o.ini<=t?(pe?`<div class="ob-l"><span>Hoje: ${pe.q===1?'não trabalhou':'meio dia'}${pe.m?' ('+escH(pe.m)+')':''}</span><button class="link" data-ob="ganhei" data-id="${o.id}">Apagar</button></div>`:obModo==='perdi'?`<b>O que houve hoje?</b><div class="chips">${['Chuva','Cliente','Material','Outro'].map(m=>`<button class="chip" data-ob="perdeu" data-id="${o.id}" data-m="${m}">${m}</button>`).join('')}<button class="chip" data-ob="perdeu" data-q="0.5" data-id="${o.id}" data-m="">Só meio dia</button></div>`:`<button class="sec" data-ob="perdi">Perdi um dia</button>`):''}
+  <button class="link" style="justify-content:center" data-ob="edit" data-id="${o.id}">Mudar datas</button></div>${pg}<button class="mic" data-ob="fim" data-id="${o.id}">Terminei esta obra</button>`}
+  <button class="link del" style="justify-content:center" data-ob="del" data-id="${o.id}">${obDel?'Toque de novo para apagar':'Apagar obra'}</button>`}
+function obForm(){const o=OB.find(x=>x.id===obId),h=!o&&obHid?H.find(x=>x.id===obHid):null,t=hoje();
+  const ini=o?o.ini:t,comecou=ini<=t,d=o?Math.max(1,o.ini>t?o.dias:entre(t,fimOb(o),o.sab)||1):(h&&h.o&&num(h.o.diasM))||'';
+  return `<button class="link" style="align-self:flex-start" data-ob="${o?'abrir':'lista'}" data-id="${o?o.id:''}">‹ Voltar</button><div class="ob-card">
+  ${h||(o&&o.hId)?`<h3>${escH((o||h).cliente||'Serviço')}</h3>`:`<label>De quem é a obra?<input id="of-nome" autocomplete="off" placeholder="Ex.: Dona Marta" value="${escH(o?o.cliente:'')}"></label>`}
+  <label>Que dia começou ou vai começar?<input type="date" id="of-ini" value="${ini}"></label>
+  <label><span id="of-dl">${comecou?'Quantos dias faltam, contando hoje?':'Quantos dias vai levar?'}</span><input id="of-dias" inputmode="decimal" autocomplete="off" placeholder="Ex.: 5" value="${String(d).replace('.',',')}"></label>
+  ${!o&&!h?'<label>Quanto falta receber? <span class="hint">(pode pular)</span><input id="of-val" inputmode="decimal" autocomplete="off" placeholder="Ex.: 2000"></label><div id="of-pag" hidden></div>':''}
+  <label style="display:flex;flex-direction:row;align-items:center;gap:10px;min-height:44px"><input type="checkbox" id="of-sab" style="width:22px;height:22px" ${o&&o.sab?'checked':''}> Trabalho no sábado</label>
+  <details ${o&&o.whats?'open':''}><summary class="link">WhatsApp do cliente (se quiser)</summary><input id="of-wa" inputmode="tel" aria-label="WhatsApp do cliente" placeholder="(37) 99999-9999" value="${escH(o?o.whats:h?h.whats:'')}"></details>
+  <button class="mic" data-ob="salvar">${o?'Salvar':'Acompanhar esta obra'}</button></div>`}
+function renderOb(){OB.forEach(acertaPag);const o=OB.find(x=>x.id===obId);if((obModo==='ver'||obModo==='perdi')&&!o)obModo='lista';
+  $('#ob-t').textContent=obModo==='lista'?'Minhas obras':obModo==='form'?(o?'Mudar datas':'Acompanhar obra'):nomeOb(o);
+  $('#ob-corpo').innerHTML=obModo==='lista'?obLista():obModo==='form'?obForm():obVer(o)}
+function abrirOb(modo,id,hid0){obModo=modo||'lista';obId=id||null;obHid=hid0||null;obDel=false;R.ev('obras-abriu',obModo,true);renderOb();abrirOv('#ob-wrap','#ob-fechar');$('#ob-wrap').scrollTop=0}
+function irOb(m,id){obModo=m;if(id!==undefined)obId=id||null;obDel=false;renderOb();$('#ob-wrap').scrollTop=0}
+// como o cliente vai pagar (cadastro de obra sem orçamento)
+const COMO={fim:'Quando terminar',entrada:'Entrada + resto no fim',semana:'Por semana',mes:'Por mês',livre:'Sem data certa'};
+const novoOfP=()=>({como:'fim',ent:{formas:['Pix'],q:{}},res:{formas:['Pix'],q:{}}});
+let ofP=novoOfP();
+function renderOfPag(){const B=$('#of-pag');if(!B)return;const V=r2(val($('#of-val').value));B.hidden=!V;if(!V)return;const c=ofP.como,sm=c==='semana'||c==='mes',ant=k=>{const e=$('#of-'+k);return e?e.value:null},n=ant('n'),d1=ant('d1'),en=ant('ent');
+  B.innerHTML=`<div style="display:flex;flex-direction:column;gap:10px"><b>Como ele vai te pagar?</b><div class="chips">${Object.keys(COMO).map(k=>`<button type="button" class="chip${c===k?' on':''}" aria-pressed="${c===k}" data-of-como="${k}">${COMO[k]}</button>`).join('')}</div>
+  ${c==='entrada'?`<label>Valor da entrada<input id="of-ent" inputmode="decimal" autocomplete="off" value="${escH(en!=null&&ofP.ult===c?en:vtxt(V/2))}"></label>`:''}
+  ${sm?`<label>Entrada <span class="hint">(se tiver)</span><input id="of-ent" inputmode="decimal" autocomplete="off" placeholder="Ex.: 1000" value="${escH(en!=null&&ofP.ult!=='entrada'?en:'')}"></label><div class="row"><label>Quantas vezes?<input id="of-n" inputmode="numeric" autocomplete="off" value="${escH(n!=null?n:'4')}"></label><label>1º pagamento<input type="date" id="of-d1" value="${d1&&ofP.ult===c?d1:c==='mes'?somaMes(hoje(),1):somaDias(hoje(),7)}"></label></div>`:''}
+  <div id="of-blocos" style="display:flex;flex-direction:column;gap:10px"></div><p class="hint" id="of-res" style="margin:0"></p></div>`;ofP.ult=c;blocosF();resOfPag()}
+// total de cada parte: com entrada, as formas são separadas em Entrada e Restante
+function partes(){const V=r2(val($('#of-val').value)),e=$('#of-ent'),E=e?r2(val(e.value)):0;return E>0&&E<V?[['ent','Entrada',E],['res','Restante',r2(V-E)]]:[['res','',V]]}
+function blocosF(){const B=$('#of-blocos');if(!B)return;const P=partes();B.dataset.n=P.length;
+  B.innerHTML=P.map(([k,t,T])=>{const o=ofP[k],L=o.formas;return `<div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px"><b>${t?`${t}: <span data-of-t="${k}">${brl(T)}</span> em quê?`:'Em quê?'} <span class="hint">(pode marcar mais de um)</span></b><div class="chips">${FORMAS.map(f=>`<button type="button" class="chip${L.includes(f)?' on':''}" aria-pressed="${L.includes(f)}" data-of-parte="${k}" data-of-forma="${f}">${f}</button>`).join('')}</div>${L.length>1?`<b>Quanto em cada? <span class="hint">(se já souber)</span></b>${L.slice(0,-1).map(f=>`<label>${f}<input data-of-parte="${k}" data-of-q="${f}" inputmode="decimal" autocomplete="off" placeholder="Ex.: 1000" value="${escH(o.q[f]||'')}"></label>`).join('')}<div class="ob-l"><span>${L[L.length-1]} <span class="hint">(o resto)</span></span><b data-of-resto="${k}"></b></div>`:''}</div>`}).join('')}
+function lerOfPag(V,o){const c=ofP.como,g=k=>($('#of-'+k)||{}).value,n=Math.max(1,Math.min(52,parseInt(g('n'),10)||1)),f=o?fimOb(o):hoje(),ent=c==='entrada'||c==='semana'||c==='mes'?r2(val(g('ent'))):0;
+  const x={acomp:true,valor:V,tipo:c==='fim'?'unica':c,ent,entD:o&&o.ini>hoje()?o.ini:hoje(),ini:c==='fim'?f:okD(g('d1'))?g('d1'):hoje(),n,fim:f,formas:ofP.res.formas.slice(),noFim:c==='fim'||c==='entrada',recs:[]};x.parc=gerarParcelas(x);return x}
+// quanto vem em cada forma; a última fica com o resto. null = ainda não sabe; false = passou do total
+function divForma(V,o){const L=o.formas;if(L.length<2)return null;const vs=L.slice(0,-1).map(f=>r2(val(o.q[f]))),soma=r2(vs.reduce((x,v)=>x+v,0));if(soma>=V)return false;if(vs.some(v=>!v))return null;const d={};L.forEach((f,k)=>d[f]=k<vs.length?vs[k]:r2(V-soma));return d}
+function resOfPag(){const el=$('#of-res');if(!el)return;if(+$('#of-blocos').dataset.n!==partes().length)blocosF();partes().forEach(([k,t,T])=>{const o=ofP[k],rs=document.querySelector(`[data-of-resto="${k}"]`),tt=document.querySelector(`[data-of-t="${k}"]`);if(tt)tt.textContent=brl(T);if(rs){const d=divForma(T,o);rs.textContent=d===false?'Passou do total':d?brl(d[o.formas[o.formas.length-1]]):'—'}});const V=r2(val($('#of-val').value)),x=lerOfPag(V),c=ofP.como;el.textContent=!V?'':c==='semana'||c==='mes'?(x.ent>=V?'A entrada tem que ser menor que o total.':`${x.ent?brl(x.ent)+' de entrada + ':''}${x.n}x de ${brl((x.parc.find(q=>!q.e)||{v:0}).v)}, a partir de ${dBR(x.ini)}`):c==='entrada'?(x.ent>V?'A entrada está maior que o total.':`${brl(x.ent)} de entrada e ${brl(r2(V-x.ent))} quando terminar`):c==='fim'?`${brl(V)} quando a obra terminar`:'Você anota conforme ele for pagando'}
+// "quando terminar" acompanha a data da obra, para não virar atraso antes da hora
+function acertaPag(o){const p=o.pag;if(o.hId||!p||!p.noFim||!(p.parc||[]).length)return;const q=p.parc[p.parc.length-1];if(q.e)return;const f=o.feita||(passou(o)?hoje():fimOb(o));q.d=f;p.fim=f;if(p.tipo==='unica')p.ini=f}
+$('#ob-wrap').addEventListener('input',e=>{if(e.target.id==='of-val'){if(r2(val(e.target.value))&&!$('#of-pag').hidden)resOfPag();else renderOfPag()}else if(e.target.dataset.ofQ){ofP[e.target.dataset.ofParte].q[e.target.dataset.ofQ]=e.target.value;resOfPag()}else if(/^of-(ent|n|d1)$/.test(e.target.id))resOfPag()});
+$('#ob-wrap').addEventListener('click',e=>{const c=e.target.closest('[data-of-como]'),f=e.target.closest('[data-of-forma]');if(c){ofP.como=c.dataset.ofComo;renderOfPag()}else if(f){const k=f.dataset.ofForma,o=ofP[f.dataset.ofParte],L=o.formas;if(!L.includes(k))o.formas=FORMAS.filter(x=>x===k||L.includes(x));else if(L.length>1)o.formas=L.filter(x=>x!==k);else toast('Deixe pelo menos uma');blocosF();resOfPag()}});
+function salvarOb(){const o=OB.find(x=>x.id===obId),h=!o&&obHid?H.find(x=>x.id===obHid):null,t=hoje(),nEl=$('#of-nome'),nome=nEl?nEl.value.trim():(o||h).cliente||'';
+  if(nEl&&!nome){toast('Escreva de quem é a obra');nEl.focus();return}
+  const ini=okD($('#of-ini').value)?$('#of-ini').value:'';if(!ini){toast('Escolha o dia');return}
+  const dias=num($('#of-dias').value);if(!(dias>0&&dias<=365)){toast('Escreva quantos dias (ex.: 5)');$('#of-dias').focus();return}
+  const sab=$('#of-sab').checked,whats=$('#of-wa').value.trim(),antes=JSON.stringify(OB),base=ini>t?ini:t;
+  if(o){const eraFut=o.ini>t;Object.assign(o,{cliente:nome,whats,ini,base,dias,sab,junto:false,perd:(o.perd||[]).filter(p=>p.d<base)});if(eraFut||ini>t)o.comb=fimOb(o);R.ev('obra-mudou');irOb('ver',o.id);mudouOb('Datas salvas',antes);return}
+  const n={id:hid(),hId:h?h.id:null,cliente:nome,whats,total:0,st:'fechado',ini,base,dias,sab,perd:[]};n.comb=fimOb(n);
+  if(!h){const v=r2(val(($('#of-val')||{}).value));n.total=v;if(v){const x=lerOfPag(v,n);if(x.ent>=v){toast('A entrada tem que ser menor que o total');$('#of-ent').focus();return}const PT=partes(),df=PT.map(([k,t,T])=>divForma(T,ofP[k]));if(df.includes(false)){toast('A soma passou do total. Confira quanto em cada.');const q=document.querySelector('[data-of-q]');if(q)q.focus();return}if(PT.length>1)x.pt=PT.map(([k,t],m)=>({t,formas:ofP[k].formas.slice(),d:df[m]}));else if(df[0])x.divF=df[0];n.pag=x;R.ev('obra-pagamento',ofP.como)}}
+  OB.unshift(n);obHid=null;R.ev('obra-criou',h?'orcamento':'avulsa');irOb('lista',null);mudouOb('Pronto! Termina '+dTx(fimOb(n)))}
+$('#ob-wrap').addEventListener('input',e=>{if(e.target.id==='of-ini')$('#of-dl').textContent=e.target.value>hoje()?'Quantos dias vai levar?':'Quantos dias faltam, contando hoje?'});
+$('#ob-wrap').addEventListener('click',e=>{if(e.target.closest('[data-ob-av]')){R.ev('obra-avisou');return}const b=e.target.closest('[data-ob]');if(!b)return;const a=b.dataset.ob,id=b.dataset.id,o=OB.find(x=>x.id===id),antes=JSON.stringify(OB);
+  if(a==='lista')irOb('lista',null);else if(a==='novo'){obHid=null;ofP=novoOfP();irOb('form',null)}else if(a==='deh'){obHid=id;irOb('form',null)}
+  else if(a==='abrir')irOb('ver',id);else if(a==='edit')irOb('form',id);else if(a==='salvar')salvarOb();
+  else if(a==='perdi'){obModo='perdi';renderOb()}
+  else if(a==='perdeu'&&o){o.perd=(o.perd||[]).concat({d:hoje(),q:+(b.dataset.q||1),m:b.dataset.m});obModo='ver';R.ev('obra-perdeu-dia',b.dataset.m||'meio');mudouOb('Anotado. Termina '+dTx(fimOb(o)),antes)}
+  else if(a==='ganhei'&&o){o.perd=o.perd.filter(p=>p.d!==hoje());mudouOb('Apagado',antes)}
+  else if(a==='mover'&&o){o.ini=o.base=b.dataset.d;o.comb=fimOb(o);R.ev('obra-moveu');mudouOb(nomeOb(o)+' começa '+dTx(o.ini),antes)}
+  else if(a==='junto'&&o){o.junto=true;mudouOb('Certo, as duas juntas',antes)}
+  else if(a==='fim'&&o){o.feita=hoje();R.ev('obra-terminou');irOb('lista',null);mudouOb('Boa! Obra terminada',antes)}
+  else if(a==='reabrir'&&o){o.feita=null;o.base=hoje();o.dias=1;o.perd=[];irOb('form',o.id);osave()}
+  else if(a==='del'&&o){if(!obDel){obDel=true;renderOb();return}OB=OB.filter(x=>x!==o);irOb('lista',null);mudouOb('Obra apagada',antes)}
+  else if(a==='pag'){obUndo=null;$('#desf').hidden=true;abrirPag(id);const pi=pagInfo(servDe(id));if(pi&&!pi.quit){const sv=servDe(id);const pz=sv.pag.pt&&((pi.parc.find(q=>q.e)||{}).st==='pago'?sv.pag.pt[1]:sv.pag.pt[0]),fz=pz?pz.formas:sv.pag.formas||[];if(fz.length)recForma=fz[0];recForm=true;renderPag()}else if(!pi&&pagModo==='pergunta'){pagModo='combinar';pagRas=rascunhoDe(servDe(id));renderPag()}}
+  else if(a==='comb'){obUndo=null;$('#desf').hidden=true;abrirPag(id,'combinar')}
+  else if(a==='rec')abrirRec();else if(a==='hist'){fecharOv('#ob-wrap');abrirHist()}else if(a==='orcar')fecharOv('#ob-wrap')});
+$('#ob-fechar').addEventListener('click',()=>fecharOv('#ob-wrap'));
+$('#tab-ob').addEventListener('click',()=>abrirOb());
+$('#ent-obra').addEventListener('click',()=>abrirOb(OB.length?'lista':'form'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ob-wrap').hidden&&$('#pag-wrap').hidden&&$('#rec-wrap').hidden)fecharOv('#ob-wrap')});
 renderHistRow();
 let tt;function toast(m){if(/não deu|não abre|grande demais|não é uma cópia|não grava/i.test(m))R.erro('aviso',m);const el=$('#toast');el.textContent=m;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,2600)}
 
@@ -1799,6 +1940,7 @@ $('#motivo-x').addEventListener('click',()=>{R.ev('saida-motivo','fechou');fecha
 $('#ola-trena').innerHTML=trenaSVG('oi');$('#voz-tr-lendo').innerHTML=trenaSVG('medindo');$('#voz-tr-erro').innerHTML=trenaSVG('triste');
 document.addEventListener('click',e=>{if(e.target.closest('[data-cfg]'))show('cfg');if(e.target.closest('[data-usar-dias]')){O.diasM=dd(calc().dias);save();renderDias();refresh()}});
 show('orc');
+if(/[?&]obras\b/.test(location.search))abrirOb(OB.length?'lista':'form');
 })();
 </script>
 <script>

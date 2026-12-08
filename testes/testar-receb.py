@@ -115,7 +115,7 @@ with sync_playwright() as p:
         pg.evaluate("document.querySelector('#next').click()"); pg.wait_for_timeout(400)
     Hs=pg.evaluate("JSON.parse(localStorage.getItem('nabucha-hist-v1'))")
     ids=[h['id'] for h in Hs]
-    chk('lista volta a 30 e mantém os com pagamento em aberto', len(Hs)==30 and 'a1' in ids and 'a2' in ids, len(Hs))
+    chk('não apaga orçamento ao passar de 30', len(Hs)>=42 and 'a1' in ids and 'a2' in ids, len(Hs))
     hs=pg.evaluate("[...document.querySelectorAll('#pag-wrap button,#rec-wrap button')].filter(b=>b.offsetParent).map(b=>b.getBoundingClientRect().height).filter(h=>h<44)")
     chk('sem erros de JavaScript', not errs, errs)
     b.close()
