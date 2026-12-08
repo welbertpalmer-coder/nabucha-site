@@ -306,8 +306,8 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 .veredito{text-align:center;font-weight:700;margin:6px 0 0}.cred{font-size:12px;color:var(--muted);text-align:center;margin:0}.cred a{color:inherit}
 .cmp details{font-size:14px;color:var(--muted)}.cmp summary{cursor:pointer;min-height:32px}.media h3{font-family:var(--display);font-size:18px;margin:0}.media p{margin:0}
 /* MINHAS OBRAS */
-#ob-wrap{z-index:20;background:var(--bg);padding:0}#ob-wrap .hist{min-height:100vh;border-radius:0;box-shadow:none;border:0;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(90px + env(safe-area-inset-bottom,0px));max-width:560px}
-#ob-t{font-size:28px;line-height:34px}#ob-corpo{display:flex;flex-direction:column;gap:12px}
+#ob-wrap,#pro-wrap{z-index:20;background:var(--bg);padding:0}#pro-wrap{z-index:22}#ob-wrap .hist,#pro-wrap .hist{min-height:100vh;border-radius:0;box-shadow:none;border:0;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(90px + env(safe-area-inset-bottom,0px));max-width:560px}
+#ob-t,#pro-t{font-size:28px;line-height:34px}.pro-l{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}.pro-l li{padding-left:28px;position:relative}.pro-l li::before{content:'';position:absolute;left:4px;top:4px;width:6px;height:12px;border:solid #16A34A;border-width:0 3px 3px 0;transform:rotate(45deg)}#ob-corpo,#pro-corpo{display:flex;flex-direction:column;gap:12px}
 .ob-hero{background:#1F3BFF;color:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:2px}.ob-hero b{font-family:var(--display);font-size:26px;line-height:32px;color:#C8FF2F}
 .ob-card{background:var(--surface);color:var(--ink);border:0;border-radius:20px;padding:16px;box-shadow:var(--nb-sombra-card);display:flex;flex-direction:column;gap:10px;font:inherit;text-align:left;width:100%}button.ob-card{cursor:pointer}
 .ob-card h3,.ob-sec{font-family:var(--display);font-size:19px;margin:0}.ob-sec{margin-top:6px}.ob-l{display:flex;justify-content:space-between;align-items:center;gap:8px}.ob-l>b{font-size:18px;min-width:0;overflow-wrap:anywhere}.ob-card .ob-sub{color:var(--muted)}
@@ -667,6 +667,9 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
     <div id="cli-lista" style="display:flex;flex-direction:column;gap:10px"></div>
     <p class="nb-sug"><span>Achou algo estranho ou tem uma ideia?</span> <button class="link" data-coment="cli">Sugestão ou problema</button></p>
   </div>
+</div>
+<div class="hist-wrap" id="pro-wrap" hidden role="dialog" aria-modal="true" aria-labelledby="pro-t">
+  <div class="hist"><div class="hist-cab"><h2 id="pro-t">Na Bucha Pro</h2><button class="link" id="pro-fechar">Fechar</button></div><div id="pro-corpo"></div></div>
 </div>
 <div class="hist-wrap" id="pag-wrap" hidden role="dialog" aria-modal="true" aria-labelledby="pag-t">
   <div class="hist">
@@ -1222,7 +1225,7 @@ function sheet(k){
   <div class="sh-foot"><span>Feito no <b>Na Bucha</b></span><span>nabucha.com.br</span></div>`;
 }
 let lastFocus;
-function abrirFolha(){const ex=ehExemplo();if(!ex)R.ev('folha-abriu');
+function abrirFolha(){if($('#sheet-wrap').hidden)marcaVolta();const ex=ehExemplo();if(!ex)R.ev('folha-abriu');
   const k=calc();
   if(!k.lines.length){toast('Marque pelo menos um serviço');return}
   if(O.modo==='fechado'&&!k.maoFe){toast('Digite o valor da mão de obra');return}
@@ -1296,8 +1299,14 @@ function renderHist(){
     ${st==='fechado'?`<button class="link" data-h-pag="${h.id}">${h.pag&&h.pag.acomp?'Pagamento':'Acompanhar pagamento'}</button><button class="link" data-h-obra="${h.id}">${OB.some(o=>o.hId===h.id)?'Ver prazo':'Marcar início'}</button>`:''}${st==='fechado'||st==='perdido'?`<button class="link" data-h-st="enviado" data-id="${h.id}">Desfazer status</button>`:''}
     <button class="link del" data-h-del="${h.id}">${delPend===h.id?((h.pag&&(h.pag.recs||[]).length)?'Tem '+brl0(h.pag.recs.reduce((x,r)=>x+r.v,0))+' recebido anotado. Toque de novo para apagar tudo':'Toque de novo para apagar'):'Apagar'}</button></div></div>`}).join('');
 }
-function abrirOv(id,foco){lastFocus=document.activeElement;$(id).hidden=false;document.body.style.overflow='hidden';$(foco).focus({preventScroll:true})}
-function fecharOv(id){$(id).hidden=true;if($('#ob-wrap').hidden&&$('#sheet-wrap').hidden&&$('#hist-wrap').hidden&&$('#cli-wrap').hidden&&$('#pag-wrap').hidden&&$('#rec-wrap').hidden)document.body.style.overflow=''}
+// botão voltar do celular: fecha a tela de cima em vez de sair do app
+let voltas=0;const marcaVolta=()=>{try{history.pushState({nb:1},'');voltas++}catch(e){}};
+window.addEventListener('popstate',()=>{if(voltas>0)voltas--;const ab=id=>!$(id).hidden;
+  if(ab('#pag-wrap'))fecharOv('#pag-wrap');else if(ab('#pro-wrap'))$('#pro-fechar').click();else if(ab('#rec-wrap'))fecharOv('#rec-wrap');else if(ab('#cli-wrap'))fecharOv('#cli-wrap');else if(ab('#hist-wrap'))fecharOv('#hist-wrap');
+  else if(ab('#ob-wrap')){if(obModo==='lista')fecharOv('#ob-wrap');else irOb(obModo==='form'&&obId?'ver':'lista',obModo==='form'&&obId?obId:null)}
+  else if(ab('#sheet-wrap'))closeSheet();else history.back()});
+function abrirOv(id,foco){if($(id).hidden)marcaVolta();lastFocus=document.activeElement;$(id).hidden=false;document.body.style.overflow='hidden';$(foco).focus({preventScroll:true})}
+function fecharOv(id){$(id).hidden=true;if($('#ob-wrap').hidden&&$('#pro-wrap').hidden&&$('#sheet-wrap').hidden&&$('#hist-wrap').hidden&&$('#cli-wrap').hidden&&$('#pag-wrap').hidden&&$('#rec-wrap').hidden)document.body.style.overflow=''}
 function abrirHist(cli){delPend=null;filtroCli=cli||null;renderHist();abrirOv('#hist-wrap','#hist-fechar')}
 const fecharHist=()=>fecharOv('#hist-wrap');
 function carregar(o,msg){if(H.some(h=>h.id===O.id))guardar(false);O=migrarDias(o);save();fecharOv('#hist-wrap');fecharOv('#cli-wrap');if(!$('#sheet-wrap').hidden)closeSheet();show('orc');toast(msg)}
@@ -1312,7 +1321,7 @@ $('#hist-wrap').addEventListener('click',e=>{if(e.target.id==='hist-wrap'){fecha
   const a=e.target.closest('[data-h-abrir]'),d=e.target.closest('[data-h-dup]'),x=e.target.closest('[data-h-del]'),s=e.target.closest('[data-h-st]');
   if(a){const h=H.find(h=>h.id===a.dataset.hAbrir);if(h){const o=clone(h.o);o.step=3;carregar(o,'Aberto: '+(h.cliente||'orçamento')+'. Edite e mande de novo.')}}
   else if(d){const h=H.find(h=>h.id===d.dataset.hDup);if(h){const o=clone(h.o);o.id=hid();o.cliId=null;o.step=1;o.cliente=Object.assign({},o.cliente,{nome:(o.cliente.nome||'')+(o.cliente.nome?' (cópia)':''),whats:''});carregar(o,'Cópia criada. Troque o cliente e ajuste.')}}
-  else if(s){const h=H.find(h=>h.id===s.dataset.id);if(h){h.st=s.dataset.hSt;h.enviado=true;if(h.st==='fechado')h.fechouEm=Date.now();else{delete h.fechouEm;OB=OB.filter(o=>o.hId!==h.id);osave()}hsave();renderHist();renderHistRow();toast(h.st==='fechado'?'Boa! Serviço fechado.':h.st==='perdido'?'Anotado. Fica de aprendizado.':'Status desfeito');if(h.st==='fechado'&&!h.pag)abrirPag(h.id,'pergunta')}}
+  else if(s){const h=H.find(h=>h.id===s.dataset.id);if(h&&s.dataset.hSt!=='fechado'&&OB.some(o=>o.hId===h.id)&&!confirm('Isso também tira a obra de Minhas obras. Continuar?'))return;if(h){h.st=s.dataset.hSt;h.enviado=true;if(h.st==='fechado')h.fechouEm=Date.now();else{delete h.fechouEm;OB=OB.filter(o=>o.hId!==h.id);osave()}hsave();renderHist();renderHistRow();toast(h.st==='fechado'?'Boa! Serviço fechado.':h.st==='perdido'?'Anotado. Fica de aprendizado.':'Status desfeito');if(h.st==='fechado'&&!h.pag)abrirPag(h.id,'pergunta')}}
   else if(x){const id=x.dataset.hDel;if(delPend!==id){delPend=id;renderHist();return}
     H=H.filter(h=>h.id!==id);OB=OB.filter(o=>o.hId!==id);osave();delPend=null;hsave();renderHistRow();renderHist();toast('Orçamento apagado')}});
 // Meus clientes
@@ -1363,7 +1372,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#cli-w
 $('#bk-salvar').addEventListener('click',()=>{R.ev('backup-salvou');const d=JSON.stringify({app:'nabucha',v:1,em:new Date().toISOString(),C,O,H,K,OB});
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d],{type:'application/json'}));a.download='nabucha-copia-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();toast('Cópia salva nos downloads')});
 $('#bk-abrir').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);
-  if(d.app!=='nabucha'||!d.C)throw 0;C=d.C;O=d.O||novoOrc(C,false);H=d.H||[];K=d.K||[];OB=d.OB||[];save();hsave();ksave();osave();renderHistRow();renderHist();show('orc');toast('Cópia restaurada')}catch(err){toast('Esse arquivo não é uma cópia do Na Bucha')}};rd.readAsText(f);e.target.value=''});
+  if(d.app!=='nabucha'||!d.C)throw 0;if((H.length||K.length||OB.length)&&!confirm('Isso troca os orçamentos, clientes e obras deste celular pelos da cópia. Continuar?'))return;C=d.C;O=d.O||novoOrc(C,false);H=d.H||[];K=d.K||[];OB=d.OB||OB;save();hsave();ksave();osave();renderHistRow();renderHist();show('orc');toast('Cópia restaurada')}catch(err){toast('Esse arquivo não é uma cópia do Na Bucha')}};rd.readAsText(f);e.target.value=''});
 // ---------- RECEBIMENTOS: acompanhar o pagamento dos serviços fechados (só neste aparelho) ----------
 const FORMAS=['Pix','Dinheiro','Cartão','Cheque','Transferência'];
 const TIPOS={unica:'Tudo de uma vez',entrada:'Entrada + resto no fim',semana:'Por semana',mes:'Por mês',livre:'Sem data certa'};
@@ -1414,7 +1423,7 @@ let pagId=null,pagModo='ver',pagRas=null,recDel=null,recForm=false,recForma='Pix
 function rascunhoDe(h){const p=h.pag||{},pay=(h.o&&h.o.pay)||[],T=r2(h.total||0);
   return{valor:vtxt(p.valor!=null?p.valor:T),tipo:p.tipo||(pay.includes('50% de entrada')?'entrada':'unica'),ent:vtxt(p.ent!=null?p.ent:(pay.includes('50% de entrada')?T/2:0)),
     entD:p.entD||hoje(),ini:p.ini||(p.tipo==='unica'?hoje():somaDias(hoje(),7)),n:p.n||4,fim:p.fim||somaDias(hoje(),14)}}
-function abrirPag(id,modo){const h=servDe(id);if(!h)return;pagId=id;recDel=null;recForm=false;pararPend=false;
+function abrirPag(id,modo){$('#toast').hidden=true;$('#desf').hidden=true;const h=servDe(id);if(!h)return;pagId=id;recDel=null;recForm=false;pararPend=false;
   pagModo=modo||(h.pag&&h.pag.acomp?'ver':'pergunta');if(pagModo==='combinar')pagRas=rascunhoDe(h);
   R.ev('pagamento-abriu','',true);renderPag();abrirOv('#pag-wrap','#pag-fechar')}
 function prevParc(){const P=gerarParcelas(pagRas),V=r2(val(pagRas.valor));
@@ -1484,7 +1493,7 @@ $('#pag-wrap').addEventListener('click',e=>{if(e.target.id==='pag-wrap'){fecharO
       if(lock.length){const somaL=r2(lock.reduce((x,q)=>x+q.v,0)),resto=r2(V-somaL);let novas=parc.slice(lock.length).map(q=>({d:q.d,v:q.v}));
         if(resto>0){if(!novas.length)novas=[{d:okD(pagRas.fim)?pagRas.fim:somaDias(hoje(),7),v:resto}];const vs=dividir(resto,novas.length);novas.forEach((q,k)=>q.v=vs[k])}else novas=[];
         parc=lock.concat(novas)}}
-    h.pag=Object.assign(h.pag||{},{acomp:true,valor:V,tipo:pagRas.tipo,ent:r2(val(pagRas.ent)),entD:pagRas.entD,ini:pagRas.ini,n,fim:pagRas.fim,parc,noFim:false,pt:null});
+    h.pag=Object.assign(h.pag||{},{acomp:true,valor:V,tipo:pagRas.tipo,ent:r2(val(pagRas.ent)),entD:pagRas.entD,ini:pagRas.ini,n,fim:pagRas.fim,parc,noFim:!!(h.pag&&h.pag.noFim&&ant&&h.pag.tipo===pagRas.tipo&&ant.V===V),pt:h.pag&&h.pag.pt&&ant&&h.pag.tipo===pagRas.tipo&&ant.V===V&&r2(h.pag.ent)===r2(val(pagRas.ent))?h.pag.pt:null});
     if(!h.pag.recs)h.pag.recs=[];R.ev('pagamento-combinado',pagRas.tipo);depoisMudar();pagModo='ver';renderPag();toast('Combinado salvo')}
   else if(a==='receber'){recForm=true;renderPag();const el=$('#pr-valor');if(el){el.focus();el.select()}}
   else if(a==='rec-cancelar'){recForm=false;renderPag()}
@@ -1564,11 +1573,11 @@ function situ(o){const t=hoje();if(o.ini>t)return['A começar',''];const n=entre
 function msgAdiar(b,nova){const n=prim(b.cliente);return `Oi${n?' '+n:''}, tudo bem? A obra que estou fazendo agora vai demorar um pouco mais que o previsto. Consigo começar a sua ${dTx(nova)==='amanhã'?'amanhã':'na '+dTx(nova).replace(/^sábado/,'sábado')}. Tudo bem para você?${assina()}`.replace('na sábado','no sábado').replace('na hoje','hoje')}
 const faltaOb=o=>{const h=o.hId?H.find(x=>x.id===o.hId):o;const i=h&&pagInfo(h);return i?i.falta:null};
 let obModo='lista',obId=null,obHid=null,obDel=false,obUndo=null,desfT;
-function mudouOb(msg,antes){osave();renderHistRow();renderOb();if(antes){obUndo=antes;$('#desf-t').textContent=msg;$('#desf').hidden=false;clearTimeout(desfT);desfT=setTimeout(()=>$('#desf').hidden=true,7000)}else toast(msg)}
+function mudouOb(msg,antes){osave();renderHistRow();renderOb();if(antes){$('#toast').hidden=true;obUndo=antes;$('#desf-t').textContent=msg;$('#desf').hidden=false;clearTimeout(desfT);desfT=setTimeout(()=>$('#desf').hidden=true,7000)}else toast(msg)}
 $('#desf-b').addEventListener('click',()=>{if(obUndo){OB=JSON.parse(obUndo);obUndo=null;$('#desf').hidden=true;osave();if(obModo==='ver'&&!OB.some(o=>o.id===obId))obModo='lista';renderHistRow();renderOb();toast('Desfeito')}});
 function obLista(){const A=ativas(),t=hoje(),and=A.filter(o=>o.ini<=t),pend=H.filter(h=>stOf(h)==='fechado'&&h.fechouEm&&!OB.some(o=>o.hId===h.id)),esp=H.filter(h=>stOf(h)==='enviado').slice(0,3),feitas=OB.filter(o=>o.feita);
   const novo='<button class="mic" data-ob="novo">+ Adicionar obra</button>';
-  if(!A.length&&!pend.length&&!esp.length&&!feitas.length)return `<div class="ob-vazio"><img src="/img/capi/capi-feliz.webp" alt=""><h3 class="ob-sec">Tá com obra em andamento?</h3><p style="margin:0">Coloque aqui e veja quando termina, se vai atrapalhar a próxima e quanto falta receber.</p></div>${novo}<button class="sec" data-ob="orcar">Fazer um orçamento</button>`;
+  if(!A.length&&!pend.length&&!esp.length&&!feitas.length)return `<div class="ob-vazio"><img src="/img/capi/capi-feliz.webp" alt=""><h3 class="ob-sec">Tá com obra em andamento?</h3><p style="margin:0">Coloque aqui e veja quando termina, se vai atrapalhar a próxima e quanto falta receber.</p></div>${novo}<button class="sec" data-ob="orcar">Fazer um orçamento</button>${temConta()?`<button class="link" style="justify-content:center" data-ob="pro">${P.token?'Minha conta':'Já tenho conta'}</button>`:''}`;
   let hero='';if(A.length){const ult=A.reduce((m,o)=>livreDe(o)>m?livreDe(o):m,''),oc=and.reduce((m,o)=>livreDe(o)>m?livreDe(o):m,''),px=A.find(o=>o.ini>t);
     hero=oc?`<div class="ob-hero"><span>Você está ocupado até</span><b>${dTx(oc)}</b><span>${px?'Próxima obra: '+escH(nomeOb(px))+', '+dTx(px.ini):'Livre a partir de '+dTx(proxUtil(somaDias(ult,1)))}</span></div>`:`<div class="ob-hero"><span>Próxima obra</span><b>${escH(nomeOb(px))}</b><span>Começa ${dTx(px.ini)}</span></div>`}
   let res='';
@@ -1581,7 +1590,7 @@ function obLista(){const A=ativas(),t=hoje(),and=A.filter(o=>o.ini<=t),pend=H.fi
     +(falta?`<button class="ob-card" data-ob="rec"><span class="ob-l"><span>Falta receber</span><b>${brl0(falta)}</b></span></button>`:'')+novo
     +(esp.length?'<h3 class="ob-sec">Esperando resposta</h3>'+esp.map(h=>`<button class="ob-card" data-ob="hist"><span class="ob-l"><b>${escH(h.cliente||'Sem nome')}</b><span>${brl0(h.total||0)}</span></span></button>`).join(''):'')
     +(feitas.length?`<details><summary class="link">Obras terminadas (${feitas.length})</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${feitas.map(o=>{const i=faltaOb(o);return `<button class="ob-card" data-ob="abrir" data-id="${o.id}"><span class="ob-l"><b>${escH(nomeOb(o))}</b><span>${i?'falta '+brl0(i):dBR(o.feita)}</span></span></button>`}).join('')}</div></details>`:'')
-    +(/Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent)?'<p class="hint">Para não perder suas obras, abra no Chrome ou Safari (três pontinhos › Abrir no navegador).</p>':'<p class="hint" style="text-align:center">Fica guardado só neste celular.</p>')}
+    +(/Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent)?'<p class="hint">Para não perder suas obras, abra no Chrome ou Safari (três pontinhos › Abrir no navegador).</p>':''+(temConta()?`<button class="link" style="justify-content:center" data-ob="pro">${ehPro()?'Na Bucha Pro':'Conhecer o Na Bucha Pro'}</button>`:'')+(temConta()&&ehPro()?'':'<p class="hint" style="text-align:center">Fica guardado só neste celular.</p>'))}
 function barraOb(o){const tot=Math.max(1,entre(o.ini,fimOb(o),o.sab)+1),f=o.feita?tot:Math.min(tot,Math.max(0,entre(o.ini,hoje(),o.sab)+(util(hoje(),o.sab)?0:1)));return `<span class="barra" aria-hidden="true"><i class="${situ(o)[1]==='am'?'lar':''}" style="width:${Math.round(f/tot*100)}%"></i></span>`}
 function combOb(h){const i=pagInfo(h);if(!i||i.quit)return'';const p=h.pag,ab=i.parc.map((q,k)=>({q,k})).filter(x=>x.q.st!=='pago');
   const tx=p.noFim&&p.tipo==='unica'?COMO.fim:p.noFim?COMO.entrada:TIPOS[p.tipo]||'';
@@ -1592,11 +1601,13 @@ function obVer(o){const[tx,c]=situ(o),i=faltaOb(o),n=entre(o.comb,fimOb(o),o.sab
   const pg=h?`<div class="ob-card"><div class="ob-l"><h3>Pagamento</h3>${i!=null?`<b>${i?'Falta '+brl0(i):'Tudo recebido'}</b>`:''}</div>${combOb(h)}<button class="sec" data-ob="pag" data-id="${h.id}">${i==null?'Como ele vai pagar?':i?'Ele me pagou':'Ver pagamentos'}</button>${i?`<button class="link" style="justify-content:center" data-ob="comb" data-id="${h.id}">Mudar o combinado</button>`:''}</div>`:'';
   return `<button class="link" style="align-self:flex-start" data-ob="lista">‹ Minhas obras</button>${o.feita?`<div class="ob-card"><b>Obra terminada em ${dBR(o.feita)}</b><button class="link" style="align-self:flex-start" data-ob="reabrir" data-id="${o.id}">Reabrir obra</button></div>${pg}`:`
   <div class="ob-card"><div class="ob-l"><h3>Prazo</h3><span class="ob-tag ${c}">${tx}${n>0&&!passou(o)&&o.ini<=t?' '+plD(n):''}</span></div>${o.ini<=t?barraOb(o):''}<div class="ob-l"><span class="ob-sub">${o.ini<=t?'Combinado':'Começa'}<br><b style="color:var(--ink);font-size:17px">${o.ini<=t?dTx(o.comb):dTx(o.ini)}</b></span><span class="ob-sub" style="text-align:right">Vai terminar<br><b style="color:var(--ink);font-size:17px">${dTx(fimOb(o))}</b></span></div>
-  ${o.ini<=t?(pe?`<div class="ob-l"><span>Hoje: ${pe.q===1?'não trabalhou':'meio dia'}${pe.m?' ('+escH(pe.m)+')':''}</span><button class="link" data-ob="ganhei" data-id="${o.id}">Apagar</button></div>`:obModo==='perdi'?`<b>O que houve hoje?</b><div class="chips">${['Chuva','Cliente','Material','Outro'].map(m=>`<button class="chip" data-ob="perdeu" data-id="${o.id}" data-m="${m}">${m}</button>`).join('')}<button class="chip" data-ob="perdeu" data-q="0.5" data-id="${o.id}" data-m="">Só meio dia</button></div>`:`<button class="sec" data-ob="perdi">Perdi um dia</button>`):''}
+  ${o.ini<=t?(pe?`<div class="ob-l"><span>Hoje: ${pe.q===1?'não trabalhou':'meio dia'}${pe.m?' ('+escH(pe.m)+')':''}</span><button class="link" data-ob="ganhei" data-id="${o.id}">Trabalhei, sim</button></div>`:obModo==='perdi'?`<b>O que houve hoje?</b><div class="chips">${['Chuva','Cliente','Material','Outro'].map(m=>`<button class="chip" data-ob="perdeu" data-id="${o.id}" data-m="${m}">${m}</button>`).join('')}<button class="chip" data-ob="perdeu" data-q="0.5" data-id="${o.id}" data-m="">Só meio dia</button></div>`:`<button class="sec" data-ob="perdi">Perdi um dia</button>`):''}
   <button class="link" style="justify-content:center" data-ob="edit" data-id="${o.id}">Mudar datas</button></div>${pg}<button class="mic" data-ob="fim" data-id="${o.id}">Terminei esta obra</button>`}
-  <button class="link del" style="justify-content:center" data-ob="del" data-id="${o.id}">${obDel?'Toque de novo para apagar':'Apagar obra'}</button>`}
+  <button class="link del" style="justify-content:center" data-ob="del" data-id="${o.id}">${obDel?(!o.hId&&o.pag&&(o.pag.recs||[]).length?'Tem '+brl0(o.pag.recs.reduce((x,q)=>x+q.v,0))+' recebido anotado. Toque de novo para apagar':'Toque de novo para apagar'):'Apagar obra'}</button>`}
+// do orçamento: o prazo que foi para o cliente; senão, dias de serviço + imprevisto
+const diasDoOrc=h=>{if(!h||!h.o)return'';const p=num(h.o.prazo);if(p>0)return p;const d=num(h.o.diasM);return d>0?d+(String(h.o.erroM||'').trim()===''?0:num(h.o.erroM)):''};
 function obForm(){const o=OB.find(x=>x.id===obId),h=!o&&obHid?H.find(x=>x.id===obHid):null,t=hoje();
-  const ini=o?o.ini:t,comecou=ini<=t,d=o?Math.max(1,o.ini>t?o.dias:entre(t,fimOb(o),o.sab)||1):(h&&h.o&&num(h.o.diasM))||'';
+  const ini=o?o.ini:t,comecou=ini<=t,d=o?(o.reab?'':o.ini>t?o.dias:Math.max(1,entre(t,fimOb(o),o.sab)+(util(t,o.sab)?1:0))):diasDoOrc(h);
   return `<button class="link" style="align-self:flex-start" data-ob="${o?'abrir':'lista'}" data-id="${o?o.id:''}">‹ Voltar</button><div class="ob-card">
   ${h||(o&&o.hId)?`<h3>${escH((o||h).cliente||'Serviço')}</h3>`:`<label>De quem é a obra?<input id="of-nome" autocomplete="off" placeholder="Ex.: Dona Marta" value="${escH(o?o.cliente:'')}"></label>`}
   <label>Que dia começou ou vai começar?<input type="date" id="of-ini" value="${ini}"></label>
@@ -1608,8 +1619,8 @@ function obForm(){const o=OB.find(x=>x.id===obId),h=!o&&obHid?H.find(x=>x.id===o
 function renderOb(){OB.forEach(acertaPag);const o=OB.find(x=>x.id===obId);if((obModo==='ver'||obModo==='perdi')&&!o)obModo='lista';
   $('#ob-t').textContent=obModo==='lista'?'Minhas obras':obModo==='form'?(o?'Mudar datas':'Acompanhar obra'):nomeOb(o);
   $('#ob-corpo').innerHTML=obModo==='lista'?obLista():obModo==='form'?obForm():obVer(o)}
-function abrirOb(modo,id,hid0){obModo=modo||'lista';obId=id||null;obHid=hid0||null;obDel=false;R.ev('obras-abriu',obModo,true);renderOb();abrirOv('#ob-wrap','#ob-fechar');$('#ob-wrap').scrollTop=0}
-function irOb(m,id){obModo=m;if(id!==undefined)obId=id||null;obDel=false;renderOb();$('#ob-wrap').scrollTop=0}
+function abrirOb(modo,id,hid0){if(modo==='form'&&!id&&!podeNova()){abrirPro('limite');return}obModo=modo||'lista';obId=id||null;obHid=hid0||null;obDel=false;R.ev('obras-abriu',obModo,true);renderOb();abrirOv('#ob-wrap','#ob-fechar');$('#ob-wrap').scrollTop=0}
+function irOb(m,id){if(m!=='lista'&&obModo==='lista')marcaVolta();obModo=m;if(id!==undefined)obId=id||null;obDel=false;renderOb();$('#ob-wrap').scrollTop=0}
 // como o cliente vai pagar (cadastro de obra sem orçamento)
 const COMO={fim:'Quando terminar',entrada:'Entrada + resto no fim',semana:'Por semana',mes:'Por mês',livre:'Sem data certa'};
 const novoOfP=()=>({como:'fim',ent:{formas:['Pix'],q:{}},res:{formas:['Pix'],q:{}}});
@@ -1637,13 +1648,13 @@ function salvarOb(){const o=OB.find(x=>x.id===obId),h=!o&&obHid?H.find(x=>x.id==
   const ini=okD($('#of-ini').value)?$('#of-ini').value:'';if(!ini){toast('Escolha o dia');return}
   const dias=num($('#of-dias').value);if(!(dias>0&&dias<=365)){toast('Escreva quantos dias (ex.: 5)');$('#of-dias').focus();return}
   const sab=$('#of-sab').checked,whats=$('#of-wa').value.trim(),antes=JSON.stringify(OB),base=ini>t?ini:t;
-  if(o){const eraFut=o.ini>t;Object.assign(o,{cliente:nome,whats,ini,base,dias,sab,junto:false,perd:(o.perd||[]).filter(p=>p.d<base)});if(eraFut||ini>t)o.comb=fimOb(o);R.ev('obra-mudou');irOb('ver',o.id);mudouOb('Datas salvas',antes);return}
+  if(o){const eraFut=o.ini>t;Object.assign(o,{cliente:nome,whats,ini,base,dias,sab,junto:false,perd:(o.perd||[]).filter(p=>p.d<base)});if(eraFut||ini>t||o.reab){o.comb=fimOb(o);delete o.reab}R.ev('obra-mudou');irOb('ver',o.id);mudouOb('Datas salvas',antes);return}
   const n={id:hid(),hId:h?h.id:null,cliente:nome,whats,total:0,st:'fechado',ini,base,dias,sab,perd:[]};n.comb=fimOb(n);
   if(!h){const v=r2(val(($('#of-val')||{}).value));n.total=v;if(v){const x=lerOfPag(v,n);if(x.ent>=v){toast('A entrada tem que ser menor que o total');$('#of-ent').focus();return}const PT=partes(),df=PT.map(([k,t,T])=>divForma(T,ofP[k]));if(df.includes(false)){toast('A soma passou do total. Confira quanto em cada.');const q=document.querySelector('[data-of-q]');if(q)q.focus();return}if(PT.length>1)x.pt=PT.map(([k,t],m)=>({t,formas:ofP[k].formas.slice(),d:df[m]}));else if(df[0])x.divF=df[0];n.pag=x;R.ev('obra-pagamento',ofP.como)}}
   OB.unshift(n);obHid=null;R.ev('obra-criou',h?'orcamento':'avulsa');irOb('lista',null);mudouOb('Pronto! Termina '+dTx(fimOb(n)))}
 $('#ob-wrap').addEventListener('input',e=>{if(e.target.id==='of-ini')$('#of-dl').textContent=e.target.value>hoje()?'Quantos dias vai levar?':'Quantos dias faltam, contando hoje?'});
 $('#ob-wrap').addEventListener('click',e=>{if(e.target.closest('[data-ob-av]')){R.ev('obra-avisou');return}const b=e.target.closest('[data-ob]');if(!b)return;const a=b.dataset.ob,id=b.dataset.id,o=OB.find(x=>x.id===id),antes=JSON.stringify(OB);
-  if(a==='lista')irOb('lista',null);else if(a==='novo'){obHid=null;ofP=novoOfP();irOb('form',null)}else if(a==='deh'){obHid=id;irOb('form',null)}
+  if(a==='lista')irOb('lista',null);else if((a==='novo'||a==='deh')&&!podeNova())abrirPro('limite');else if(a==='novo'){obHid=null;ofP=novoOfP();irOb('form',null)}else if(a==='deh'){obHid=id;irOb('form',null)}
   else if(a==='abrir')irOb('ver',id);else if(a==='edit')irOb('form',id);else if(a==='salvar')salvarOb();
   else if(a==='perdi'){obModo='perdi';renderOb()}
   else if(a==='perdeu'&&o){o.perd=(o.perd||[]).concat({d:hoje(),q:+(b.dataset.q||1),m:b.dataset.m});obModo='ver';R.ev('obra-perdeu-dia',b.dataset.m||'meio');mudouOb('Anotado. Termina '+dTx(fimOb(o)),antes)}
@@ -1651,15 +1662,83 @@ $('#ob-wrap').addEventListener('click',e=>{if(e.target.closest('[data-ob-av]')){
   else if(a==='mover'&&o){o.ini=o.base=b.dataset.d;o.comb=fimOb(o);R.ev('obra-moveu');mudouOb(nomeOb(o)+' começa '+dTx(o.ini),antes)}
   else if(a==='junto'&&o){o.junto=true;mudouOb('Certo, as duas juntas',antes)}
   else if(a==='fim'&&o){o.feita=hoje();R.ev('obra-terminou');irOb('lista',null);mudouOb('Boa! Obra terminada',antes)}
-  else if(a==='reabrir'&&o){o.feita=null;o.base=hoje();o.dias=1;o.perd=[];irOb('form',o.id);osave()}
+  else if(a==='reabrir'&&o&&!podeNova())abrirPro('limite');
+  else if(a==='reabrir'&&o){o.feita=null;o.base=hoje();o.dias=1;o.perd=[];o.reab=true;irOb('form',o.id);osave()}
   else if(a==='del'&&o){if(!obDel){obDel=true;renderOb();return}OB=OB.filter(x=>x!==o);irOb('lista',null);mudouOb('Obra apagada',antes)}
   else if(a==='pag'){obUndo=null;$('#desf').hidden=true;abrirPag(id);const pi=pagInfo(servDe(id));if(pi&&!pi.quit){const sv=servDe(id);const pz=sv.pag.pt&&((pi.parc.find(q=>q.e)||{}).st==='pago'?sv.pag.pt[1]:sv.pag.pt[0]),fz=pz?pz.formas:sv.pag.formas||[];if(fz.length)recForma=fz[0];recForm=true;renderPag()}else if(!pi&&pagModo==='pergunta'){pagModo='combinar';pagRas=rascunhoDe(servDe(id));renderPag()}}
   else if(a==='comb'){obUndo=null;$('#desf').hidden=true;abrirPag(id,'combinar')}
-  else if(a==='rec')abrirRec();else if(a==='hist'){fecharOv('#ob-wrap');abrirHist()}else if(a==='orcar')fecharOv('#ob-wrap')});
+  else if(a==='pro')abrirPro();else if(a==='rec')abrirRec();else if(a==='hist'){fecharOv('#ob-wrap');abrirHist()}else if(a==='orcar')fecharOv('#ob-wrap')});
+// outra aba salvou: usa o que ela guardou, para não gravar por cima
+window.addEventListener('storage',e=>{const le=()=>{try{return JSON.parse(e.newValue||'[]')||[]}catch(x){return null}};let v;if(e.key===HKEY&&(v=le()))H=v;else if(e.key===KKEY&&(v=le()))K=v;else if(e.key===OKEY&&(v=le()))OB=v;else if(e.key===PKEY){try{P=JSON.parse(e.newValue||'{}')||{}}catch(x){}return}else return;renderHistRow();if(!$('#hist-wrap').hidden)renderHist();if(!$('#ob-wrap').hidden&&obModo!=='form')renderOb()});
 $('#ob-fechar').addEventListener('click',()=>fecharOv('#ob-wrap'));
 $('#tab-ob').addEventListener('click',()=>abrirOb());
 $('#ent-obra').addEventListener('click',()=>abrirOb(OB.length?'lista':'form'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ob-wrap').hidden&&$('#pag-wrap').hidden&&$('#rec-wrap').hidden)fecharOv('#ob-wrap')});
+
+// ---------- NA BUCHA PRO: conta, nuvem e Pix (servidor-conta/worker.js). Com url vazia, tudo isto fica desligado e nada tem limite ----------
+let CONTA={url:'',google:''};if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&window.__conta)CONTA=window.__conta;
+const PKEY='nabucha-conta-v1',GRATIS=3,temConta=()=>!!CONTA.url;
+let P={};try{P=JSON.parse(localStorage.getItem(PKEY)||'{}')||{}}catch(e){P={}}
+const psave=()=>{try{localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}};
+const ehPro=()=>!temConta()||!!(P.token&&P.conta&&P.conta.ate>Date.now());
+let proTela='inicio',proMot='',proPix=null,proNuvem=null,proErro='',proDel=false,pixT=null,subindo=false;
+async function api(m,c,b){let r;try{r=await fetch(CONTA.url+c,{method:m,headers:Object.assign({},b?{'content-type':'application/json'}:{},P.token?{authorization:'Bearer '+P.token}:{}),body:b?JSON.stringify(b):undefined})}catch(e){const x=new Error('Sem internet agora. Tente de novo.');x.s=0;throw x}
+  const d=await r.json().catch(()=>({}));if(!r.ok){if(r.status===401&&P.token){P={};psave()}const x=new Error(d.erro||'Deu um problema. Tente de novo.');x.s=r.status;throw x}return d}
+const meus=()=>({C,O,H,K,OB}),temDados=()=>!!(H.length||K.length||OB.length);
+const sig=d=>{const t=JSON.stringify(d||meus());let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return t.length+'.'+h};
+function trazer(d,v){C=d.C||C;O=d.O||novoOrc(C,false);H=d.H||[];K=d.K||[];OB=d.OB||[];save();hsave();ksave();osave();P.versao=v;P.sig=sig();P.conflito=false;psave();renderHistRow();show('orc');renderOb()}
+async function subir(forca){if(subindo||!temConta()||!P.token||!ehPro()||(P.conflito&&!forca))return;const g=sig();if((g===P.sig||g===P.grande)&&!forca)return;subindo=true;const dados=meus();
+  try{P.envs=(P.envs||[]).concat(g).slice(-3);psave();const x=await api('POST','/copia',{base:P.versao||0,dados});P.versao=x.versao;P.quando=x.quando;P.sig=g;P.conflito=false;psave()}
+  catch(e){if(e.s===409&&await foiEu())return;if(e.s===409){P.conflito=true;psave();toast('Sua conta tem dados de outro celular. Abra o Pro para escolher.')}else if(e.s===413){P.grande=g;psave();toast('Não deu para guardar na nuvem: dados demais.')}}
+  finally{subindo=false;if(!$('#pro-wrap').hidden&&proTela==='inicio')renderPro()}}
+// a resposta se perdeu, mas a nuvem já tem o que este celular mandou: não é conflito
+async function foiEu(){try{const k=await api('GET','/copia');if(k.versao&&k.versao>(P.versao||0)&&P.envs&&P.envs.includes(sig(k.dados))){P.versao=k.versao;P.quando=k.quando;P.sig=sig(k.dados);P.conflito=false;psave();return true}}catch(e){}return false}
+async function entrou(cred){proErro='';try{const x=await api('POST','/entrar',{credential:cred});P={token:x.token,conta:x.conta,versao:0};psave();R.ev('pro-entrou');if(dono()&&dono()!==x.conta.email&&temDados()){P.conflito=true;psave();proTela='outro'}else await casar()}catch(e){proErro=e.message}renderPro()}
+// primeira vez neste celular: junta com o que houver na nuvem, sem apagar nada sem perguntar
+const DKEY='nabucha-dono',dono=()=>{try{return localStorage.getItem(DKEY)||''}catch(e){return''}},setDono=()=>{try{localStorage.setItem(DKEY,P.conta.email)}catch(e){}};
+async function casar(){setDono();const k=await api('GET','/copia');if(!k.versao){P.versao=0;psave();await subir();return}
+  if(!temDados()){trazer(k.dados,k.versao);toast('Seus dados voltaram');return}
+  P.conflito=true;psave();proNuvem=k;proTela='escolher'}
+const dLonga=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')};
+const conta1=d=>`${(d.H||[]).length} orçamento${(d.H||[]).length===1?'':'s'}, ${(d.OB||[]).length} obra${(d.OB||[]).length===1?'':'s'}`;
+function renderPro(){const B=$('#pro-corpo'),c=P.conta,err=proErro?`<p class="alerta" role="alert" style="margin:0">${escH(proErro)}</p>`:'';
+  if(proTela==='outro'&&P.token){B.innerHTML=`${err}<div class="ob-card"><h3>Este celular tem dados de outra conta</h3><span class="ob-sub">Eles são de ${escH(dono())}. Quer usar os mesmos dados em ${escH(P.conta.email)}?</span><button class="sec" data-pro="levar">Sim, são meus</button><button class="mic" data-pro="sair">Não, sair desta conta</button></div>`;return}
+  if(proTela==='escolher'&&proNuvem){B.innerHTML=`${err}<div class="ob-card"><h3>Qual você quer usar?</h3><span class="ob-sub">Este celular e a sua conta têm dados diferentes. O que você não escolher será substituído.</span><button class="mic" data-pro="usar-cel">Deste celular<br>(${conta1(meus())})</button><button class="sec" data-pro="usar-nuvem">Da minha conta (${conta1(proNuvem.dados)}, ${dLonga(proNuvem.quando)})</button></div>`;return}
+  if(proTela==='pix'&&proPix){B.innerHTML=`${err}<div class="ob-card"><h3>Pague ${brl(proPix.preco)} no Pix</h3><span class="ob-sub">Vale 30 dias. Não renova sozinho.</span>${/^[A-Za-z0-9+/=]+$/.test(proPix.imagem||'')?`<img alt="QR Code do Pix" style="width:200px;align-self:center;background:#fff;padding:8px;border-radius:12px" src="data:image/png;base64,${proPix.imagem}">`:''}<button class="mic" data-pro="copiar">Copiar código Pix</button><span class="ob-sub">Cole no aplicativo do seu banco, em Pix copia e cola. Quando pagar, libera sozinho.</span><button class="sec" data-pro="paguei">Já paguei</button><button class="link" style="justify-content:center" data-pro="inicio">Voltar</button></div>`;return}
+  const lista=`<ul class="pro-l"><li><b>Obras sem limite</b> (no grátis são ${GRATIS})</li><li><b>Trocou de celular, não perdeu nada</b></li></ul>`;
+  if(!P.token){B.innerHTML=`${err}${proMot==='limite'?`<div class="ob-hero"><b>Você já tem ${GRATIS} obras</b><span>Termine uma ou passe para o Pro.</span></div>`:''}<div class="ob-card">${lista}<b style="font-size:20px">7 dias grátis, sem cartão</b><span class="ob-sub">Depois, R$ 19,90 por 30 dias no Pix. Se não pagar, volta para o grátis e não perde o que está no celular.</span>${/Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent)?'<p class="alerta" style="margin:0">Para entrar, abra no Chrome ou Safari (três pontinhos › Abrir no navegador).</p>':'<div id="pro-google" style="min-height:44px"></div>'}<a class="link" href="../privacidade.html">Privacidade</a></div>`;botaoGoogle();return}
+  const pro=ehPro(),st=P.conflito?'<div class="alerta"><span>Sua conta tem dados de outro celular.</span><button class="link" data-pro="resolver">Escolher</button></div>':pro?`<span class="ob-sub">${P.quando?'Guardado na nuvem: '+dataBR(P.quando):'Guardando na nuvem…'}</span>`:'';
+  B.innerHTML=`${err}<div class="ob-hero"><span>${escH(c.email)}</span><b>${pro?(c.pago?'Você é Pro':'Teste grátis'):'Plano grátis'}</b><span>${pro?'Até '+dLonga(c.ate):c.ate?'Seu Pro acabou em '+dLonga(c.ate):'Até '+GRATIS+' obras'}</span></div>${st}
+  <div class="ob-card">${lista}${c.podeTestar?'<button class="mic" data-pro="testar">Testar 7 dias grátis</button><span class="ob-sub" style="text-align:center">Sem cartão. Depois, R$ 19,90 por 30 dias no Pix.</span>':`<button class="mic" data-pro="pagar">${c.pago?'Mais 30 dias':'Quero o Pro'}: ${brl(c.preco||19.9)}</button>`}</div>
+  <button class="link" style="justify-content:center" data-pro="sair">Sair da conta</button><button class="link del" style="justify-content:center" data-pro="apagar">${proDel?'Toque de novo: apaga a conta e a nuvem':'Apagar minha conta'}</button>`}
+function botaoGoogle(){const el=$('#pro-google');if(!el||!CONTA.google)return;const monta=()=>{const g=window.google;if(!g||!g.accounts||!$('#pro-google'))return;g.accounts.id.initialize({client_id:CONTA.google,callback:x=>entrou(x.credential)});g.accounts.id.renderButton($('#pro-google'),{theme:'filled_blue',size:'large',text:'continue_with',locale:'pt-BR',width:Math.min(320,el.clientWidth||300)})};
+  if(window.google&&window.google.accounts){monta();return}if(document.querySelector('script[data-gsi]'))return;const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.dataset.gsi=1;sc.onload=monta;sc.onerror=()=>{sc.remove();proErro='Não abriu a entrada do Google. Confira a internet.';if(!$('#pro-wrap').hidden&&!P.token){$('#pro-corpo').insertAdjacentHTML('afterbegin',`<p class="alerta" role="alert" style="margin:0">${proErro}</p>`)}proErro=''};document.head.appendChild(sc)}
+async function verConta(){if(!temConta()||!P.token)return;try{const x=await api('GET','/conta');P.conta=x.conta;psave();if(x.copia&&x.copia.versao>(P.versao||0)&&P.versao&&!P.conflito&&sig()===P.sig){const k=await api('GET','/copia');if(sig()===P.sig&&k.versao)trazer(k.dados,k.versao)}}catch(e){}if(!$('#pro-wrap').hidden&&proTela==='inicio')renderPro()}
+function abrirPro(m){proMot=m||'';proTela='inicio';proErro='';proDel=false;R.ev('pro-abriu',proMot||'menu',true);renderPro();abrirOv('#pro-wrap','#pro-fechar');verConta()}
+function pararPix(){clearInterval(pixT);pixT=null}
+async function verPix(manual){if(!proPix)return;try{const x=await api('GET','/pix?id='+encodeURIComponent(proPix.id));P.conta=x.conta;psave();if(x.status==='pago'){pararPix();proPix=null;proTela='inicio';proErro='';R.ev('pro-pagou');renderPro();toast('Pago! Pro liberado.');subir()}else if(x.status==='vencido'){pararPix();proPix=null;proTela='inicio';proErro='Esse código venceu. Gere outro.';renderPro()}else if(manual)toast('Ainda não caiu. Espere um minutinho.')}catch(e){if(manual)toast(e.message)}}
+// no grátis: até 3 obras em andamento; quem já tem mais não perde nenhuma
+const podeNova=()=>ehPro()||ativas().length<GRATIS;
+$('#pro-fechar').addEventListener('click',()=>{pararPix();fecharOv('#pro-wrap')});
+$('#pro-wrap').addEventListener('click',async e=>{const b=e.target.closest('[data-pro]');if(!b||b.disabled)return;const a=b.dataset.pro;if(a!=='apagar')proDel=false;proErro='';
+  if(a==='copiar'){try{await navigator.clipboard.writeText(proPix.codigo);toast('Código copiado')}catch(x){b.insertAdjacentHTML('afterend',`<textarea readonly aria-label="Código Pix" rows="4">${escH(proPix.codigo)}</textarea>`);b.hidden=true}return}
+  if(a==='inicio'){pararPix();proTela='inicio';renderPro();return}
+  if(a==='apagar'&&!proDel){proDel=true;renderPro();return}
+  b.disabled=true;
+  try{
+    if(a==='testar'){P.conta=(await api('POST','/teste',{})).conta;psave();R.ev('pro-testou');toast('Pronto! 7 dias de Pro.');await subir()}
+    else if(a==='pagar'){const x=await api('POST','/pix',{});R.ev('pro-pix');if(x.pago){await verConta()}else{proPix=x;proTela='pix';pararPix();let n=0;pixT=setInterval(()=>{if(++n>120)pararPix();else verPix()},5000)}}
+    else if(a==='paguei'){await verPix(true);b.disabled=false;return}
+    else if(a==='resolver'){proNuvem=await api('GET','/copia');if(proNuvem.versao)proTela='escolher';else{P.conflito=false;P.versao=0;psave();await subir(true)}}
+    else if(a==='levar'){P.conflito=false;psave();proTela='inicio';await casar()}
+    else if(a==='usar-nuvem'){trazer(proNuvem.dados,proNuvem.versao);proTela='inicio';toast('Dados da conta neste celular')}
+    else if(a==='usar-cel'){proTela='inicio';P.versao=proNuvem.versao;if(ehPro()){await subir(true)}else{P.conflito=false;psave()}if(!P.conflito)toast('Mantido o deste celular')}
+    else if(a==='sair'){proTela='inicio';await subir();try{await api('POST','/sair',{})}catch(x){}P={};psave();toast('Você saiu. Os dados continuam neste celular.')}
+    else if(a==='apagar'){await api('DELETE','/conta?certeza=sim');P={};psave();toast('Conta apagada. Os dados continuam neste celular.')}
+  }catch(x){proErro=x.message}
+  renderPro()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pro-wrap').hidden){pararPix();fecharOv('#pro-wrap');e.stopImmediatePropagation()}},true);
+if(temConta()){setInterval(()=>subir(),8000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')subir()});setTimeout(verConta,1500)}
 renderHistRow();
 let tt;function toast(m){if(/não deu|não abre|grande demais|não é uma cópia|não grava/i.test(m))R.erro('aviso',m);const el=$('#toast');el.textContent=m;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,2600)}
 
