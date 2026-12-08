@@ -346,6 +346,7 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
         <button class="sec" id="ent-obra">Acompanhar uma obra</button>
         <button class="ter" id="voz-link" data-entrada="voz"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> Prefiro gravar um áudio</button>
         <p class="hint" id="voz-iab" hidden style="text-align:center">Para gravar áudio, abra no Chrome ou Safari (três pontinhos › Abrir no navegador).</p>
+        <label class="ter" id="voz-arq-l" style="display:flex;align-items:center;justify-content:center;min-height:48px;cursor:pointer;font-weight:700">Enviar áudio do celular<input type="file" id="voz-arq" accept="audio/*,.ogg,.opus,.m4a,.mp3" style="position:absolute;opacity:0;width:1px;height:1px"></label>
         <a class="sec" id="iab-chrome" hidden style="display:none;align-items:center;justify-content:center;text-decoration:none">Abrir no Chrome para gravar</a>
         <p class="hint rodape"><a href="../ajuda/">Como funciona?</a></p>
         <button class="sec" id="instalar" hidden style="display:none;align-items:center;justify-content:center;gap:8px">Instalar o app no celular</button>
@@ -1677,7 +1678,7 @@ $('#ent-obra').addEventListener('click',()=>abrirOb(OB.length?'lista':'form'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ob-wrap').hidden&&$('#pag-wrap').hidden&&$('#rec-wrap').hidden)fecharOv('#ob-wrap')});
 
 // ---------- NA BUCHA PRO: conta, nuvem e Pix (servidor-conta/worker.js). Com url vazia, tudo isto fica desligado e nada tem limite ----------
-let CONTA={url:'https://nabucha-conta.contato-nabucha.workers.dev',google:'150309907917-jnf0kp53no9u3id6jkoe79vh541bakrh.apps.googleusercontent.com'};if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&window.__conta)CONTA=window.__conta;
+let CONTA={url:'https://nabucha-conta.contato-nabucha.workers.dev',google:'150309907917-jnf0kp53no9u3id6jkoe79vh541bakrh.apps.googleusercontent.com'};if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))CONTA=window.__conta||{url:'',google:''};
 const PKEY='nabucha-conta-v1',GRATIS=3,temConta=()=>!!CONTA.url;
 let P={};try{P=JSON.parse(localStorage.getItem(PKEY)||'{}')||{}}catch(e){P={}}
 const psave=()=>{try{localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}};
@@ -1843,6 +1844,7 @@ function vozAplicar(d,texto){
   const alvo=document.querySelector('.room.falta');if(alvo)alvo.scrollIntoView({behavior:'smooth',block:'center'});
 }
 let vozSomar=false;
+$('#voz-arq').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>15e6){toast('Áudio grande demais. Use um de até 3 minutos.');return}R.ev('voz-arquivo');vozSomar=false;if(ehExemplo()){O=novoOrc(C,false);aplicarSituacao()}O.entrada='voz';save();renderOrc();refresh();vozEnviar(f)});
 $('#voz-gravar').addEventListener('click',()=>{vozSomar=false;vozGravar()});
 $('#voz-mais').addEventListener('click',()=>{vozSomar=true;vozGravar()});
 $('#voz-enviar').addEventListener('click',()=>vozParar(false));
