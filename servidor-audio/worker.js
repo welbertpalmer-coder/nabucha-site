@@ -190,11 +190,104 @@ async function media(url, env, origin) {
   return json({ cidade: eu.nomeCid, metodo: eu.metodo, pintores: n, minimo: MIN_MEDIA, pronto, valores, pontos, eu: eu.lat != null ? [eu.lat, eu.lon] : null }, 200, origin);
 }
 
+// ---------- BOT DO WHATSAPP (API oficial da Meta) ----------
+// Segredos do Worker: WA_TOKEN (acesso), WA_APP_SECRET (confere que o aviso veio da Meta), WA_VERIFY (senha do cadastro do webhook).
+// O áudio não é guardado. O orçamento montado fica 7 dias, só para abrir no app por um link secreto. O telefone não é guardado.
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const enc = t => new TextEncoder().encode(t);
+let zapPronto = false;
+async function zapTabelas(db) {
+  if (zapPronto) return;
+  await db.batch([`CREATE TABLE IF NOT EXISTS zap_msgs (id TEXT PRIMARY KEY, quem TEXT, quando INTEGER)`, `CREATE TABLE IF NOT EXISTS zap_orc (id TEXT PRIMARY KEY, dados TEXT, texto TEXT, quando INTEGER)`, `CREATE INDEX IF NOT EXISTS zap_quem ON zap_msgs (quem, quando)`].map(x => db.prepare(x)));
+  zapPronto = true;
+}
+async function assinaturaOk(corpo, cab, segredo) {
+  const m = /^sha256=([0-9a-f]{64})$/.exec(cab || '');
+  if (!m || !segredo) return false;
+  const k = await crypto.subtle.importKey('raw', enc(segredo), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+  return crypto.subtle.verify('HMAC', k, Uint8Array.from(m[1].match(/../g), x => parseInt(x, 16)), enc(corpo));
+}
+const graph = env => (env.WA_URL || 'https://graph.facebook.com/v23.0');
+async function zapEnviar(env, fone, para, texto, link) {
+  const c = link ? { type: 'interactive', interactive: { type: 'cta_url', body: { text: texto.slice(0, 1000) }, action: { name: 'cta_url', parameters: { display_text: 'Ver meu orçamento', url: link } } } } : { type: 'text', text: { body: texto.slice(0, 1000) } };
+  const r = await fetch(`${graph(env)}/${fone}/messages`, { method: 'POST', headers: { authorization: 'Bearer ' + env.WA_TOKEN, 'content-type': 'application/json' }, body: JSON.stringify({ messaging_product: 'whatsapp', to: para, ...c }) });
+  if (!r.ok) console.error('zap: envio falhou', r.status);
+}
+function zapResumo(d) {
+  const L = [], s = v => String(v == null ? '' : v).trim(), pl = (n, a, b) => String(n).replace('.', ',') + ' ' + (n === 1 ? a : b);
+  if (s(d.cliente_nome)) L.push('Cliente: ' + s(d.cliente_nome).slice(0, 60));
+  if (d.dias > 0) L.push(pl(d.dias, 'dia', 'dias') + (d.ajudantes > 0 ? ' com ' + pl(d.ajudantes, 'ajudante', 'ajudantes') : ''));
+  if ((d.comodos || []).length) L.push((d.comodos || []).slice(0, 6).map(c => s(c.nome).slice(0, 30)).filter(Boolean).join(', '));
+  return L;
+}
+const ZAP_OI = 'Fala, pintor! Aqui é o Na Bucha. 🎨\n\nMe manda um *áudio* contando o serviço e eu monto o orçamento. Por exemplo:\n\n"Casa da Dona Marta, 4 dias, eu e um ajudante, sala e dois quartos."';
+async function zapMensagem(env, fone, m) {
+  if (!m.id || !/^\d{6,20}$/.test(m.from || '')) return;
+  await zapTabelas(env.DB);
+  const t = Date.now(), quem = hex(await crypto.subtle.digest('SHA-256', enc('nb:' + env.WA_APP_SECRET + m.from)));
+  // a Meta pode repetir o mesmo aviso: só atende uma vez
+  const novo = await env.DB.prepare(`INSERT OR IGNORE INTO zap_msgs VALUES (?,?,?)`).bind(m.id, quem, t).run();
+  if (!novo.meta.changes) return;
+  const n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM zap_msgs WHERE quem = ? AND quando > ?`).bind(quem, t - 864e5).first()).n;
+  if (n > 30) { if (n === 31) await zapEnviar(env, fone, m.from, 'Por hoje deu o limite de mensagens. Amanhã a gente continua!'); return; }
+  if (Math.random() < 0.05) await env.DB.batch([env.DB.prepare(`DELETE FROM zap_msgs WHERE quando < ?`).bind(t - 2 * 864e5), env.DB.prepare(`DELETE FROM zap_orc WHERE quando < ?`).bind(t - 7 * 864e5)]);
+  try {
+    let texto = '';
+    if (m.type === 'audio' && m.audio && /^\d+$/.test(m.audio.id || '')) {
+      const h = { authorization: 'Bearer ' + env.WA_TOKEN }, info = await (await fetch(`${graph(env)}/${m.audio.id}`, { headers: h })).json();
+      if (!info.url) throw new Error('sem audio');
+      if (info.file_size > MAX_BYTES) { await zapEnviar(env, fone, m.from, 'Esse áudio ficou comprido. Manda um de até 3 minutos?'); return; }
+      const a = await fetch(info.url, { headers: { ...h, 'user-agent': 'nabucha/1.0' } });
+      if (!a.ok) throw new Error('audio ' + a.status);
+      texto = await transcrever(env, await a.arrayBuffer());
+      if (!texto) { await zapEnviar(env, fone, m.from, 'Não consegui entender o áudio. Manda de novo, mais perto do celular?'); return; }
+    } else if (m.type === 'text' && m.text && String(m.text.body || '').trim().length >= 25) texto = String(m.text.body).slice(0, 2000);
+    else { await zapEnviar(env, fone, m.from, ZAP_OI); return; }
+    const d = await extrair(env, texto), L = d ? zapResumo(d) : [];
+    if (!L.length) { await zapEnviar(env, fone, m.from, 'Ouvi, mas não achei os dados do serviço. Me fala o cliente, quantos dias leva e o que vai pintar.'); return; }
+    const id = hex(crypto.getRandomValues(new Uint8Array(16)));
+    await env.DB.prepare(`INSERT INTO zap_orc VALUES (?,?,?,?)`).bind(id, JSON.stringify(d), texto.slice(0, 3000), t).run();
+    await zapEnviar(env, fone, m.from, 'Entendi assim:\n\n• ' + L.join('\n• ') + '\n\nAbra para conferir o preço e mandar para o cliente.', 'https://nabucha.com.br/orcamento/?zap=' + id + '&utm_source=zap');
+  } catch (e) { console.error('zap', String(e).slice(0, 200)); await zapEnviar(env, fone, m.from, 'Deu um problema aqui. Manda de novo daqui a pouco?'); }
+}
+async function zap(req, env, ctx, url) {
+  if (req.method === 'GET') return env.WA_VERIFY && url.searchParams.get('hub.mode') === 'subscribe' && url.searchParams.get('hub.verify_token') === env.WA_VERIFY ? new Response(String(url.searchParams.get('hub.challenge') || '').replace(/\D/g, '')) : new Response('não', { status: 403 });
+  const corpo = await req.text();
+  if (corpo.length > 200000 || !await assinaturaOk(corpo, req.headers.get('X-Hub-Signature-256'), env.WA_APP_SECRET)) return new Response('não', { status: 403 });
+  let b = {}; try { b = JSON.parse(corpo); } catch (e) {}
+  for (const en of b.entry || []) for (const ch of en.changes || []) { const v = ch.value || {}, f = (v.metadata || {}).phone_number_id; if (/^\d+$/.test(f || '')) for (const m of v.messages || []) ctx.waitUntil(zapMensagem(env, f, m)); }
+  return new Response('ok');
+}
+async function transcrever(env, buf) {
+  const t = await env.AI.run('@cf/openai/whisper-large-v3-turbo', {
+    audio: b64(buf), language: 'pt', vad_filter: true,
+    initial_prompt: 'Orçamento de pintura: quarto, sala, cozinha, pé-direito, demãos, massa corrida, textura, selador, mofo, trinca, diária.'
+  });
+  return (t && t.text || '').trim();
+}
+async function extrair(env, texto) {
+  const r = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
+    messages: [{ role: 'system', content: SISTEMA }, { role: 'user', content: texto }],
+    response_format: { type: 'json_schema', json_schema: SCHEMA },
+    max_tokens: 1200, temperature: 0
+  });
+  return pegarJson(r && r.response);
+}
+
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const origin = req.headers.get('Origin') || '';
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(origin) });
+    if (url.pathname === '/zap') return zap(req, env, ctx, url);
+    if (url.pathname === '/zap/orc' && req.method === 'GET') {
+      if (!ORIGENS.includes(origin)) return json({ erro: 'Origem não autorizada' }, 403, origin);
+      const id = url.searchParams.get('id') || '';
+      if (!/^[0-9a-f]{32}$/.test(id)) return json({ erro: 'Link inválido' }, 400, origin);
+      await zapTabelas(env.DB);
+      const o = await env.DB.prepare(`SELECT * FROM zap_orc WHERE id = ? AND quando > ?`).bind(id, Date.now() - 7 * 864e5).first();
+      return o ? json({ dados: JSON.parse(o.dados), texto: o.texto }, 200, origin) : json({ erro: 'Esse link venceu. Mande o áudio de novo no WhatsApp.' }, 404, origin);
+    }
     if (url.pathname === '/registro/media' && req.method === 'GET') {
       if (!ORIGENS.includes(origin)) return json({ erro: 'Origem não autorizada' }, 403, origin);
       try { return await media(url, env, origin); }
@@ -220,11 +313,7 @@ export default {
 
     let texto = '';
     try {
-      const t = await env.AI.run('@cf/openai/whisper-large-v3-turbo', {
-        audio: b64(buf), language: 'pt', vad_filter: true,
-        initial_prompt: 'Orçamento de pintura: quarto, sala, cozinha, pé-direito, demãos, massa corrida, textura, selador, mofo, trinca, diária.'
-      });
-      texto = (t && t.text || '').trim();
+      texto = await transcrever(env, buf);
     } catch (e) {
       return json({ erro: 'Não consegui ouvir o áudio agora', detalhe: String(e).slice(0, 200) }, 502, origin);
     }
@@ -232,12 +321,7 @@ export default {
 
     let dados = null;
     try {
-      const r = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
-        messages: [{ role: 'system', content: SISTEMA }, { role: 'user', content: texto }],
-        response_format: { type: 'json_schema', json_schema: SCHEMA },
-        max_tokens: 1200, temperature: 0
-      });
-      dados = pegarJson(r && r.response);
+      dados = await extrair(env, texto);
     } catch (e) {
       return json({ texto, erro: 'Ouvi o áudio, mas não consegui organizar os dados', detalhe: String(e).slice(0, 200) }, 502, origin);
     }

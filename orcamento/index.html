@@ -346,6 +346,7 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
         <button class="sec" id="ent-obra">Acompanhar uma obra</button>
         <button class="ter" id="voz-link" data-entrada="voz"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> Prefiro gravar um áudio</button>
         <p class="hint" id="voz-iab" hidden style="text-align:center">Para gravar áudio, abra no Chrome ou Safari (três pontinhos › Abrir no navegador).</p>
+        <a class="sec" id="iab-chrome" hidden style="display:none;align-items:center;justify-content:center;text-decoration:none">Abrir no Chrome para gravar</a>
         <p class="hint rodape"><a href="../ajuda/">Como funciona?</a></p>
         <button class="sec" id="instalar" hidden style="display:none;align-items:center;justify-content:center;gap:8px">Instalar o app no celular</button>
         <p class="hint" id="instalar-ios" hidden>Para ter o Na Bucha na tela do iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início".</p>
@@ -1676,7 +1677,7 @@ $('#ent-obra').addEventListener('click',()=>abrirOb(OB.length?'lista':'form'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ob-wrap').hidden&&$('#pag-wrap').hidden&&$('#rec-wrap').hidden)fecharOv('#ob-wrap')});
 
 // ---------- NA BUCHA PRO: conta, nuvem e Pix (servidor-conta/worker.js). Com url vazia, tudo isto fica desligado e nada tem limite ----------
-let CONTA={url:'',google:''};if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&window.__conta)CONTA=window.__conta;
+let CONTA={url:'',google:'150309907917-jnf0kp53no9u3id6jkoe79vh541bakrh.apps.googleusercontent.com'};if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&window.__conta)CONTA=window.__conta;
 const PKEY='nabucha-conta-v1',GRATIS=3,temConta=()=>!!CONTA.url;
 let P={};try{P=JSON.parse(localStorage.getItem(PKEY)||'{}')||{}}catch(e){P={}}
 const psave=()=>{try{localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}};
@@ -2002,7 +2003,8 @@ $('#teste-quarto').addEventListener('click',()=>{R.ev('teste-quarto');O.rooms.pu
 // Primeira visita (ou link com ?exemplo=1) abre direto no exemplo, sem apagar rascunho de ninguém
 try{const semRasc=!O.rooms.length&&!O.cliente.nome,param=new URLSearchParams(location.search).get('exemplo')==='1';if(!ehExemplo()&&semRasc&&(param||(!H.length&&!K.length)))setTimeout(()=>$('#ver-exemplo').click(),400)}catch(e){}
 // No navegador de dentro do Facebook/Instagram o microfone costuma vir bloqueado: lá a voz não é oferecida
-if(/Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent)){$('#voz-link').hidden=true;$('#voz-iab').hidden=false}
+if(/Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent)){$('#voz-link').hidden=true;$('#voz-iab').hidden=false;
+  if(/Android/i.test(navigator.userAgent)){const a=$('#iab-chrome');a.href='intent://nabucha.com.br/orcamento/?utm_source=abriu_chrome#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent('https://nabucha.com.br/orcamento/')+';end';a.hidden=false;a.style.display='flex'}}
 // "Travou em alguma coisa?": aparece uma vez por celular, para quem ainda não mandou orçamento,
 // quando a pessoa fica 45 s parada ou volta para o app depois de sair
 const MKEY='nabucha-motivo-v1',T0=Date.now();let ultToque=Date.now(),saiuEm=0;
@@ -2019,6 +2021,10 @@ $('#motivo-x').addEventListener('click',()=>{R.ev('saida-motivo','fechou');fecha
 $('#ola-trena').innerHTML=trenaSVG('oi');$('#voz-tr-lendo').innerHTML=trenaSVG('medindo');$('#voz-tr-erro').innerHTML=trenaSVG('triste');
 document.addEventListener('click',e=>{if(e.target.closest('[data-cfg]'))show('cfg');if(e.target.closest('[data-usar-dias]')){O.diasM=dd(calc().dias);save();renderDias();refresh()}});
 show('orc');
+// veio do bot do WhatsApp: abre o orçamento já preenchido
+(async()=>{const m=/[?&]zap=([0-9a-f]{32})/.exec(location.search);if(!m)return;try{history.replaceState(null,'',location.pathname)}catch(e){}
+  try{const r=await fetch(VOZ_URL+'/zap/orc?id='+m[1]),d=await r.json();if(!r.ok||!d.dados){toast(d.erro||'Não abriu agora. Tente de novo.');return}
+    if(O.id&&H.some(h=>h.id===O.id))guardar(false);O=novoOrc(C,false);aplicarSituacao();vozSomar=false;R.ev('zap-abriu');vozAplicar(d.dados,d.texto)}catch(e){toast('Sem internet agora. Abra o link de novo.')}})();
 if(/[?&]obras\b/.test(location.search))abrirOb(OB.length?'lista':'form');
 })();
 </script>

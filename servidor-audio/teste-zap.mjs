@@ -1,0 +1,16 @@
+import {Miniflare} from 'miniflare';import fs from 'fs';import crypto from 'crypto';
+fs.copyFileSync('/home/claude/nabucha-site/servidor-audio/worker.js','/home/claude/mf/wa.mjs');const w=(await import('./wa.mjs')).default;
+const mf=new Miniflare({modules:true,script:'export default{fetch(){return new Response("x")}}',d1Databases:['DB']});const DB=await mf.getD1Database('DB');
+let env={DB,WA_TOKEN:'t',WA_APP_SECRET:'s',WA_VERIFY:'v',AI:{run:async m=>m.includes('whisper')?{text:env.ouvi}:{response:env.dados}},ouvi:'casa da dona marta',dados:{cliente_nome:'Dona Marta',dias:4,ajudantes:1,comodos:[{nome:'Sala'}]}};
+let sent=[];globalThis.fetch=async(u,o)=>{u=String(u);if(u.endsWith('/messages')){sent.push(JSON.parse(o.body));return new Response('{}')}if(u.includes('/media'))return new Response('abc');return new Response(JSON.stringify({url:'https://x/media',file_size:3}))};
+let ok=true;const chk=(t,c,x)=>{console.log((c?'OK  ':'FALHOU ')+t,c?'':JSON.stringify(x));ok=ok&&!!c};
+const call=async(m,p,b,h={})=>{const ps=[];const r=await w.fetch(new Request('https://w'+p,{method:m,body:b,headers:h}),env,{waitUntil:x=>ps.push(x)});await Promise.all(ps);return r};
+const post=(msg,seg='s')=>{const b=JSON.stringify({entry:[{changes:[{value:{metadata:{phone_number_id:'1'},messages:[msg]}}]}]});return call('POST','/zap',b,{'X-Hub-Signature-256':'sha256='+crypto.createHmac('sha256',seg).update(b).digest('hex')})};
+let r=await call('GET','/zap?hub.mode=subscribe&hub.verify_token=v&hub.challenge=123');chk('verifica',await r.text()==='123');r=await call('GET','/zap?hub.mode=subscribe&hub.verify_token=x&hub.challenge=1');chk('senha errada',r.status===403);
+r=await post({id:'0',from:'5537999999999',type:'audio',audio:{id:'9'}},'errada');chk('assinatura falsa',r.status===403&&!sent.length);
+await post({id:'1',from:'5537999999999',type:'audio',audio:{id:'9'}});const l=sent[0]?.interactive?.action?.parameters?.url;chk('áudio vira orçamento',/zap=[0-9a-f]{32}/.test(l)&&sent[0].interactive.body.text.includes('4 dias com 1 ajudante'),sent);
+await post({id:'1',from:'5537999999999',type:'audio',audio:{id:'9'}});chk('aviso repetido não repete',sent.length===1);
+const id=/zap=(\w+)/.exec(l)[1];r=await call('GET','/zap/orc?id='+id,undefined,{Origin:'https://nabucha.com.br'});chk('app abre',(await r.json()).dados.dias===4);r=await call('GET','/zap/orc?id='+'0'.repeat(32),undefined,{Origin:'https://nabucha.com.br'});chk('link errado',r.status===404);
+await post({id:'2',from:'5537999999999',type:'text',text:{body:'oi'}});chk('oi explica',sent[1].text.body.includes('áudio'));env.ouvi='';await post({id:'3',from:'5537999999999',type:'audio',audio:{id:'9'}});chk('não entendeu',sent[2].text.body.includes('Não consegui'));
+env.ouvi='x';env.dados={};await post({id:'4',from:'5537999999999',type:'audio',audio:{id:'9'}});chk('sem dados pergunta',sent[3].text.body.includes('não achei'));for(let i=10;i<45;i++)await post({id:''+i,from:'5537999999999',type:'text',text:{body:'oi'}});chk('limite diário',sent.length<33,sent.length);
+console.log(ok?'TUDO OK':'TEM FALHA');await mf.dispose();

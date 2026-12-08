@@ -1,7 +1,8 @@
 // Na Bucha — conta, nuvem e Pix do Pro (Cloudflare Worker + banco D1, binding DB)
-// Segredo: MP_TOKEN (Mercado Pago). Variáveis: GOOGLE_CLIENT_ID, URL_PUBLICA (endereço deste Worker), LIMITE_PAGANTES (30).
+// Segredo: MP_TOKEN (Mercado Pago). Variáveis opcionais: GOOGLE_CLIENT_ID, URL_PUBLICA, LIMITE_PAGANTES (30).
 // O token do Mercado Pago só existe aqui no servidor; o site nunca vê.
 const ORIGENS = ['https://nabucha.com.br', 'https://www.nabucha.com.br', 'http://localhost:8098'];
+const GOOGLE_ID = '150309907917-jnf0kp53no9u3id6jkoe79vh541bakrh.apps.googleusercontent.com', URL_PUB = 'https://nabucha-conta.contato-nabucha.workers.dev';
 const PRECO = 19.9, DIAS_PRO = 30, DIAS_TESTE = 7, DIAS_SESSAO = 180, MAX_COPIA = 900000, DIA = 864e5;
 
 const TABELAS = [
@@ -36,7 +37,7 @@ async function conferirGoogle(cred, env) {
   if (!k) throw new Erro(401, 'Entrada inválida');
   const ch = await crypto.subtle.importKey('jwk', { kty: k.kty, n: k.n, e: k.e }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
   if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5', ch, b64u(p[2]), new TextEncoder().encode(p[0] + '.' + p[1]))) throw new Erro(401, 'Entrada inválida');
-  if (!env.GOOGLE_CLIENT_ID || d.aud !== env.GOOGLE_CLIENT_ID || !['accounts.google.com', 'https://accounts.google.com'].includes(d.iss) || !(d.exp * 1000 > Date.now()) || !d.sub || !d.email_verified) throw new Erro(401, 'Entrada inválida');
+  if (d.aud !== (env.GOOGLE_CLIENT_ID || GOOGLE_ID) || !['accounts.google.com', 'https://accounts.google.com'].includes(d.iss) || !(d.exp * 1000 > Date.now()) || !d.sub || !d.email_verified) throw new Erro(401, 'Entrada inválida');
   return d;
 }
 const estado = c => { const t = Date.now(), pro = (c.pro_ate || 0) > t, teste = (c.teste_ate || 0) > t; return { email: c.email, nome: c.nome, pro: pro || teste, pago: pro, ate: Math.max(c.pro_ate || 0, c.teste_ate || 0) || null, podeTestar: !c.teste_ate && !c.pro_ate, preco: PRECO }; };
@@ -130,7 +131,7 @@ async function rotas(req, env, u) {
     if (!ja) { const n = await env.DB.prepare(`SELECT COUNT(DISTINCT conta) AS n FROM pix WHERE status = 'pago'`).first(); if (n.n >= Number(env.LIMITE_PAGANTES || 30)) throw new Erro(403, 'As vagas do lançamento acabaram. Logo abrimos mais!'); }
     const q = await env.DB.prepare(`SELECT COUNT(*) AS n FROM pix WHERE conta = ? AND criado > ?`).bind(c.id, t - DIA).first();
     if (q.n >= 5) throw new Erro(429, 'Muitos códigos hoje. Tente amanhã.');
-    const p = await mp(env, '/v1/payments', { method: 'POST', headers: { 'X-Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ transaction_amount: PRECO, description: 'Na Bucha Pro - 30 dias', payment_method_id: 'pix', external_reference: c.id, notification_url: env.URL_PUBLICA + '/mp/aviso', payer: { email: c.email } }) });
+    const p = await mp(env, '/v1/payments', { method: 'POST', headers: { 'X-Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ transaction_amount: PRECO, description: 'Na Bucha Pro - 30 dias', payment_method_id: 'pix', external_reference: c.id, notification_url: (env.URL_PUBLICA || URL_PUB) + '/mp/aviso', payer: { email: c.email } }) });
     const d = (p.point_of_interaction || {}).transaction_data || {};
     if (!p.id || !d.qr_code) throw new Erro(502, 'O Mercado Pago não gerou o código. Tente de novo.');
     await env.DB.prepare(`INSERT INTO pix (id,conta,status,criado,codigo,imagem) VALUES (?,?,'aberto',?,?,?)`).bind(String(p.id), c.id, t, d.qr_code, d.qr_code_base64 || '').run();
