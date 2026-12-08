@@ -1677,7 +1677,7 @@ $('#ent-obra').addEventListener('click',()=>abrirOb(OB.length?'lista':'form'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ob-wrap').hidden&&$('#pag-wrap').hidden&&$('#rec-wrap').hidden)fecharOv('#ob-wrap')});
 
 // ---------- NA BUCHA PRO: conta, nuvem e Pix (servidor-conta/worker.js). Com url vazia, tudo isto fica desligado e nada tem limite ----------
-let CONTA={url:'',google:'150309907917-jnf0kp53no9u3id6jkoe79vh541bakrh.apps.googleusercontent.com'};if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&window.__conta)CONTA=window.__conta;
+let CONTA={url:'https://nabucha-conta.contato-nabucha.workers.dev',google:'150309907917-jnf0kp53no9u3id6jkoe79vh541bakrh.apps.googleusercontent.com'};if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&window.__conta)CONTA=window.__conta;
 const PKEY='nabucha-conta-v1',GRATIS=3,temConta=()=>!!CONTA.url;
 let P={};try{P=JSON.parse(localStorage.getItem(PKEY)||'{}')||{}}catch(e){P={}}
 const psave=()=>{try{localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}};
