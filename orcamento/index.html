@@ -1868,7 +1868,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-entrada]')
   if(O.entrada==='mao'&&precosPrimeiro())return;
   if(O.entrada==='voz')vozGravar();else window.scrollTo(0,0)});
 // Primeiro orçamento de verdade: confere Meus preços antes (já vêm preenchidos)
-function precosPrimeiro(){if(C.visto||ehExemplo())return false;window.__precos1=true;const d=document.getElementById('det-logo');if(d)d.open=true;R.ev('precos-primeiro');if(!C.rapido)rapI=0;show('cfg');rapRender();return true}
+function precosPrimeiro(){/* desligado em 09/12/2026 (decisão de 24/11: primeira visita sem desvio para Meus preços; aviso na revisão continua) */return false;if(C.visto||ehExemplo())return false;window.__precos1=true;const d=document.getElementById('det-logo');if(d)d.open=true;R.ev('precos-primeiro');if(!C.rapido)rapI=0;show('cfg');rapRender();return true}
 function rapRender(){const on=view==='cfg'&&rapI>=0&&rapI<RAP.length;$('#rapido').hidden=!on;
   if($('#calc-di').parentNode.id==='rap-corpo')$('#calc-di-casa').after($('#calc-di'));$('#v-cfg').classList.toggle('rap',on);document.body.classList.toggle('rap',on);if(!on)return;
   const p=RAP[rapI];$('#rap-passo').textContent=(rapI+1)+' de '+RAP.length;
