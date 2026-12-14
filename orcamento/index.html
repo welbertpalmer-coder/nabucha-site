@@ -37,7 +37,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;ba
 .brand{font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;white-space:nowrap}
 .brand .sym{width:34px;height:34px;border-radius:50%;background:#0B1030;display:grid;place-items:center;flex:none}.brand .sym svg{width:24px}
 .tag{font-family:var(--body);font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#C8FF2E;margin-top:2px}
-.hd-right{display:flex;align-items:center;gap:8px}.hd-right[hidden]{display:none}
+.hd-right{display:flex;align-items:center;gap:8px}@media(max-width:380px){.hd-right{gap:5px}.hd-right .tab{padding:0 8px;font-size:12px}}.hd-right[hidden]{display:none}
 .tab{font:inherit;font-size:13px;font-weight:700;border:1.5px solid rgba(244,241,234,.45);background:transparent;color:#F4F1EA;border-radius:99px;padding:0 11px;min-height:44px;cursor:pointer;white-space:nowrap}
 .tab.on{background:#C8FF2E;color:#0B1030;border-color:#C8FF2E}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -129,6 +129,10 @@ button:focus-visible,.chip:focus-visible,a:focus-visible,summary:focus-visible{o
 .hist-row b{font-weight:700}
 .hist-wrap{position:fixed;inset:0;background:rgba(11,16,48,.72);z-index:21;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 12px calc(24px + env(safe-area-inset-bottom,0px))}
 .hist{max-width:560px;margin:0 auto;background:var(--bg);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.dv-card{display:flex;flex-direction:column;gap:10px}.dv-card h3{margin:0;font-family:var(--display);font-size:16px}
+.dv-cv{width:100%;height:auto;border-radius:12px;background:#0B1030;display:block}
+.dv-foto{display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;min-height:48px}
+.dv-tx{margin:0;white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15px}
 .hist-cab{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .hist-cab h2{font-family:var(--display);font-size:20px;margin:0}
 .hi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
@@ -327,6 +331,7 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
       <button class="tab" id="tab-ob">Obras</button>
       <button class="tab" id="tab-orc">Orçar</button>
       <button class="tab" id="tab-cfg" aria-label="Meus preços">Preços</button>
+      <button class="tab" id="tab-dv" aria-label="Divulgar meu trabalho">Divulgar</button>
     </div>
   </header>
 
@@ -647,6 +652,33 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 </div>
 <div class="hist-wrap" id="ob-wrap" hidden role="dialog" aria-modal="true" aria-labelledby="ob-t">
   <div class="hist"><div class="hist-cab"><h2 id="ob-t">Minhas obras</h2><button class="link" id="ob-fechar">Fechar</button></div><div id="ob-corpo"></div></div>
+</div>
+<div class="hist-wrap" id="dv-wrap" hidden role="dialog" aria-modal="true" aria-labelledby="dv-t">
+  <div class="hist"><div class="hist-cab"><h2 id="dv-t">Divulgar meu trabalho</h2><button class="link" id="dv-fechar">Fechar</button></div>
+    <p class="hint" style="margin:0">Imagens e mensagens prontas com o seu nome e o seu WhatsApp, para status, Instagram e grupos do bairro.</p>
+    <div class="card dv-card"><h3>Seus dados</h3>
+      <label>Seu nome ou da empresa<input id="dv-nome" autocomplete="off"></label>
+      <label>WhatsApp<input id="dv-whats" inputmode="tel" autocomplete="off"></label>
+      <label>Cidade<input id="dv-cidade" autocomplete="off"></label>
+      <label>O que você faz<input id="dv-faz" autocomplete="off"></label>
+    </div>
+    <div class="card dv-card"><h3>Antes e depois</h3><p class="hint" style="margin:0">Escolha uma foto de antes e uma de depois. O app junta as duas com o seu nome.</p>
+      <div class="row2"><label class="sec dv-foto">Foto de antes<input type="file" accept="image/*" id="dv-antes" hidden></label><label class="sec dv-foto">Foto de depois<input type="file" accept="image/*" id="dv-depois" hidden></label></div>
+      <canvas id="dv-ad" width="1080" height="1350" class="dv-cv"></canvas>
+      <div class="row2"><button class="mic" data-dv-img="dv-ad">Mandar a imagem</button><button class="sec" data-dv-baixar="dv-ad">Salvar no celular</button></div>
+    </div>
+    <div class="card dv-card"><h3>Cartão de visita</h3><p class="hint" style="margin:0">Para mandar a quem pedir o seu contato ou postar no status. Usa a sua logo, se tiver.</p>
+      <canvas id="dv-cartao" width="1080" height="1350" class="dv-cv"></canvas>
+      <div class="row2"><button class="mic" data-dv-img="dv-cartao">Mandar a imagem</button><button class="sec" data-dv-baixar="dv-cartao">Salvar no celular</button></div>
+    </div>
+    <div class="card dv-card"><h3>Pedir indicação</h3><p class="hint" style="margin:0">Cliente satisfeito é o melhor anúncio. Mande depois de terminar a obra.</p>
+      <label>Nome do cliente<input id="dv-cli" autocomplete="off" placeholder="Ex.: Dona Marta"></label>
+      <p class="dv-tx" id="dv-ind-tx"></p>
+      <div class="row2"><button class="mic" data-dv-wa="ind">Mandar no WhatsApp</button><button class="sec" data-dv-copy="ind">Copiar</button></div>
+    </div>
+    <div class="card dv-card"><h3>Mensagens prontas</h3><p class="hint" style="margin:0">Para status, grupo do bairro ou Instagram. Já vão com o seu nome e o seu WhatsApp.</p><div id="dv-textos" style="display:flex;flex-direction:column;gap:14px"></div></div>
+    <p class="nb-sug"><span>Faltou alguma ferramenta de divulgação?</span> <button class="link" data-coment="divulgar">Sugestão ou problema</button></p>
+  </div>
 </div>
 <div class="hist-wrap" id="hist-wrap" hidden role="dialog" aria-modal="true" aria-labelledby="hist-t">
   <div class="hist">
@@ -1304,11 +1336,11 @@ function renderHist(){
 // botão voltar do celular: fecha a tela de cima em vez de sair do app
 let voltas=0;const marcaVolta=()=>{try{history.pushState({nb:1},'');voltas++}catch(e){}};
 window.addEventListener('popstate',()=>{if(voltas>0)voltas--;const ab=id=>!$(id).hidden;
-  if(ab('#pag-wrap'))fecharOv('#pag-wrap');else if(ab('#pro-wrap'))$('#pro-fechar').click();else if(ab('#rec-wrap'))fecharOv('#rec-wrap');else if(ab('#cli-wrap'))fecharOv('#cli-wrap');else if(ab('#hist-wrap'))fecharOv('#hist-wrap');
+  if(ab('#dv-wrap'))fecharOv('#dv-wrap');else if(ab('#pag-wrap'))fecharOv('#pag-wrap');else if(ab('#pro-wrap'))$('#pro-fechar').click();else if(ab('#rec-wrap'))fecharOv('#rec-wrap');else if(ab('#cli-wrap'))fecharOv('#cli-wrap');else if(ab('#hist-wrap'))fecharOv('#hist-wrap');
   else if(ab('#ob-wrap')){if(obModo==='lista')fecharOv('#ob-wrap');else irOb(obModo==='form'&&obId?'ver':'lista',obModo==='form'&&obId?obId:null)}
   else if(ab('#sheet-wrap'))closeSheet();else history.back()});
 function abrirOv(id,foco){if($(id).hidden)marcaVolta();lastFocus=document.activeElement;$(id).hidden=false;document.body.style.overflow='hidden';$(foco).focus({preventScroll:true})}
-function fecharOv(id){$(id).hidden=true;if($('#ob-wrap').hidden&&$('#pro-wrap').hidden&&$('#sheet-wrap').hidden&&$('#hist-wrap').hidden&&$('#cli-wrap').hidden&&$('#pag-wrap').hidden&&$('#rec-wrap').hidden)document.body.style.overflow=''}
+function fecharOv(id){$(id).hidden=true;if($('#ob-wrap').hidden&&$('#pro-wrap').hidden&&$('#sheet-wrap').hidden&&$('#hist-wrap').hidden&&$('#cli-wrap').hidden&&$('#pag-wrap').hidden&&$('#rec-wrap').hidden&&$('#dv-wrap').hidden)document.body.style.overflow=''}
 function abrirHist(cli){delPend=null;filtroCli=cli||null;renderHist();abrirOv('#hist-wrap','#hist-fechar')}
 const fecharHist=()=>fecharOv('#hist-wrap');
 function carregar(o,msg){if(H.some(h=>h.id===O.id))guardar(false);O=migrarDias(o);save();fecharOv('#hist-wrap');fecharOv('#cli-wrap');if(!$('#sheet-wrap').hidden)closeSheet();show('orc');toast(msg)}
@@ -1574,8 +1606,8 @@ const plD=n=>n+(n===1?' dia':' dias');
 function situ(o){const t=hoje();if(o.ini>t)return['A começar',''];const n=entre(o.comb,fimOb(o),o.sab);if(passou(o))return['Terminou?','am'];if(n>0)return[t>o.comb?'Atrasada':'Vai atrasar','am'];return['No prazo','vd']}
 function msgAdiar(b,nova){const n=prim(b.cliente);return `Oi${n?' '+n:''}, tudo bem? A obra que estou fazendo agora vai demorar um pouco mais que o previsto. Consigo começar a sua ${dTx(nova)==='amanhã'?'amanhã':'na '+dTx(nova).replace(/^sábado/,'sábado')}. Tudo bem para você?${assina()}`.replace('na sábado','no sábado').replace('na hoje','hoje')}
 const faltaOb=o=>{const h=o.hId?H.find(x=>x.id===o.hId):o;const i=h&&pagInfo(h);return i?i.falta:null};
-let obModo='lista',obId=null,obHid=null,obDel=false,obUndo=null,desfT;
-function mudouOb(msg,antes){osave();renderHistRow();renderOb();if(antes){$('#toast').hidden=true;obUndo=antes;$('#desf-t').textContent=msg;$('#desf').hidden=false;clearTimeout(desfT);desfT=setTimeout(()=>$('#desf').hidden=true,7000)}else toast(msg)}
+let obModo='lista',obId=null,obHid=null,obDel=false,obUndo=null,desfT,obFim=false;
+function mudouOb(msg,antes){osave();renderHistRow();renderOb();if(antes){$('#toast').hidden=true;obUndo=antes;$('#desf-t').textContent=msg;$('#desf').hidden=false;clearTimeout(desfT);desfT=setTimeout(()=>$('#desf').hidden=true,12000)}else toast(msg)}
 $('#desf-b').addEventListener('click',()=>{if(obUndo){OB=JSON.parse(obUndo);obUndo=null;$('#desf').hidden=true;osave();if(obModo==='ver'&&!OB.some(o=>o.id===obId))obModo='lista';renderHistRow();renderOb();toast('Desfeito')}});
 function obLista(){const A=ativas(),t=hoje(),and=A.filter(o=>o.ini<=t),pend=H.filter(h=>stOf(h)==='fechado'&&h.fechouEm&&!OB.some(o=>o.hId===h.id)),esp=H.filter(h=>stOf(h)==='enviado').slice(0,3),feitas=OB.filter(o=>o.feita);
   const novo='<button class="mic" data-ob="novo">+ Adicionar obra</button>';
@@ -1601,7 +1633,7 @@ function combOb(h){const i=pagInfo(h);if(!i||i.quit)return'';const p=h.pag,ab=i.
   return `<span class="ob-sub">${tx}${!p.pt&&!dvOk&&(p.formas||[]).length?' · '+escH(p.formas.join(' + ')):''}</span>${ptH}${dvOk?`<span>Falta ${dv.map(([f,v])=>`${brl0(v)} em ${escH(f==='Pix'?'Pix':f.toLowerCase())}`).join(' e ')}</span>`:''}${ab.slice(0,3).map(({q,k})=>`<div class="ob-l"><span>${q.e?'Entrada, ':i.parc.length>1&&!p.noFim?rot(i.parc,k)+' parcela, ':''}${p.noFim&&!q.e?'no fim, ':''}${dBR(q.d)}</span><span><b>${brl0(q.falta)}</b>${q.st==='atrasada'?' <span class="ob-tag am">Atrasado</span>':''}</span></div>`).join('')}${ab.length>3?`<span class="ob-sub">e mais ${ab.length-3}</span>`:''}`}
 function obVer(o){const[tx,c]=situ(o),i=faltaOb(o),n=entre(o.comb,fimOb(o),o.sab),t=hoje(),pe=(o.perd||[]).find(p=>p.d===t),h=o.hId?H.find(x=>x.id===o.hId):o;
   const pg=h?`<div class="ob-card"><div class="ob-l"><h3>Pagamento</h3>${i!=null?`<b>${i?'Falta '+brl0(i):'Tudo recebido'}</b>`:''}</div>${combOb(h)}<button class="sec" data-ob="pag" data-id="${h.id}">${i==null?'Como ele vai pagar?':i?'Ele me pagou':'Ver pagamentos'}</button>${i?`<button class="link" style="justify-content:center" data-ob="comb" data-id="${h.id}">Mudar o combinado</button>`:''}</div>`:'';
-  return `<button class="link" style="align-self:flex-start" data-ob="lista">‹ Minhas obras</button>${o.feita?`<div class="ob-card"><b>Obra terminada em ${dBR(o.feita)}</b><button class="link" style="align-self:flex-start" data-ob="reabrir" data-id="${o.id}">Reabrir obra</button></div>${pg}`:`
+  return `<button class="link" style="align-self:flex-start" data-ob="lista">‹ Minhas obras</button>${o.feita?`<div class="ob-card"><b>Obra terminada em ${dBR(o.feita)}</b><button class="sec" data-dv-ind="${o.id}">Pedir indicação ao cliente</button><button class="link" style="align-self:flex-start" data-ob="reabrir" data-id="${o.id}">Reabrir obra</button></div>${pg}`:`
   <div class="ob-card"><div class="ob-l"><h3>Prazo</h3><span class="ob-tag ${c}">${tx}${n>0&&!passou(o)&&o.ini<=t?' '+plD(n):''}</span></div>${o.ini<=t?barraOb(o):''}<div class="ob-l"><span class="ob-sub">${o.ini<=t?'Combinado':'Começa'}<br><b style="color:var(--ink);font-size:17px">${o.ini<=t?dTx(o.comb):dTx(o.ini)}</b></span><span class="ob-sub" style="text-align:right">Vai terminar<br><b style="color:var(--ink);font-size:17px">${dTx(fimOb(o))}</b></span></div>
   ${o.ini<=t?(pe?`<div class="ob-l"><span>Hoje: ${pe.q===1?'não trabalhou':'meio dia'}${pe.m?' ('+escH(pe.m)+')':''}</span><button class="link" data-ob="ganhei" data-id="${o.id}">Trabalhei, sim</button></div>`:obModo==='perdi'?`<b>O que houve hoje?</b><div class="chips">${['Chuva','Cliente','Material','Outro'].map(m=>`<button class="chip" data-ob="perdeu" data-id="${o.id}" data-m="${m}">${m}</button>`).join('')}<button class="chip" data-ob="perdeu" data-q="0.5" data-id="${o.id}" data-m="">Só meio dia</button></div>`:`<button class="sec" data-ob="perdi">Perdi um dia</button>`):''}
   <button class="link" style="justify-content:center" data-ob="edit" data-id="${o.id}">Mudar datas</button></div>${pg}<button class="mic" data-ob="fim" data-id="${o.id}">Terminei esta obra</button>`}
@@ -1622,7 +1654,7 @@ function renderOb(){OB.forEach(acertaPag);const o=OB.find(x=>x.id===obId);if((ob
   $('#ob-t').textContent=obModo==='lista'?'Minhas obras':obModo==='form'?(o?'Mudar datas':'Acompanhar obra'):nomeOb(o);
   $('#ob-corpo').innerHTML=obModo==='lista'?obLista():obModo==='form'?obForm():obVer(o)}
 function abrirOb(modo,id,hid0){if(modo==='form'&&!id&&!podeNova()){abrirPro('limite');return}obModo=modo||'lista';obId=id||null;obHid=hid0||null;obDel=false;R.ev('obras-abriu',obModo,true);renderOb();abrirOv('#ob-wrap','#ob-fechar');$('#ob-wrap').scrollTop=0}
-function irOb(m,id){if(m!=='lista'&&obModo==='lista')marcaVolta();obModo=m;if(id!==undefined)obId=id||null;obDel=false;renderOb();$('#ob-wrap').scrollTop=0}
+function irOb(m,id){obFim=false;if(m!=='lista'&&obModo==='lista')marcaVolta();obModo=m;if(id!==undefined)obId=id||null;obDel=false;renderOb();$('#ob-wrap').scrollTop=0}
 // como o cliente vai pagar (cadastro de obra sem orçamento)
 const COMO={fim:'Quando terminar',entrada:'Entrada + resto no fim',semana:'Por semana',mes:'Por mês',livre:'Sem data certa'};
 const novoOfP=()=>({como:'fim',ent:{formas:['Pix'],q:{}},res:{formas:['Pix'],q:{}}});
@@ -1663,7 +1695,7 @@ $('#ob-wrap').addEventListener('click',e=>{if(e.target.closest('[data-ob-av]')){
   else if(a==='ganhei'&&o){o.perd=o.perd.filter(p=>p.d!==hoje());mudouOb('Apagado',antes)}
   else if(a==='mover'&&o){o.ini=o.base=b.dataset.d;o.comb=fimOb(o);R.ev('obra-moveu');mudouOb(nomeOb(o)+' começa '+dTx(o.ini),antes)}
   else if(a==='junto'&&o){o.junto=true;mudouOb('Certo, as duas juntas',antes)}
-  else if(a==='fim'&&o){o.feita=hoje();R.ev('obra-terminou');irOb('lista',null);mudouOb('Boa! Obra terminada',antes)}
+  else if(a==='fim'&&o){const fz=faltaOb(o);if(fz>0&&!obFim){obFim=true;b.textContent='Ainda falta receber '+brl0(fz)+'. Toque de novo para terminar';return}obFim=false;o.feita=hoje();R.ev('obra-terminou');irOb('lista',null);mudouOb('Boa! Obra terminada',antes)}
   else if(a==='reabrir'&&o&&!podeNova())abrirPro('limite');
   else if(a==='reabrir'&&o){o.feita=null;o.base=hoje();o.dias=1;o.perd=[];o.reab=true;irOb('form',o.id);osave()}
   else if(a==='del'&&o){if(!obDel){obDel=true;renderOb();return}OB=OB.filter(x=>x!==o);irOb('lista',null);mudouOb('Obra apagada',antes)}
@@ -2028,6 +2060,93 @@ show('orc');
   try{const r=await fetch(VOZ_URL+'/zap/orc?id='+m[1]),d=await r.json();if(!r.ok||!d.dados){toast(d.erro||'Não abriu agora. Tente de novo.');return}
     if(O.id&&H.some(h=>h.id===O.id))guardar(false);O=novoOrc(C,false);aplicarSituacao();vozSomar=false;R.ev('zap-abriu');vozAplicar(d.dados,d.texto)}catch(e){toast('Sem internet agora. Abra o link de novo.')}})();
 if(/[?&]obras\b/.test(location.search))abrirOb(OB.length?'lista':'form');
+// Divulgar: imagens (antes e depois, cartão de visita) e mensagens prontas para o pintor conseguir cliente.
+// Tudo é montado no próprio celular. As fotos não saem do aparelho, a não ser que o pintor mande.
+(function(){
+  const g=id=>document.getElementById(id);
+  const FAZ='Pintura residencial e comercial · Massa corrida · Textura';
+  const P=()=>C.pintor;
+  const nome=()=>(P().nome||'').trim()||'Seu nome';
+  const whats=()=>(P().whats||'').trim();
+  const cidade=()=>(P().cidade||'').trim();
+  const faz=()=>(P().faz||'').trim()||FAZ;
+  const fotos={antes:null,depois:null};
+  const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const mesAgenda=()=>{const d=new Date();return MESES[(d.getMonth()+(d.getDate()>20?1:0))%12]};
+  const zap=()=>whats()?whats():'(seu WhatsApp)';
+  const ass=()=>nome()+(cidade()?' · '+cidade():'');
+  const TEXTOS=()=>[
+    ['agenda','Agenda aberta','Tô com agenda aberta pra pintura em '+mesAgenda()+'. Casa, apartamento ou comércio. Passo o orçamento sem compromisso, é só me chamar no WhatsApp: '+zap()+'\n'+ass()],
+    ['bairro','Grupo do bairro','Bom dia, pessoal! Sou pintor'+(cidade()?' aqui em '+cidade():' aqui da região')+'. Se alguém precisar de pintura, massa corrida ou textura, me chama no '+zap()+' que eu passo o orçamento sem compromisso. '+nome()],
+    ['parede','Parede cansada','Parede manchada, descascando ou só enjoou da cor? Faço a pintura com proteção dos móveis e limpeza no final. Orçamento rapidinho pelo WhatsApp: '+zap()],
+    ['entregue','Obra entregue (com a foto de antes e depois)','Mais uma entregue! Quem quiser deixar a casa assim, é só chamar no '+zap()+'. '+nome()]];
+  const indTx=()=>{const w=(g('dv-cli').value||'').trim().split(/\s+/),c=/^(dona|seu|sr\.?|sra\.?|dr\.?|dra\.?)$/i.test(w[0])?w.slice(0,2).join(' '):w[0];return 'Oi'+(c?', '+c:'')+'! Obrigado por confiar no meu trabalho. Se gostou do resultado, me indica pra algum amigo ou parente que esteja precisando de pintura? Pode passar meu número: '+zap()+'. Isso me ajuda demais!\n'+nome()};
+  const fone=t=>{let d=String(t||'').replace(/\D/g,'');if(!d)return'';if(d.length<=11)d='55'+d;return d};
+  function waAbrir(t,num){window.open('https://wa.me/'+fone(num)+'?text='+encodeURIComponent(t),'_blank')}
+  function copiar(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copiado'),()=>toast('Não deu para copiar. Segure o texto e copie.'))}
+
+  // ---------- desenho ----------
+  const AZ='#0B1030',LI='#C8FF2E',CR='#F4F1EA',DISP='"Unbounded","Arial Black",sans-serif',BODY='"Figtree","Arial",sans-serif';
+  function rr(x,c,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath();x.fillStyle=c;x.fill()}
+  function caber(x,t,max,px,peso,fam){let s=px;do{x.font=peso+' '+s+'px '+fam;s-=2}while(x.measureText(t).width>max&&s>20);return s}
+  function cobrir(x,img,X,Y,W,H){const r=Math.max(W/img.width,H/img.height),w=img.width*r,h=img.height*r;x.save();x.beginPath();x.rect(X,Y,W,H);x.clip();x.drawImage(img,X+(W-w)/2,Y+(H-h)/2,w,h);x.restore()}
+  function linhas(x,t,max){const p=t.split(' '),L=[];let l='';p.forEach(w=>{const k=l?l+' '+w:w;if(x.measureText(k).width>max&&l){L.push(l);l=w}else l=k});if(l)L.push(l);return L}
+  function rodape(x,Y){
+    x.fillStyle=AZ;x.fillRect(0,Y,1080,1350-Y);
+    x.fillStyle=CR;caber(x,nome(),1000,58,'800',DISP);x.textBaseline='alphabetic';x.fillText(nome(),40,Y+82);
+    x.fillStyle=LI;x.font='700 46px '+BODY;x.fillText('WhatsApp '+(whats()||'(preencha seus dados)'),40,Y+150);
+    if(cidade()){x.fillStyle=CR;x.font='500 34px '+BODY;x.fillText(cidade(),40,Y+200)}
+    x.fillStyle='rgba(244,241,234,.55)';x.font='500 24px '+BODY;x.textAlign='right';x.fillText('feito com nabucha.com.br',1040,1320);x.textAlign='left'}
+  function etiqueta(x,t,X,Y,fundo,cor){x.font='800 38px '+DISP;const w=x.measureText(t).width+48;rr(x,fundo,X,Y,w,70,35);x.fillStyle=cor;x.textBaseline='middle';x.fillText(t,X+24,Y+37);x.textBaseline='alphabetic'}
+  function vazio(x,X,Y,W,H,t){x.fillStyle='#1B2257';x.fillRect(X,Y,W,H);x.fillStyle='rgba(244,241,234,.6)';x.font='600 38px '+BODY;x.textAlign='center';x.fillText(t,X+W/2,Y+H/2+12);x.textAlign='left'}
+  function desenharAD(){const cv=g('dv-ad'),x=cv.getContext('2d');x.clearRect(0,0,1080,1350);
+    const H=530;
+    if(fotos.antes)cobrir(x,fotos.antes,0,0,1080,H);else vazio(x,0,0,1080,H,'Foto de antes');
+    if(fotos.depois)cobrir(x,fotos.depois,0,H+8,1080,H);else vazio(x,0,H+8,1080,H,'Foto de depois');
+    x.fillStyle=LI;x.fillRect(0,H,1080,8);
+    etiqueta(x,'ANTES',30,30,'rgba(11,16,48,.85)',CR);etiqueta(x,'DEPOIS',30,H+38,LI,AZ);
+    rodape(x,H*2+8)}
+  function desenharCartao(){const cv=g('dv-cartao'),x=cv.getContext('2d');x.fillStyle=AZ;x.fillRect(0,0,1080,1350);
+    x.fillStyle=LI;x.fillRect(0,0,1080,18);
+    const lg=okLogo();
+    const resto=()=>{
+      x.fillStyle=CR;const s=caber(x,nome(),960,84,'800',DISP);const L=s<44?linhas(x,nome(),960):[nome()];
+      let y=lg?620:430;L.slice(0,2).forEach(l=>{x.fillText(l,60,y);y+=s+18});
+      x.fillStyle=LI;x.font='700 40px '+BODY;y+=30;x.fillText('PINTOR'+(cidade()?' · '+cidade().toUpperCase():''),60,y);
+      x.fillStyle=CR;x.font='500 40px '+BODY;y+=40;linhas(x,faz(),960).slice(0,4).forEach(l=>{y+=56;x.fillText(l,60,y)});
+      rr(x,LI,60,1080,960,150,75);x.fillStyle=AZ;caber(x,'WhatsApp '+(whats()||'(preencha)'),880,54,'800',DISP);x.textBaseline='middle';x.textAlign='center';x.fillText('WhatsApp '+(whats()||'(preencha)'),540,1156);x.textAlign='left';x.textBaseline='alphabetic';
+      x.fillStyle='rgba(244,241,234,.55)';x.font='500 24px '+BODY;x.textAlign='right';x.fillText('feito com nabucha.com.br',1040,1320);x.textAlign='left'};
+    if(lg){const im=new Image();im.onload=()=>{rr(x,'#FFFFFF',60,120,360,360,28);const r=Math.min(320/im.width,320/im.height);x.drawImage(im,240-im.width*r/2,300-im.height*r/2,im.width*r,im.height*r);resto()};im.src=lg}else resto()}
+  function desenhar(){desenharAD();desenharCartao()}
+
+  // ---------- telas ----------
+  function renderTextos(){g('dv-ind-tx').textContent=indTx();
+    g('dv-textos').innerHTML=TEXTOS().map(([k,t,tx])=>'<div style="display:flex;flex-direction:column;gap:8px"><b>'+escH(t)+'</b><p class="dv-tx">'+escH(tx)+'</p><div class="row2"><button class="mic" data-dv-wa="'+k+'">Mandar no WhatsApp</button><button class="sec" data-dv-copy="'+k+'">Copiar</button></div></div>').join('')}
+  const texto=k=>k==='ind'?indTx():(TEXTOS().find(t=>t[0]===k)||[,,''])[2];
+  function render(){g('dv-nome').value=P().nome||'';g('dv-whats').value=P().whats||'';g('dv-cidade').value=P().cidade||'';g('dv-faz').value=P().faz||FAZ;renderTextos();
+    (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(desenhar)}
+  window.abrirDv=function(cli){R.ev('divulgar-abriu','',true);if(cli!=null)g('dv-cli').value=cli;render();abrirOv('#dv-wrap','#dv-fechar')};
+  [['dv-nome','nome'],['dv-whats','whats'],['dv-cidade','cidade'],['dv-faz','faz']].forEach(([id,k])=>g(id).addEventListener('input',e=>{P()[k]=e.target.value;save();renderTextos();desenhar()}));
+  g('dv-cli').addEventListener('input',()=>g('dv-ind-tx').textContent=indTx());
+  ['antes','depois'].forEach(k=>g('dv-'+k).addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();
+    im.onload=()=>{fotos[k]=im;desenharAD();R.ev('divulgar-foto',k)};im.onerror=()=>toast('Não deu para abrir essa foto. Tente outra.');im.src=u}));
+  function blob(id){return new Promise(r=>g(id).toBlob(r,'image/jpeg',.9))}
+  const nomeArq=id=>(id==='dv-ad'?'antes-e-depois':'cartao')+'-'+(P().nome||'pintor').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.jpg';
+  function falta(id){if(id==='dv-ad'&&(!fotos.antes||!fotos.depois)){toast('Escolha a foto de antes e a de depois');return true}if(!whats()){toast('Preencha o seu WhatsApp em Seus dados');g('dv-whats').focus();return true}return false}
+  async function baixar(id){const b=await blob(id),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nomeArq(id);document.body.appendChild(a);a.click();a.remove();toast('Imagem salva')}
+  g('dv-wrap').addEventListener('click',async e=>{const t=e.target.closest('[data-dv-img],[data-dv-baixar],[data-dv-wa],[data-dv-copy]');if(!t)return;
+    if(t.dataset.dvImg){const id=t.dataset.dvImg;if(falta(id))return;R.ev('divulgar-imagem',id);const b=await blob(id),f=new File([b],nomeArq(id),{type:'image/jpeg'});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(err){}}else baixar(id)}
+    else if(t.dataset.dvBaixar){const id=t.dataset.dvBaixar;if(falta(id))return;R.ev('divulgar-salvou',id);baixar(id)}
+    else if(t.dataset.dvWa){R.ev('divulgar-texto',t.dataset.dvWa);waAbrir(texto(t.dataset.dvWa),t.dataset.dvWa==='ind'?(g('dv-cli').dataset.whats||''):'')}
+    else if(t.dataset.dvCopy){R.ev('divulgar-copiou',t.dataset.dvCopy);copiar(texto(t.dataset.dvCopy))}});
+  g('dv-fechar').addEventListener('click',()=>fecharOv('#dv-wrap'));
+  g('tab-dv').addEventListener('click',()=>abrirDv());
+  // "Pedir indicação ao cliente" na obra terminada: já vem com o nome e o WhatsApp do cliente
+  g('ob-wrap').addEventListener('click',e=>{const b=e.target.closest('[data-dv-ind]');if(!b)return;const o=OB.find(x=>x.id===b.dataset.dvInd);if(!o)return;
+    const h=o.hId?H.find(x=>x.id===o.hId):null,cl=h&&h.o&&h.o.cliente||{};g('dv-cli').dataset.whats=cl.whats||'';R.ev('divulgar-indicacao','obra');abrirDv(cl.nome||nomeOb(o)||'')});
+})();
+
 })();
 </script>
 <script>
