@@ -596,7 +596,7 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
       <details class="cfg-sec"><summary>O que vai no orçamento <span>Garantia, prazo, pagamento</span></summary>
         <div class="in">
           <label>Orçamento vale por (dias)<input id="cfg-validade" inputmode="numeric"></label>
-          <label>Garantia<input id="cfg-garantia"></label>
+          <label>Garantia<input id="cfg-garantia" placeholder="Ex.: 1 ano com tinta premium"></label>
           <div><p class="hint" style="margin-bottom:8px">Pagamento que você aceita</p><div class="chips" id="cfg-pay"></div></div>
           <label class="check"><input type="checkbox" id="cfg-showmat">Mandar a lista de material para o cliente</label>
         </div>
@@ -766,7 +766,7 @@ const DEF_CFG={
     {k:'descasca',nome:'Descascando ou bolhas',dias:'1',preco:'150',txt:'Raspar a tinta solta e firmar a parede.'},
     {k:'infil',nome:'Infiltração ou umidade',dias:'0',preco:'0',aviso:true,txt:'Resolver a causa antes de pintar. Fica fora do serviço e da garantia.'}
   ],
-  linha:'standard',modo:'diaria',diaria:'300',ajud:'180',lucro:'20',dificil:'20',garantia:'1 ano com tinta premium; 6 meses nas outras linhas.',
+  linha:'standard',modo:'diaria',diaria:'300',ajud:'180',lucro:'20',dificil:'20',garantia:'',
   prep:'0,5',validade:'7',pay:['Pix','50% de entrada'],showMat:true,num:1,visto:false
 };
 const ACAB={fosco:'Fosco',acet:'Acetinado',semi:'Semibrilho',brilho:'Brilho'};
@@ -858,7 +858,7 @@ function calc(){
   const maoCu=piso*(1+lucroP/100);
   const maoDi=diasU*(dPint+dAj);
   const maoFe=num(O.fechado);
-  const mats=lines.filter(l=>l.s.m).map(l=>({k:l.k,mat:l.s.m.mat,...embalagens(l.area,l.dem,l.s.m,rendOf(l.s))}));
+  const mats=lines.filter(l=>l.s.m&&l.area>0).map(l=>({k:l.k,mat:l.s.m.mat,...embalagens(l.area,l.dem,l.s.m,rendOf(l.s))}));
   const matCusto=mats.reduce((x,m)=>x+m.custo,0);
   const mat=O.mat.inclui?(O.mat.auto?matCusto:num(O.mat.valor)):0;
   const mao={m2:maoM2,diaria:maoDi,custo:maoCu,fechado:maoFe}[O.modo]||0;
@@ -1029,7 +1029,7 @@ function refreshDias(k){
       `<span class="voz-falta" style="display:block;margin-top:8px">Você pôs <b>${dd(k.diasU)} dias</b>, mas pelas medidas e pelo que você rende dá <b>${dd(k.dias)}</b>. Confira. <button class="link" data-usar-dias>Usar ${dd(k.dias)} dias</button></span>`:'');
   $('#outros-sum').textContent=k.outros?brl0(k.outros):'Opcional';
   const fl=$('#floor');fl.hidden=!k.piso;
-  fl.innerHTML=`<span>Seu valor mínimo · só você vê</span><strong>${brl(k.piso)}</strong><span>${dd(k.diasU)} dias + ${dd(k.erro)} para imprevisto × ${brl0(k.dPint+k.dAj)}${k.dAj?` (você + ${nAjud()} ajudante${nAjud()>1?'s':''})`:''}${k.outros?' + '+brl0(k.outros)+' de outros custos':''}. Abaixo disso, se der problema, você paga para trabalhar.</span>`;
+  fl.innerHTML=`<span>Seu valor mínimo · só você vê</span><strong>${brl(k.piso)}</strong><span>${dd(k.diasU)} dias + ${dd(k.erro)} para imprevisto × ${brl0(k.dPint+k.dAj)}${k.dAj?` (você + ${nAjud()} ajudante${nAjud()>1?'s':''})`:''}${k.outros?' + '+brl0(k.outros)+' de outros custos':''}. Abaixo disso, se der problema, você paga para trabalhar.</span>${k.mao&&k.mao<k.piso-0.5?`<span class="bad">Seu preço agora: ${brl0(k.mao)}, ${brl0(k.piso-k.mao)} abaixo do mínimo.${O.modo==='diaria'?' Na diária, o imprevisto fica por sua conta se a obra atrasar.':''}</span>`:''}`;
 }
 function refresh(){
   const k=calc();
@@ -1054,7 +1054,7 @@ function refresh(){
       $('#v-fe').textContent=k.maoFe?brl0(k.maoFe):'—';$('#d-fe').innerHTML=sub(k.maoFe)||'Você digita o valor';
       let v='';
       if(O.modo==='custo'&&k.piso){const luc=k.maoCu-k.piso;v=`Lucro de <b>${brl0(luc)}</b> (${dd(luc/k.maoCu*100)}% do preço). Se pedirem desconto, não desça de ${brl0(k.piso)}.`}
-      else if(O.modo==='diaria'&&k.erro&&k.mao&&Math.abs(k.mao+k.erro*(k.dPint+k.dAj)+k.outros-k.piso)<0.5)v=`Cobrando só os ${dd(k.diasU)} dias. Se a obra passar do prazo, os ${dd(k.erro)} dia(s) para imprevisto (${brl0(k.erro*(k.dPint+k.dAj))})${k.outros?' e os outros custos':''} ficam por sua conta. Para cobrar esses dias, use Custos + lucro.`;
+      else if(O.modo==='diaria'&&k.erro&&k.mao&&Math.abs(k.mao+k.erro*(k.dPint+k.dAj)+k.outros-k.piso)<0.5)v=`Cobrando só os ${dd(k.diasU)} dias. Se a obra passar do prazo, ${k.erro>1?`os ${dd(k.erro)} dias`:'o dia'} para imprevisto (${brl0(k.erro*(k.dPint+k.dAj))})${k.outros?' e os outros custos':''} ${k.erro>1||k.outros?'ficam':'fica'} por sua conta. Para cobrar esses dias, use Custos + lucro.`;
       else if(k.piso&&k.mao&&k.mao<k.piso-0.5)v=`<span class="bad">Atenção:</span> ${brl0(k.mao)} fica ${brl0(k.piso-k.mao)} abaixo do seu valor mínimo. Se a obra atrasar, você tem prejuízo.`;
       else if(k.piso&&k.mao){const luc=k.mao-k.piso;v=`Sobra <b>${brl0(luc)}</b> acima do seu mínimo (${dd(luc/k.mao*100)}% do preço).`}
       $('#verdict').innerHTML=v;
