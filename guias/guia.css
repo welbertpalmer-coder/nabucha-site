@@ -1,0 +1,27 @@
+:root{--cobalto:#1F3BFF;--gesso:#F4F1EA;--noite:#0B1030;--cinza:#5B6075;--limao:#C8FF2F}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:500 17px/1.6 Figtree,system-ui,sans-serif;color:var(--noite);background:var(--gesso)}
+header{background:var(--cobalto);padding:12px 20px}
+header a{display:inline-flex;align-items:center;min-height:44px;color:var(--gesso);text-decoration:none;font-family:Unbounded,system-ui,sans-serif;font-size:18px}
+main{max-width:680px;margin:0 auto;padding:28px 20px 56px}
+h1{font-family:Unbounded,system-ui,sans-serif;font-size:clamp(24px,7vw,34px);line-height:1.15}
+h2{font-family:Unbounded,system-ui,sans-serif;font-size:20px;line-height:1.25;margin:38px 0 8px}
+h3{font-size:18px;margin-top:20px}
+p,li{margin-top:8px}
+ol,ul{padding-left:22px}
+a{color:var(--cobalto);font-weight:700}
+.data,.fonte{color:var(--cinza);font-size:14px}
+.curta{background:#fff;border:1.5px solid #E2E8F0;border-radius:16px;padding:16px 18px;margin-top:18px}
+.curta p:first-child{margin-top:0}
+.conta{background:var(--noite);color:var(--gesso);border-radius:16px;padding:14px 18px;margin-top:14px}
+.conta div{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid rgba(244,241,234,.18)}
+.conta div:last-child{border:0;font-weight:700;color:var(--limao);font-size:19px}
+.conta span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.tab{overflow-x:auto;margin-top:14px}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:16px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid #E2E8F0}
+th{font-size:14px;color:var(--cinza)}
+.modelo{white-space:pre-wrap;background:#fff;border:1.5px solid #E2E8F0;border-radius:16px;padding:16px 18px;margin-top:14px;font:500 16px/1.5 Figtree,system-ui,sans-serif}
+.copiar{min-height:48px;margin-top:10px;padding:0 18px;border-radius:14px;border:1.5px solid var(--cobalto);background:none;color:var(--cobalto);font:inherit;font-weight:700;cursor:pointer}
+.cta{display:flex;align-items:center;justify-content:center;text-align:center;min-height:54px;margin-top:22px;padding:8px 16px;border-radius:14px;background:var(--cobalto);color:#fff;text-decoration:none}
+.mais a{display:inline-block;padding:9px 0}
