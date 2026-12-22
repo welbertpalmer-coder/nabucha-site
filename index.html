@@ -3,11 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Na Bucha · Orçamento pronto no WhatsApp</title>
-<meta name="description" content="Mandou o áudio, saiu o orçamento. Monte seu orçamento de pintura no celular, grátis durante o teste. Começando pelos pintores.">
+<title>Orçamento de pintura pelo celular, grátis e sem cadastro | Na Bucha</title>
+<link rel="canonical" href="https://nabucha.com.br/">
+<meta name="description" content="Monte o orçamento de pintura no celular, veja se o preço cobre o seu custo e mande no WhatsApp. O cliente aprova pelo link. Grátis durante o teste, sem cadastro.">
 <meta property="og:title" content="Na Bucha · Orçamento pronto no WhatsApp">
-<meta property="og:description" content="Mandou o áudio, saiu o orçamento. Monte seu orçamento no celular, grátis durante o teste.">
+<meta property="og:description" content="Marcou os dias, saiu o orçamento. O cliente aprova pelo link. Grátis durante o teste, sem cadastro.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://nabucha.com.br/">
+<meta property="og:image" content="https://nabucha.com.br/img/capa-link.png">
 <meta name="theme-color" content="#1F3BFF">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%231F3BFF'/%3E%3Cg transform='translate(14 30) scale(.36)' fill='%23C8FF2E'%3E%3Crect x='0' y='18' width='14' height='64' rx='6'/%3E%3Crect x='8' y='38' width='170' height='24' rx='10'/%3E%3Crect x='22' y='27' width='26' height='46' rx='11'/%3E%3Crect x='56' y='8' width='26' height='84' rx='11'/%3E%3Crect x='90' y='19' width='26' height='62' rx='11'/%3E%3Crect x='124' y='8' width='26' height='84' rx='11'/%3E%3Crect x='158' y='27' width='26' height='46' rx='11'/%3E%3Cpath d='M176 38 Q200 44 200 50 Q200 56 176 62 Z'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -133,6 +136,17 @@ h1 span:nth-child(3){animation-delay:.3s;color:var(--limao)}
 /* ---------- FIM ---------- */
 #fim{background:var(--cobalto);color:var(--gesso);text-align:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom));justify-content:center;align-items:center}
 .fim-in{max-width:440px;width:100%}
+.mais{background:var(--gesso);color:var(--noite);padding:36px 20px 48px}
+.mais.some{display:none}
+.mais-in{max-width:720px;margin:0 auto;display:grid;gap:14px}
+.mais h2{font-family:var(--t);font-size:clamp(21px,6vw,28px);line-height:1.15;letter-spacing:-.02em;margin-top:18px}
+.mais h2:first-child{margin-top:0}
+.mais p{font-size:16px;line-height:1.5}
+.mais ol{padding-left:22px;display:grid;gap:8px;font-size:16px;line-height:1.5}
+.mais .fer{display:grid;gap:10px}
+.mais .fer a{display:block;background:#fff;border:2px solid var(--linha);border-radius:14px;padding:14px 16px;color:var(--noite);text-decoration:none;font-size:15px;line-height:1.4}
+.mais .fer b{display:block;color:var(--cobalto);font-size:17px}
+@media (min-width:720px){.mais .fer{grid-template-columns:1fr 1fr}}
 .selo-ok{width:120px;height:120px;border-radius:50%;background:var(--limao);display:grid;place-items:center;margin:0 auto;transform:scale(0);animation:estoura .6s cubic-bezier(.3,1.6,.5,1) .1s forwards}
 .selo-ok svg{width:78px}
 .selo-ok svg rect{transform-origin:center;transform:scaleY(.2);animation:pulsa-onda 1s ease-in-out infinite alternate}
@@ -179,7 +193,7 @@ h1 span:nth-child(3){animation-delay:.3s;color:var(--limao)}
   </div>
 
   <div class="hero-txt">
-    <p style="margin:0 0 6px;font-weight:700;color:#C8FF2F">Para pintores</p><h1><span id="h-aud">Mandou o áudio.</span><span>Saiu o orçamento.</span><span>Fechou o serviço.</span></h1>
+    <p style="margin:0 0 6px;font-weight:700;color:#C8FF2F">Para pintores</p><h1><span>Marcou os dias.</span><span>Saiu o orçamento.</span><span>Fechou o serviço.</span></h1>
   </div>
 
   <div class="palco" aria-hidden="true">
@@ -194,22 +208,45 @@ h1 span:nth-child(3){animation-delay:.3s;color:var(--limao)}
         <div class="lin"><span>Ajudante · 4 diárias</span><span>R$ 720</span></div>
         <div class="lin"><span>Massa, lixa e teto</span><span>incluso</span></div>
         <div class="lin"><span>Material (tinta, rolo)</span><span>R$ 610</span></div>
-        <div class="tot"><span>TOTAL</span><strong id="aTot">R$ 0</strong></div>
+        <div class="tot"><span>TOTAL</span><strong id="aTot">R$ 2.530</strong></div>
       </div>
       <div class="balao check" id="aOk">Fechado! Começa segunda 👍</div>
     </div>
   </div>
 
   <div class="cta-area">
-    <a class="cta pulsa link" id="usar" href="orcamento/?exemplo=1">Experimentar agora
+    <a class="cta pulsa link" id="usar" href="orcamento/?rapido=1">Fazer meu orçamento
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
     </a>
-    <a class="link" href="orcamento/?obras" style="display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:10px;border:1px solid rgba(255,255,255,.4);border-radius:14px;color:#fff;font-weight:700;text-decoration:none">Acompanhar uma obra</a>
-    <script>if(/Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent))document.getElementById("h-aud").textContent="Marcou os dias.";</script>
+    <a class="link" id="ver-ex" href="orcamento/?exemplo=1" style="display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:10px;border:1px solid rgba(255,255,255,.4);border-radius:14px;color:#fff;font-weight:700;text-decoration:none">Ver um exemplo pronto</a>
     <div class="mini"><span>Grátis durante o teste</span><span>Sem cadastro</span></div>
     <a class="cta-2 link" href="ajuda/" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Como funciona? Veja o passo a passo</a>
     <button class="cta-2" id="comecar">Só quero receber novidades</button>
     <p class="rodape">Versão de teste. Preços e condições podem mudar depois do teste. <a href="privacidade.html">Privacidade</a> · <a href="#" data-coment="inicio">Sugestão</a></p>
+  </div>
+</section>
+
+<!-- ============ MAIS (abaixo da primeira tela) ============ -->
+<section class="mais" id="mais">
+  <div class="mais-in">
+    <h2>Do preço ao "pode começar"</h2>
+    <ol>
+      <li><b>Faça a conta.</b> Diga quantos dias o serviço leva ou o preço fechado. O app mostra quanto custa se a obra atrasar.</li>
+      <li><b>Mande no WhatsApp.</b> Sai com o seu nome, o que está incluso e o que fica de fora. Em texto, link ou PDF.</li>
+      <li><b>O cliente aprova pelo link.</b> Ele toca em aprovar e a resposta chega no seu WhatsApp.</li>
+      <li><b>Acompanhe a obra e o pagamento.</b> Prazo, parcelas e cobrança com Pix copia e cola.</li>
+    </ol>
+    <h2>Ferramentas grátis para pintor</h2>
+    <div class="fer">
+      <a href="quanto-cobrar-pintura/"><b>Quanto cobrar pela pintura?</b>Dias, ajudante e gastos: veja o preço e o seu valor mínimo.</a>
+      <a href="diaria-de-pintor/"><b>Calcular a minha diária</b>Pelo que você gasta e quer ganhar no mês.</a>
+      <a href="calculadora-de-tinta/"><b>Calculadora de tinta</b>Quantas latas e galões comprar, por cômodo.</a>
+      <a href="modelo-orcamento-pintura/"><b>Modelo de orçamento</b>O que não pode faltar, pronto para copiar.</a>
+    </div>
+    <h2>Perguntas rápidas</h2>
+    <p><b>Precisa de cadastro?</b> Não. Abra e use. Os orçamentos ficam guardados no seu celular.</p>
+    <p><b>Quanto custa?</b> Fazer e mandar orçamento é grátis durante o teste. O Pro é opcional: obras sem limite e cópia dos seus dados na nuvem.</p>
+    <p><b>Já tem obra andando?</b> <a href="orcamento/?obras" style="color:var(--cobalto);font-weight:700">Acompanhe o prazo e o pagamento</a>, mesmo sem ter feito o orçamento aqui.</p>
   </div>
 </section>
 
@@ -304,7 +341,7 @@ h1 span:nth-child(3){animation-delay:.3s;color:var(--limao)}
   const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const $ = s=>document.querySelector(s), $$ = s=>[...document.querySelectorAll(s)];
   const telas = {hero:$("#hero"), fluxo:$("#fluxo"), fim:$("#fim")};
-  function mostra(t){ Object.values(telas).forEach(x=>x.classList.remove("ativa")); telas[t].classList.add("ativa"); scrollTo(0,0); }
+  function mostra(t){ Object.values(telas).forEach(x=>x.classList.remove("ativa")); telas[t].classList.add("ativa"); $("#mais").classList.toggle("some",t!=="hero"); scrollTo(0,0); }
 
   /* ---------- animação do WhatsApp ---------- */
   const onda = $("#onda");

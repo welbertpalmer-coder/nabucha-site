@@ -1,13 +1,15 @@
 /* Na Bucha — registro anônimo de uso, erros e comentários.
    Manda para o servidor do Na Bucha (Cloudflare) só: o que foi usado (passos), erros e comentários.
+   No link que o cliente recebe (/o/), o orçamento fica depois do "#" e não é lido nem enviado por este arquivo.
    Nunca manda nome de cliente, telefone de cliente, medidas, valores do orçamento nem o áudio.
    Só se o pintor escolher compartilhar, manda os preços de referência dele (sem nome) para a média da cidade.
    Para desligar tudo: apague a linha <script src="/registro.js"> das páginas. */
 (function () {
   const URL_REG = 'https://hello-world-black-sun-acbf.contato-nabucha.workers.dev/registro';
-  const VERSAO = '2026-11-08b';
+  const VERSAO = '2026-12-21';
   const PEND = 'nb-coment-pend';
-  const pagina = location.pathname.indexOf('orcamento') >= 0 ? 'orcamento' : (location.pathname.indexOf('privacidade') >= 0 ? 'privacidade' : (location.pathname.indexOf('ajuda') >= 0 ? 'ajuda' : 'inicio'));
+  const nomePag = (/^\/(o|quanto-cobrar-pintura|calculadora-de-tinta|diaria-de-pintor|modelo-orcamento-pintura)\//.exec(location.pathname) || [])[1];
+  const pagina = nomePag ? (nomePag === 'o' ? 'cliente' : nomePag) : location.pathname.indexOf('orcamento') >= 0 ? 'orcamento' : (location.pathname.indexOf('privacidade') >= 0 ? 'privacidade' : (location.pathname.indexOf('ajuda') >= 0 ? 'ajuda' : 'inicio'));
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
   let vid = '?';

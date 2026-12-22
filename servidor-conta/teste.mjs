@@ -27,4 +27,18 @@ r=await call('POST','/entrar',{credential:jwt('a')});chk('voltou: dias pagos pre
 {const T=(await call('POST','/entrar',{credential:jwt('b')})).token,x=await call('POST','/pix',{},T);const at=(await call('GET','/conta',null,T)).conta.ate;await call('DELETE','/conta?certeza=sim',null,T);pays[x.id].status='approved';await call('POST','/mp/aviso',{data:{id:x.id}},null,'');const y=await call('POST','/entrar',{credential:jwt('b')});chk('pagou depois de apagar a conta: libera ao voltar',true);const z=await call('GET','/conta',null,y.token);chk('dias somados',Math.abs(z.conta.ate-at-30*864e5)<5000,z)}
 {const T=(await call('POST','/entrar',{credential:jwt('b')})).token,x=await call('POST','/pix',{},T),at=(await call('GET','/conta',null,T)).conta.ate;pays[x.id].status='approved';const z=await call('GET','/conta',null,T);chk('aviso perdido: libera ao abrir o app',Math.abs(z.conta.ate-at-30*864e5)<5000,z)}
 await call('POST','/sair',{},B);r=await call('GET','/conta',null,B);chk('sair',r.s===401,r);r=await call('POST','/copia',{base:0,dados:{x:'y'.repeat(950000)}},C);chk('recusa cópia gigante ou sem Pro',r.s===402||r.s===413,r);
+// ---------- Pix direto, sem Mercado Pago ----------
+{const m2=new Miniflare({modules:true,script:(await import('fs')).readFileSync('/home/claude/nabucha-site/servidor-conta/worker.js','utf8'),d1Databases:['DB'],bindings:{GOOGLE_CLIENT_ID:'cid',JWKS_URL:'http://127.0.0.1:9911/certs',PIX_CHAVE:'teste@exemplo.com',PIX_NOME:'Na Bucha',PIX_CIDADE:'Lagoa da Prata',CHAVE_ADMIN:'segredo'},compatibilityDate:'2025-01-01'});
+const c2=async(m,p,b,h={})=>{const r=await m2.dispatchFetch('http://w'+p,{method:m,headers:{Origin:'https://nabucha.com.br',...h},body:b?JSON.stringify(b):undefined});return{s:r.status,...await r.json()}};
+const T={Authorization:'Bearer '+(await c2('POST','/entrar',{credential:jwt('p')})).token},O2={Authorization:'Bearer '+(await c2('POST','/entrar',{credential:jwt('q')})).token},D=864e5;
+let x=await c2('POST','/pix',{},T);const pid=x.id;chk('direto: gera código',x.manual&&/^000201.*br\.gov\.bcb\.pix.*540519\.90.*6304[0-9A-F]{4}$/.test(x.codigo),x);
+x=await c2('GET','/pix?id='+pid,null,T);chk('direto: aberto não libera',x.status==='aberto'&&!x.conta.pro,x);
+x=await c2('POST','/pix/avisar',{id:pid},O2);chk('direto: outro não avisa',x.s===404,x);
+x=await c2('POST','/pix/avisar',{id:pid},T);chk('direto: avisou ganha 3 dias',Math.abs(x.conta.ate-Date.now()-3*D)<9000,x);const a1=x.conta.ate;
+x=await c2('POST','/pix/avisar',{id:pid},T);chk('direto: avisar de novo não soma',x.conta.ate===a1,x);
+x=await c2('GET','/admin/pix');chk('admin sem chave recusa',x.s===403,x);x=await c2('GET','/admin/pix',null,{'X-Chave':'segredo'});chk('admin lista',x.pix.length===1&&x.pix[0].avisou,x);
+x=await c2('POST','/admin/pix/confirmar',{id:pid},{'X-Chave':'errada'});chk('admin chave errada recusa',x.s===403,x);
+await Promise.all([1,2,3].map(()=>c2('POST','/admin/pix/confirmar',{id:pid},{'X-Chave':'segredo'})));x=await c2('GET','/pix?id='+pid,null,T);chk('direto: confirmado fecha em 30 dias, uma vez só',x.status==='pago'&&Math.abs(x.conta.ate-a1-27*D)<9000,x);
+{const T3={Authorization:'Bearer '+(await c2('POST','/entrar',{credential:jwt('r')})).token};const ids=(await Promise.all(Array.from({length:12},()=>c2('POST','/pix',{},T3)))).map(y=>y.id).filter(Boolean);await Promise.all(ids.concat(ids).map(i=>c2('POST','/pix/avisar',{id:i},T3)));const y=await c2('GET','/conta',null,T3);chk('direto: muitos avisos juntos dão só 3 dias ('+new Set(ids).size+' códigos)',Math.abs(y.conta.ate-Date.now()-3*D)<9000,y)}
+await m2.dispose()}
 console.log(ok?'TUDO OK':'TEM FALHA');await mf.dispose();fk.close();

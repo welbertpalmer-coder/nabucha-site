@@ -18,7 +18,7 @@ with sync_playwright() as p:
     H0=pg.evaluate("JSON.parse(localStorage.getItem('nabucha-hist-v1')||'[]')")
     chk('exemplo não entra no histórico', len(H0)==0)
     pg.click('#ex-fazer'); pg.wait_for_timeout(300)
-    pg.click('#add-room [data-add="Sala"]'); pg.fill('[data-room] [data-f="l"]','4'); pg.fill('[data-room] [data-f="c"]','5')
+    pg.click('#rq-completo'); pg.fill('#dias','3')
     for i in range(2): pg.click('#next'); pg.wait_for_timeout(400)
     pg.fill('#c-nome','Dona Marta'); pg.wait_for_timeout(200)
     pg.click('#next'); pg.wait_for_timeout(400)

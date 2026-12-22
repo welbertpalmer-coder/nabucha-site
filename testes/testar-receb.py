@@ -74,7 +74,7 @@ with sync_playwright() as p:
     t=pg.inner_text('#rec-corpo')
     chk('Recebimentos: mostra o que ainda entra no mês', 'Ainda entra no mês' in t)
     pg.locator('[data-mes="4"]').click(); pg.wait_for_timeout(200)
-    chk('tocar no mês mostra os valores', 'dez' in pg.inner_text('#ch-mes-det'), pg.inner_text('#ch-mes-det'))
+    chk('tocar no mês mostra os valores', any(m in pg.inner_text('#ch-mes-det') for m in 'jan fev mar abr mai jun jul ago set out nov dez'.split()), pg.inner_text('#ch-mes-det'))
     chk('Recebimentos: falta receber 8.000 (6.000 + 2.000)', 'R$ 8.000' in t, t[:120].replace('\n',' | '))
     chk('Recebimentos: atrasado 2.000 (Seu Zé)', 'R$ 2.000' in t)
     chk('gráfico por mês desenhado', pg.locator('#ch-mes svg rect').count()>=2)

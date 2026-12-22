@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diária de pintor: calcule quanto cobrar por dia | Na Bucha</title>
+<meta name="description" content="Descubra a sua diária de pintor a partir dos gastos do mês, de quanto quer ganhar limpo e dos dias que você pinta de verdade.">
+<link rel="canonical" href="https://nabucha.com.br/diaria-de-pintor/">
+<meta property="og:title" content="Diária de pintor: calcule quanto cobrar por dia">
+<meta property="og:description" content="Descubra a sua diária de pintor a partir dos gastos do mês, de quanto quer ganhar limpo e dos dias que você pinta de verdade.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nabucha.com.br/diaria-de-pintor/">
+<meta property="og:image" content="https://nabucha.com.br/img/capa-link.png">
+<meta name="theme-color" content="#1F3BFF">
+<link rel="icon" href="/orcamento/icones/icone-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@800&display=swap">
+<style>*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+:root{--c:#1F3BFF;--l:#C8FF2F;--n:#0D1A3D;--g:#F4F1EA;--a:#475569;--b:#CBD5E1}
+body{font:400 17px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--n);background:var(--g)}
+header{background:var(--c)}header div,main,footer{max-width:720px;margin:0 auto;padding-left:20px;padding-right:20px}
+header div{display:flex;justify-content:space-between;align-items:center;min-height:60px}header a{color:#fff;text-decoration:none;font-weight:700}
+header .m{font:800 20px "Plus Jakarta Sans",system-ui,sans-serif;display:flex;gap:8px;align-items:center}header .m svg{height:20px;width:auto}
+header .o{font-size:15px;min-height:44px;display:inline-flex;align-items:center}
+main{padding-top:26px;padding-bottom:40px}
+h1,h2{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;line-height:1.18;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(27px,7.6vw,40px)}h2{font-size:23px;margin:38px 0 10px}h3{font-size:17px;margin:18px 0 4px}
+p,ul,ol{margin-top:10px}ul,ol{padding-left:22px}li{margin-top:6px}main a{color:#1428B8;font-weight:600}
+.lead{font-size:18px;color:var(--a)}
+.calc{background:#fff;border-radius:20px;padding:18px;margin-top:20px;display:grid;gap:14px;box-shadow:0 4px 16px rgba(13,26,61,.07)}
+.r{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+label{font-size:15px;font-weight:600;display:grid;gap:5px}
+input,select{font:600 18px Inter,system-ui,sans-serif;color:var(--n);width:100%;min-height:52px;border:1.5px solid var(--b);border-radius:12px;padding:0 14px;background:#fff}
+input:focus,select:focus{outline:3px solid rgba(31,59,255,.25);border-color:var(--c)}
+.x{display:flex;align-items:center;gap:10px;min-height:44px}.x input{width:24px;min-height:24px}
+.res{background:var(--n);color:#fff;border-radius:16px;padding:16px;display:grid;gap:8px}.res[hidden]{display:none}
+.res .g{font:800 32px "Plus Jakarta Sans",system-ui,sans-serif;color:var(--l);font-variant-numeric:tabular-nums;line-height:1.15}
+.res .li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid rgba(255,255,255,.18);padding-top:8px;font-variant-numeric:tabular-nums}
+.bt{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:14px;background:var(--c);color:#fff!important;font-weight:700;font-size:17px;text-decoration:none;border:0;width:100%;cursor:pointer;font-family:inherit;text-align:center;padding:0 14px}
+.bt.s{background:#fff;color:var(--n)!important;border:1.5px solid var(--b)}.res .bt{background:var(--l);color:var(--n)!important}
+a:focus-visible,button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.tb{overflow-x:auto;margin-top:12px}table{border-collapse:collapse;width:100%;background:#fff;border-radius:14px;overflow:hidden;font-size:16px}th,td{text-align:left;padding:11px 14px;border-bottom:1px solid #E2E8F0;vertical-align:top}th{background:#EEF2FF;font-size:14px}
+.no{font-size:14px;color:var(--a)}
+pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding:18px;font:16px/1.55 Inter,system-ui,sans-serif;margin-top:14px;box-shadow:0 4px 16px rgba(13,26,61,.07)}
+.ou{display:grid;gap:10px;margin-top:12px}.ou a{display:block;background:#fff;border-radius:14px;padding:14px 16px;text-decoration:none}
+footer{padding-top:20px;padding-bottom:40px;font-size:14px;color:var(--a)}footer a{color:var(--a);display:inline-block;padding:10px 12px 10px 0}
+@media(max-width:360px){.r{grid-template-columns:1fr}}</style>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Diária de pintor inclui material?", "acceptedAnswer": {"@type": "Answer", "text": "Em geral não. A diária paga a mão de obra, e tinta, massa e lixa são cobradas à parte ou compradas pelo cliente. Deixe isso escrito."}}, {"@type": "Question", "name": "Quantos dias por mês devo contar?", "acceptedAnswer": {"@type": "Answer", "text": "Conte os dias dos últimos três meses em que você pintou de verdade e tire a média. Se não anotou, comece com 16 a 18."}}, {"@type": "Question", "name": "E a diária do ajudante?", "acceptedAnswer": {"@type": "Answer", "text": "Ela é um custo do serviço, separado da sua. Some no orçamento em todos os dias em que ele vai trabalhar."}}]}, {"@context": "https://schema.org", "@type": "WebApplication", "name": "Calcular a minha diária", "url": "https://nabucha.com.br/diaria-de-pintor/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "inLanguage": "pt-BR", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"}}]</script>
+<script src="/registro.js"></script>
+</head>
+<body>
+<!-- Gerada por ferramentas/gerar-paginas.py: mude lá, não aqui. -->
+<header><div><a class="m" href="/"><svg viewBox="-2 2 204 96" fill="#C8FF2E" aria-hidden="true"><rect x="0" y="18" width="14" height="64" rx="6"/><rect x="8" y="38" width="170" height="24" rx="10"/><rect x="22" y="27" width="26" height="46" rx="11"/><rect x="56" y="8" width="26" height="84" rx="11"/><rect x="90" y="19" width="26" height="62" rx="11"/><rect x="124" y="8" width="26" height="84" rx="11"/><rect x="158" y="27" width="26" height="46" rx="11"/><path d="M176 38 Q200 44 200 50 Q200 56 176 62 Z"/></svg>Na Bucha</a><a class="o" href="/orcamento/?rapido=1&amp;utm_source=site_topo" data-orc>Fazer orçamento</a></div></header>
+<main>
+<h1>Qual deve ser a sua diária?</h1><p class="lead">Não é o que o vizinho cobra. É o que paga os seus gastos, deixa o seu ganho e cabe nos dias que você pinta de verdade.</p>
+<p class="no">Os números já vêm com um exemplo. Troque pelos seus.</p><div class="calc"><label>Gastos do trabalho no mês (R$)<input id="g" inputmode="decimal" value="900"></label><p class="no" style="margin:0">Combustível, ferramentas, celular, MEI, conserto do carro.</p><div class="r"><label>Quanto quer ganhar limpo no mês (R$)<input id="w" inputmode="decimal" value="4500"></label><label>Dias que pinta no mês<input id="q" inputmode="numeric" value="18"></label></div>
+<div class="res" id="res" aria-live="polite"><span>Sua diária</span><span class="g" id="t"></span><div class="li"><span>Cobre os gastos</span><b id="m"></b></div><div class="li"><span>É o seu ganho</span><b id="s"></b></div><a class="bt" id="ir" data-orc href="/orcamento/?rapido=1">Fazer um orçamento com essa diária</a></div></div>
+<h2>O erro mais comum: contar dia demais</h2><p>O mês tem uns 22 dias úteis, mas ninguém pinta todos. Tem visita para orçar, compra de material, chuva e buraco entre uma obra e outra. Se você contar 22 e pintar 16, falta dinheiro em mais de um quarto do mês.</p>
+<h2>Quanto se cobra por aí</h2><p>A tabela 2026 da <a href="https://www.pintorabrapp.com.br/post/tabela-pre%C3%A7o-pintura-abrapp-2026">ABRAPP</a>, a associação dos pintores profissionais, sugere de R$ 170,36 a R$ 262,09 por dia de 8 horas para o pintor profissional, sem material. Guias de preço trazem valores maiores em cidade grande: a <a href="https://larpontual.com.br/portal/preco-de-pintor-por-m2" rel="nofollow">Lar Pontual</a> fala em R$ 250 a R$ 425 em São Paulo.</p><p class="no">São sugestões, não valor obrigatório. A própria ABRAPP orienta ajustar pela dificuldade, distância, prazo e tipo de serviço. Consulta em dezembro de 2026.</p>
+<h2>A diária deu alta para a sua cidade?</h2><ul><li>Aumente os dias pintados: junte as visitas de orçamento num dia só.</li><li>Corte gasto fixo antes de cortar preço.</li><li>Cobre mais em serviço difícil: cor forte, semibrilho, pé-direito alto.</li></ul>
+<h2>Perguntas frequentes</h2>
+<h3>Diária de pintor inclui material?</h3><p style="margin-top:4px">Em geral não. A diária paga a mão de obra, e tinta, massa e lixa são cobradas à parte ou compradas pelo cliente. Deixe isso escrito.</p><h3>Quantos dias por mês devo contar?</h3><p style="margin-top:4px">Conte os dias dos últimos três meses em que você pintou de verdade e tire a média. Se não anotou, comece com 16 a 18.</p><h3>E a diária do ajudante?</h3><p style="margin-top:4px">Ela é um custo do serviço, separado da sua. Some no orçamento em todos os dias em que ele vai trabalhar.</p>
+<h2>Outras ferramentas grátis</h2><div class="ou"><a href="/quanto-cobrar-pintura/"><b>Quanto cobrar pela pintura?</b><br><span class="no">Dias, ajudante e gastos: veja o preço e o seu valor mínimo.</span></a><a href="/calculadora-de-tinta/"><b>Calculadora de tinta</b><br><span class="no">Quantas latas e galões comprar, por cômodo.</span></a><a href="/modelo-orcamento-pintura/"><b>Modelo de orçamento</b><br><span class="no">O que não pode faltar, pronto para copiar.</span></a></div>
+</main>
+<footer><a href="/">Na Bucha</a><a href="/ajuda/">Como funciona</a><a href="/privacidade.html">Privacidade</a><a href="#" data-coment="diaria-de-pintor">Achou um erro?</a></footer>
+<script>
+(function(){
+const $=i=>document.getElementById(i),R=window.nbReg||{ev(){}};
+const num=v=>{let s=String(v||'').replace(/[^0-9.,]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s);return isFinite(n)&&n>0?n:0};
+const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}),dd=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1});
+const pag=location.pathname.split('/')[1];let usou=false;
+document.querySelectorAll('.calc input,.calc select').forEach(e=>e.addEventListener('input',()=>{if(!usou){usou=true;R.ev('calc-usou','',true)}conta()}));
+document.addEventListener('click',e=>{const a=e.target.closest('[data-orc]');if(a)R.ev('calc-virou-orcamento',pag)});
+const leva=(id,o)=>{const p=new URLSearchParams({rapido:1,utm_source:'site_'+pag.replace(/-/g,'_')});Object.entries(o).forEach(([k,v])=>{if(v)p.set(k,String(Math.round(v*100)/100).replace('.',','))});$(id).href='/orcamento/?'+p};
+function conta(){const g=num($('g').value),w=num($('w').value),q=num($('q').value);$('res').hidden=!(q&&(g+w));if(!(q&&(g+w)))return;const t=Math.round((g+w)/q);$('t').textContent=brl(t);$('m').textContent=brl(g/q);$('s').textContent=brl(w/q);leva('ir',{diaria:t})}conta();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculadora de tinta: quantas latas comprar por cômodo | Na Bucha</title>
+<meta name="description" content="Coloque as medidas do cômodo e veja quantas latas de 18 L e galões de 3,6 L de tinta comprar, já com sobra, portas e janelas descontadas.">
+<link rel="canonical" href="https://nabucha.com.br/calculadora-de-tinta/">
+<meta property="og:title" content="Calculadora de tinta: quantas latas comprar por cômodo">
+<meta property="og:description" content="Coloque as medidas do cômodo e veja quantas latas de 18 L e galões de 3,6 L de tinta comprar, já com sobra, portas e janelas descontadas.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nabucha.com.br/calculadora-de-tinta/">
+<meta property="og:image" content="https://nabucha.com.br/img/capa-link.png">
+<meta name="theme-color" content="#1F3BFF">
+<link rel="icon" href="/orcamento/icones/icone-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@800&display=swap">
+<style>*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+:root{--c:#1F3BFF;--l:#C8FF2F;--n:#0D1A3D;--g:#F4F1EA;--a:#475569;--b:#CBD5E1}
+body{font:400 17px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--n);background:var(--g)}
+header{background:var(--c)}header div,main,footer{max-width:720px;margin:0 auto;padding-left:20px;padding-right:20px}
+header div{display:flex;justify-content:space-between;align-items:center;min-height:60px}header a{color:#fff;text-decoration:none;font-weight:700}
+header .m{font:800 20px "Plus Jakarta Sans",system-ui,sans-serif;display:flex;gap:8px;align-items:center}header .m svg{height:20px;width:auto}
+header .o{font-size:15px;min-height:44px;display:inline-flex;align-items:center}
+main{padding-top:26px;padding-bottom:40px}
+h1,h2{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;line-height:1.18;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(27px,7.6vw,40px)}h2{font-size:23px;margin:38px 0 10px}h3{font-size:17px;margin:18px 0 4px}
+p,ul,ol{margin-top:10px}ul,ol{padding-left:22px}li{margin-top:6px}main a{color:#1428B8;font-weight:600}
+.lead{font-size:18px;color:var(--a)}
+.calc{background:#fff;border-radius:20px;padding:18px;margin-top:20px;display:grid;gap:14px;box-shadow:0 4px 16px rgba(13,26,61,.07)}
+.r{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+label{font-size:15px;font-weight:600;display:grid;gap:5px}
+input,select{font:600 18px Inter,system-ui,sans-serif;color:var(--n);width:100%;min-height:52px;border:1.5px solid var(--b);border-radius:12px;padding:0 14px;background:#fff}
+input:focus,select:focus{outline:3px solid rgba(31,59,255,.25);border-color:var(--c)}
+.x{display:flex;align-items:center;gap:10px;min-height:44px}.x input{width:24px;min-height:24px}
+.res{background:var(--n);color:#fff;border-radius:16px;padding:16px;display:grid;gap:8px}.res[hidden]{display:none}
+.res .g{font:800 32px "Plus Jakarta Sans",system-ui,sans-serif;color:var(--l);font-variant-numeric:tabular-nums;line-height:1.15}
+.res .li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid rgba(255,255,255,.18);padding-top:8px;font-variant-numeric:tabular-nums}
+.bt{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:14px;background:var(--c);color:#fff!important;font-weight:700;font-size:17px;text-decoration:none;border:0;width:100%;cursor:pointer;font-family:inherit;text-align:center;padding:0 14px}
+.bt.s{background:#fff;color:var(--n)!important;border:1.5px solid var(--b)}.res .bt{background:var(--l);color:var(--n)!important}
+a:focus-visible,button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.tb{overflow-x:auto;margin-top:12px}table{border-collapse:collapse;width:100%;background:#fff;border-radius:14px;overflow:hidden;font-size:16px}th,td{text-align:left;padding:11px 14px;border-bottom:1px solid #E2E8F0;vertical-align:top}th{background:#EEF2FF;font-size:14px}
+.no{font-size:14px;color:var(--a)}
+pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding:18px;font:16px/1.55 Inter,system-ui,sans-serif;margin-top:14px;box-shadow:0 4px 16px rgba(13,26,61,.07)}
+.ou{display:grid;gap:10px;margin-top:12px}.ou a{display:block;background:#fff;border-radius:14px;padding:14px 16px;text-decoration:none}
+footer{padding-top:20px;padding-bottom:40px;font-size:14px;color:var(--a)}footer a{color:var(--a);display:inline-block;padding:10px 12px 10px 0}
+@media(max-width:360px){.r{grid-template-columns:1fr}}</style>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Quantos m² rende uma lata de 18 litros?", "acceptedAnswer": {"@type": "Answer", "text": "Depende da tinta e da parede. Como média, entre 140 e 180 m² por demão. Para duas demãos, divida por dois. Confira o rendimento na embalagem."}}, {"@type": "Question", "name": "Preciso descontar portas e janelas?", "acceptedAnswer": {"@type": "Answer", "text": "Em cômodo pequeno faz diferença. A calculadora desconta 1,7 m² por porta e 1,2 m² por janela."}}, {"@type": "Question", "name": "Melhor comprar lata ou galões?", "acceptedAnswer": {"@type": "Answer", "text": "A calculadora troca por uma lata quando seriam 4 galões ou mais, porque a lata costuma compensar. Compare os preços na loja."}}]}, {"@context": "https://schema.org", "@type": "WebApplication", "name": "Calculadora de tinta", "url": "https://nabucha.com.br/calculadora-de-tinta/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "inLanguage": "pt-BR", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"}}]</script>
+<script src="/registro.js"></script>
+</head>
+<body>
+<!-- Gerada por ferramentas/gerar-paginas.py: mude lá, não aqui. -->
+<header><div><a class="m" href="/"><svg viewBox="-2 2 204 96" fill="#C8FF2E" aria-hidden="true"><rect x="0" y="18" width="14" height="64" rx="6"/><rect x="8" y="38" width="170" height="24" rx="10"/><rect x="22" y="27" width="26" height="46" rx="11"/><rect x="56" y="8" width="26" height="84" rx="11"/><rect x="90" y="19" width="26" height="62" rx="11"/><rect x="124" y="8" width="26" height="84" rx="11"/><rect x="158" y="27" width="26" height="46" rx="11"/><path d="M176 38 Q200 44 200 50 Q200 56 176 62 Z"/></svg>Na Bucha</a><a class="o" href="/orcamento/?rapido=1&amp;utm_source=site_topo" data-orc>Fazer orçamento</a></div></header>
+<main>
+<h1>Quanta tinta comprar?</h1><p class="lead">Largura, comprimento e altura. A calculadora desconta portas e janelas e já deixa uma sobra.</p>
+<div class="calc"><div class="r"><label>Largura (m)<input id="w" inputmode="decimal" value="3"></label><label>Comprimento (m)<input id="c" inputmode="decimal" value="4"></label></div>
+<div class="r"><label>Altura da parede (m)<input id="h" inputmode="decimal" value="2,80"></label><label>Demãos<select id="k"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label></div>
+<div class="r"><label>Portas<select id="po"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label><label>Janelas<select id="ja"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label></div>
+<label>Linha da tinta<select id="li"><option value="180">Premium</option><option value="160" selected>Standard</option><option value="140">Econômica</option></select></label>
+<label class="x"><input type="checkbox" id="te" checked>Pintar o teto também, com a mesma tinta</label>
+<div class="res" id="res" aria-live="polite"><span id="q1">Compre</span><span class="g" id="t"></span><div class="li"><span>Este cômodo</span><b id="m"></b></div><div class="li" id="lt" hidden><span>Somando tudo</span><b id="s"></b></div><button class="bt" id="mais" type="button">Somar mais um cômodo</button></div>
+<button class="bt s" id="zera" type="button" hidden>Começar de novo</button></div>
+<h2>Como a conta é feita</h2><ul><li><b>Parede:</b> duas vezes largura mais comprimento, vezes a altura, menos 1,7 m² por porta e 1,2 m² por janela.</li><li><b>Rendimento:</b> por demão, a lata de 18 litros entra como 180 m² na premium, 160 na standard e 140 na econômica. São médias. O número que vale está na lata.</li><li><b>Sobra:</b> 10%, para retoque e perda no rolo.</li></ul>
+<h2>Quando comprar mais</h2><ul><li><b>Trocar cor escura por clara,</b> ou usar vermelho, amarelo e laranja: conte 3 ou 4 demãos.</li><li><b>Reboco novo:</b> passe selador antes. Sem ele a parede bebe a primeira demão.</li><li><b>Parede esfarelando ou caiada:</b> fundo preparador primeiro.</li></ul>
+<h2>Vai pintar para um cliente?</h2><p>No orçamento, escreva quem compra a tinta e mande a quantidade junto. O botão abaixo leva a quantidade calculada para o orçamento.</p><p><a class="bt" id="ir" data-orc href="/orcamento/?rapido=1">Fazer o orçamento com essa tinta</a></p>
+<h2>Perguntas frequentes</h2>
+<h3>Quantos m² rende uma lata de 18 litros?</h3><p style="margin-top:4px">Depende da tinta e da parede. Como média, entre 140 e 180 m² por demão. Para duas demãos, divida por dois. Confira o rendimento na embalagem.</p><h3>Preciso descontar portas e janelas?</h3><p style="margin-top:4px">Em cômodo pequeno faz diferença. A calculadora desconta 1,7 m² por porta e 1,2 m² por janela.</p><h3>Melhor comprar lata ou galões?</h3><p style="margin-top:4px">A calculadora troca por uma lata quando seriam 4 galões ou mais, porque a lata costuma compensar. Compare os preços na loja.</p>
+<h2>Outras ferramentas grátis</h2><div class="ou"><a href="/quanto-cobrar-pintura/"><b>Quanto cobrar pela pintura?</b><br><span class="no">Dias, ajudante e gastos: veja o preço e o seu valor mínimo.</span></a><a href="/diaria-de-pintor/"><b>Calcular a minha diária</b><br><span class="no">Pelo que você gasta e quer ganhar no mês.</span></a><a href="/modelo-orcamento-pintura/"><b>Modelo de orçamento</b><br><span class="no">O que não pode faltar, pronto para copiar.</span></a></div>
+</main>
+<footer><a href="/">Na Bucha</a><a href="/ajuda/">Como funciona</a><a href="/privacidade.html">Privacidade</a><a href="#" data-coment="calculadora-de-tinta">Achou um erro?</a></footer>
+<script>
+(function(){
+const $=i=>document.getElementById(i),R=window.nbReg||{ev(){}};
+const num=v=>{let s=String(v||'').replace(/[^0-9.,]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s);return isFinite(n)&&n>0?n:0};
+const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}),dd=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1});
+const pag=location.pathname.split('/')[1];let usou=false;
+document.querySelectorAll('.calc input,.calc select').forEach(e=>e.addEventListener('input',()=>{if(!usou){usou=true;R.ev('calc-usou','',true)}conta()}));
+document.addEventListener('click',e=>{const a=e.target.closest('[data-orc]');if(a)R.ev('calc-virou-orcamento',pag)});
+const leva=(id,o)=>{const p=new URLSearchParams({rapido:1,utm_source:'site_'+pag.replace(/-/g,'_')});Object.entries(o).forEach(([k,v])=>{if(v)p.set(k,String(Math.round(v*100)/100).replace('.',','))});$(id).href='/orcamento/?'+p};
+let soma=0;const latas=(a,cru)=>{const u=a*(+$('k').value)/(+$('li').value)*1.1;let g=Math.floor(u+1e-9),p=Math.ceil((u-g)/.2-1e-9);if(p>=4){g++;p=0}if(!g&&!p)p=1;if(cru)return{lt:g,ga:p};return[g?g+(g>1?' latas':' lata')+' de 18 L':'',p?p+(p>1?' galões':' galão')+' de 3,6 L':''].filter(Boolean).join(' e ')};
+function area(){const w=num($('w').value),c=num($('c').value),h=num($('h').value);if(!(w&&c&&h))return 0;return Math.max(0,2*(w+c)*h-$('po').value*1.7-$('ja').value*1.2)+($('te').checked?w*c:0)}
+function conta(){const a=area();$('res').hidden=!(a+soma);if(!(a+soma))return;$('t').textContent=latas(a+soma);$('m').textContent=dd(a)+' m²';$('lt').hidden=!soma;$('s').textContent=dd(a+soma)+' m²';$('zera').hidden=!soma;$('mais').disabled=!a;leva('ir',{m2:a+soma,...latas(a+soma,1)})}
+$('mais').addEventListener('click',()=>{soma+=area();$('w').value='';$('c').value='';conta();$('w').focus()});$('zera').addEventListener('click',()=>{soma=0;conta()});conta();
+})();
+</script>
+</body>
+</html>
