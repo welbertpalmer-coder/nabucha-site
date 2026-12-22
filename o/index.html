@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://hello-world-black-sun-acbf.contato-nabucha.workers.dev; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0D1A3D">
+<title>Orçamento de pintura</title>
+<meta property="og:title" content="Seu orçamento de pintura">
+<meta property="og:description" content="Toque para ver e aprovar.">
+<meta property="og:image" content="https://nabucha.com.br/img/capa-orcamento.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:500 16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#0D1A3D;background:#F4F1EA;padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+main{max-width:600px;margin:0 auto}
+header{background:#0D1A3D;color:#fff;padding:24px 20px;display:flex;justify-content:space-between;gap:16px;border-bottom:4px solid #1F3BFF}
+h1{font-size:22px;line-height:1.2}header p{font-size:14px;opacity:.9;margin-top:4px}
+.n{text-align:right;font-size:13px;white-space:nowrap}.n b{display:block;color:#C8FF2F;font-size:16px}
+.folha{background:#fff;padding:20px;display:grid;gap:20px}
+h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#475569;margin-bottom:6px}
+.l{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid #E2E8F0}.l span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.t{background:#C8FF2F;border-radius:14px;padding:16px;display:flex;justify-content:space-between;align-items:baseline;font-weight:700}.t strong{font-size:26px;font-variant-numeric:tabular-nums}
+.av{background:#FEF3C7;color:#78350F;padding:12px 20px;font-weight:600}
+.pe{padding:20px;font-size:13px;color:#475569;text-align:center}.pe a{color:#1428B8;font-weight:700;display:inline-block;padding:12px 4px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E2E8F0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+.bar div{max-width:568px;margin:0 auto;display:grid;gap:8px}
+.bar a{display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:14px;font-weight:700;font-size:17px;text-decoration:none}
+.ok{background:#1F3BFF;color:#fff}.du{color:#0D1A3D;border:1.5px solid #CBD5E1;min-height:48px!important;font-size:15px!important}
+a:focus-visible{outline:3px solid #1F3BFF;outline-offset:2px}
+.erro{padding:60px 24px;text-align:center}.erro h1{margin-bottom:10px}
+@media print{.bar,.pe a{display:none}body{background:#fff;padding:0}}
+</style>
+</head>
+<body>
+<main id="m"><p class="erro">Abrindo o orçamento…</p></main>
+<div class="bar" id="bar" hidden><div><a class="ok" id="ok" target="_blank" rel="noopener">Aprovar orçamento</a><a class="du" id="du" target="_blank" rel="noopener">Tenho uma dúvida</a></div></div>
+<script src="/registro.js"></script>
+<script>
+// Página que o cliente abre. O orçamento está no próprio endereço, depois do "#": nada é guardado nem enviado para o servidor.
+(async function(){
+  const $=id=>document.getElementById(id),R=window.nbReg||{ev(){},erro(){}};
+  const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const brl=n=>(Number(n)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  const ruim=()=>{$('m').innerHTML='<div class="erro"><h1>Não deu para abrir este orçamento</h1><p>O link pode ter chegado cortado. Peça para o pintor mandar de novo.</p></div>';$('bar').hidden=true};
+  // Descompacta em qualquer celular (iPhone antigo não tem a função pronta). Formato deflate, RFC 1951.
+  function infla(b){let p=0,bb=0,bn=0;const o=[],bit=n=>{while(bn<n){if(p>=b.length)throw 0;bb|=b[p++]<<bn;bn+=8}const v=bb&(1<<n)-1;bb>>>=n;bn-=n;return v};
+    const arv=l=>{const c=new Array(16).fill(0),f=[0],s=[];l.forEach(x=>c[x]++);c[0]=0;for(let i=1;i<16;i++)f[i]=(f[i-1]||0)+c[i-1];l.forEach((x,i)=>{if(x)s[f[x]++]=i});return{c,s}};
+    const le=t=>{let k=0,f=0,i=0;for(let n=1;n<16;n++){k|=bit(1);const c=t.c[n];if(k-c<f)return t.s[i+k-f];i+=c;f=f+c<<1;k<<=1}throw 0};
+    const LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],LX=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],DX=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13],OR=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+    let fim;do{fim=bit(1);const t=bit(2);let L,D;
+      if(t===0){bb=bn=0;const n=b[p]|b[p+1]<<8;p+=4;if(p+n>b.length)throw 0;for(let i=0;i<n;i++)o.push(b[p++]);continue}
+      if(t===1){L=arv([...Array(288)].map((_,i)=>i<144?8:i<256?9:i<280?7:8));D=arv(Array(30).fill(5))}
+      else if(t===2){const nl=bit(5)+257,nd=bit(5)+1,nc=bit(4)+4,c=Array(19).fill(0);for(let i=0;i<nc;i++)c[OR[i]]=bit(3);const C=arv(c),l=[];while(l.length<nl+nd){const s=le(C);if(s<16)l.push(s);else{const v=s===16?l[l.length-1]:0;let n=s===16?3+bit(2):s===17?3+bit(3):11+bit(7);while(n--)l.push(v)}}L=arv(l.slice(0,nl));D=arv(l.slice(nl))}
+      else throw 0;
+      for(;;){const s=le(L);if(s<256)o.push(s);else if(s===256)break;else{const n=LB[s-257]+bit(LX[s-257]),k=le(D),d=DB[k]+bit(DX[k]);if(d>o.length||o.length>2e5)throw 0;for(let i=0;i<n;i++)o.push(o[o.length-d])}}
+    }while(!fim);return new Uint8Array(o)}
+  async function abrir(){
+    const h=location.hash.slice(1);if(!h){ruim();return}
+    let d;
+    try{const b=Uint8Array.from(atob(h.slice(1).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+      const t=new TextDecoder().decode(h[0]==='1'?infla(b):b);
+      d=JSON.parse(t);if(!Array.isArray(d)||d[0]!==1||!Array.isArray(d[10]))throw 0}catch(x){R.erro('link-cliente','não abriu');ruim();return}
+    const L=x=>Array.isArray(x)?x:[];
+    const [,num,dia,pn,pw,pc,cnpj,cn,cl,amb,itens,mao,mat,total,nao,prazo,pay,gar,val,mats,inc,obs,di]=d;
+    const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dia||''),data=m?m[3]+'/'+m[2]+'/'+m[1]:'';
+    const v=parseInt(val,10),venc=m&&v>0?new Date(+m[1],+m[2]-1,+m[3]+v,23,59):null,passou=venc&&venc<new Date();
+    const sec=(t,c)=>c?`<section><h2>${t}</h2>${c}</section>`:'';
+    const zap=/^\d{10,11}$/.test(pw||'')?'55'+pw:'';
+    $('m').innerHTML=`<header><div><h1>${e(pn)||'Orçamento de pintura'}</h1><p>${[zap?`(${pw.slice(0,2)}) ${pw.slice(2,-4)}-${pw.slice(-4)}`:'',pc].filter(Boolean).map(e).join(' · ')}</p>${cnpj?`<p>CNPJ ${e(cnpj)}</p>`:''}</div><div class="n">Orçamento<b>Nº ${e(num)}</b>${data}</div></header>
+    ${passou?`<p class="av">Este orçamento valia até ${venc.toLocaleDateString('pt-BR')}. Confirme o preço antes de aprovar.</p>`:''}
+    <div class="folha">${sec('Cliente',cn?e(cn)+(cl?'<br>'+e(cl):''):'')}${sec('O que vai ser pintado',e(amb))}
+    <section><h2>O que está incluso</h2>${itens.map(i=>`<div class="l"><span>${e(L(i)[0])}</span><span>${L(i).length>1?brl(i[1]):'✓'}</span></div>`).join('')}<div class="l"><b>Mão de obra ${e(di)}</b><span>${brl(mao)}</span></div>${mat?`<div class="l"><b>Material</b><span>${brl(mat)}</span></div>`:''}</section>
+    <div class="t"><span>Total</span><strong>${brl(total)}</strong></div>
+    ${sec('Não está incluso',L(nao).map(e).join('<br>'))}
+    ${sec(inc?'Material incluso':'Material para comprar',L(mats).map(x=>`<div class="l"><span>${e(L(x)[0])}</span><span>${e(L(x)[1])}</span></div>`).join(''))}
+    ${sec('Condições',[prazo?'Prazo estimado: '+e(prazo)+(prazo==='1'?' dia':' dias'):'',L(pay).length?'Pagamento: '+L(pay).map(e).join(', '):'',gar?'Garantia: '+e(gar):'',venc?'Vale até '+venc.toLocaleDateString('pt-BR'):''].filter(Boolean).join('<br>'))}
+    ${sec('Observação',e(obs))}</div>
+    <p class="pe">Preços e condições são de responsabilidade de quem enviou o orçamento.<br><a href="/?utm_source=cliente_orcamento">Você também é pintor? Faça o seu orçamento grátis</a><br><a href="/privacidade.html">Privacidade</a></p>`;
+    document.title='Orçamento'+(pn?' · '+String(pn).slice(0,60):'');
+    const pri=String(pn||'').trim().split(/\s+/)[0],oi='Oi'+(pri?', '+pri:'')+'! ',wa=t=>'https://wa.me/'+zap+'?text='+encodeURIComponent(t);
+    $('ok').href=wa(oi+(passou?'O orçamento Nº '+num+' ('+brl(total)+') ainda está valendo? Quero aprovar.':'Aprovo o orçamento Nº '+num+', no total de '+brl(total)+'. Quando podemos começar?')+(cn?'\n'+cn:''));
+    $('ok').textContent=passou?'Confirmar preço e aprovar':'Aprovar orçamento';
+    $('du').href=wa(oi+'Vi o orçamento Nº '+num+' e tenho uma dúvida: ');
+    $('bar').hidden=false;R.ev('link-abriu','',true)}
+  $('ok').addEventListener('click',()=>R.ev('link-aprovou'));$('du').addEventListener('click',()=>R.ev('link-duvida'));
+  addEventListener('hashchange',abrir);abrir();
+})();
+</script>
+</body>
+</html>

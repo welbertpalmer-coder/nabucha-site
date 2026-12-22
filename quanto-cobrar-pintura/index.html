@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quanto cobrar pela pintura? Calculadora de mão de obra | Na Bucha</title>
+<meta name="description" content="Calcule quanto cobrar por um serviço de pintura a partir dos dias, da diária, do ajudante e dos gastos. Veja o valor mínimo para não ter prejuízo.">
+<link rel="canonical" href="https://nabucha.com.br/quanto-cobrar-pintura/">
+<meta property="og:title" content="Quanto cobrar pela pintura? Calculadora de mão de obra">
+<meta property="og:description" content="Calcule quanto cobrar por um serviço de pintura a partir dos dias, da diária, do ajudante e dos gastos. Veja o valor mínimo para não ter prejuízo.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nabucha.com.br/quanto-cobrar-pintura/">
+<meta property="og:image" content="https://nabucha.com.br/img/capa-link.png">
+<meta name="theme-color" content="#1F3BFF">
+<link rel="icon" href="/orcamento/icones/icone-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@800&display=swap">
+<style>*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+:root{--c:#1F3BFF;--l:#C8FF2F;--n:#0D1A3D;--g:#F4F1EA;--a:#475569;--b:#CBD5E1}
+body{font:400 17px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--n);background:var(--g)}
+header{background:var(--c)}header div,main,footer{max-width:720px;margin:0 auto;padding-left:20px;padding-right:20px}
+header div{display:flex;justify-content:space-between;align-items:center;min-height:60px}header a{color:#fff;text-decoration:none;font-weight:700}
+header .m{font:800 20px "Plus Jakarta Sans",system-ui,sans-serif;display:flex;gap:8px;align-items:center}header .m svg{height:20px;width:auto}
+header .o{font-size:15px;min-height:44px;display:inline-flex;align-items:center}
+main{padding-top:26px;padding-bottom:40px}
+h1,h2{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;line-height:1.18;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(27px,7.6vw,40px)}h2{font-size:23px;margin:38px 0 10px}h3{font-size:17px;margin:18px 0 4px}
+p,ul,ol{margin-top:10px}ul,ol{padding-left:22px}li{margin-top:6px}main a{color:#1428B8;font-weight:600}
+.lead{font-size:18px;color:var(--a)}
+.calc{background:#fff;border-radius:20px;padding:18px;margin-top:20px;display:grid;gap:14px;box-shadow:0 4px 16px rgba(13,26,61,.07)}
+.r{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+label{font-size:15px;font-weight:600;display:grid;gap:5px}
+input,select{font:600 18px Inter,system-ui,sans-serif;color:var(--n);width:100%;min-height:52px;border:1.5px solid var(--b);border-radius:12px;padding:0 14px;background:#fff}
+input:focus,select:focus{outline:3px solid rgba(31,59,255,.25);border-color:var(--c)}
+.x{display:flex;align-items:center;gap:10px;min-height:44px}.x input{width:24px;min-height:24px}
+.res{background:var(--n);color:#fff;border-radius:16px;padding:16px;display:grid;gap:8px}.res[hidden]{display:none}
+.res .g{font:800 32px "Plus Jakarta Sans",system-ui,sans-serif;color:var(--l);font-variant-numeric:tabular-nums;line-height:1.15}
+.res .li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid rgba(255,255,255,.18);padding-top:8px;font-variant-numeric:tabular-nums}
+.bt{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:14px;background:var(--c);color:#fff!important;font-weight:700;font-size:17px;text-decoration:none;border:0;width:100%;cursor:pointer;font-family:inherit;text-align:center;padding:0 14px}
+.bt.s{background:#fff;color:var(--n)!important;border:1.5px solid var(--b)}.res .bt{background:var(--l);color:var(--n)!important}
+a:focus-visible,button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.tb{overflow-x:auto;margin-top:12px}table{border-collapse:collapse;width:100%;background:#fff;border-radius:14px;overflow:hidden;font-size:16px}th,td{text-align:left;padding:11px 14px;border-bottom:1px solid #E2E8F0;vertical-align:top}th{background:#EEF2FF;font-size:14px}
+.no{font-size:14px;color:var(--a)}
+pre{white-space:pre-wrap;background:#fff;border-radius:16px;padding:18px;font:16px/1.55 Inter,system-ui,sans-serif;margin-top:14px;box-shadow:0 4px 16px rgba(13,26,61,.07)}
+.ou{display:grid;gap:10px;margin-top:12px}.ou a{display:block;background:#fff;border-radius:14px;padding:14px 16px;text-decoration:none}
+footer{padding-top:20px;padding-bottom:40px;font-size:14px;color:var(--a)}footer a{color:var(--a);display:inline-block;padding:10px 12px 10px 0}
+@media(max-width:360px){.r{grid-template-columns:1fr}}</style>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Vale a pena cobrar por diária?", "acceptedAnswer": {"@type": "Answer", "text": "Vale para serviço pequeno ou difícil de medir. O risco é a obra atrasar e o combinado não prever isso. Por isso some dias para imprevisto ou deixe escrito quantas diárias estão no preço."}}, {"@type": "Question", "name": "O material entra no preço?", "acceptedAnswer": {"@type": "Answer", "text": "Pode entrar ou ficar com o cliente. O importante é o orçamento dizer qual dos dois. Se você fornece, cobre o material separado da mão de obra."}}, {"@type": "Question", "name": "Como cobrar o ajudante?", "acceptedAnswer": {"@type": "Answer", "text": "Some a diária dele nos dias de serviço e também nos dias de imprevisto, porque ele recebe do mesmo jeito."}}]}, {"@context": "https://schema.org", "@type": "WebApplication", "name": "Quanto cobrar pela pintura?", "url": "https://nabucha.com.br/quanto-cobrar-pintura/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "inLanguage": "pt-BR", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"}}]</script>
+<script src="/registro.js"></script>
+</head>
+<body>
+<!-- Gerada por ferramentas/gerar-paginas.py: mude lá, não aqui. -->
+<header><div><a class="m" href="/"><svg viewBox="-2 2 204 96" fill="#C8FF2E" aria-hidden="true"><rect x="0" y="18" width="14" height="64" rx="6"/><rect x="8" y="38" width="170" height="24" rx="10"/><rect x="22" y="27" width="26" height="46" rx="11"/><rect x="56" y="8" width="26" height="84" rx="11"/><rect x="90" y="19" width="26" height="62" rx="11"/><rect x="124" y="8" width="26" height="84" rx="11"/><rect x="158" y="27" width="26" height="46" rx="11"/><path d="M176 38 Q200 44 200 50 Q200 56 176 62 Z"/></svg>Na Bucha</a><a class="o" href="/orcamento/?rapido=1&amp;utm_source=site_topo" data-orc>Fazer orçamento</a></div></header>
+<main>
+<h1>Quanto cobrar pela pintura?</h1><p class="lead">Preço bom paga os dias de serviço, o ajudante, os gastos e o dia de chuva, e ainda sobra. Faça a conta aqui.</p>
+<p class="no">Os números já vêm com um exemplo. Troque pelos seus.</p><div class="calc"><div class="r"><label>Dias de serviço<input id="d" inputmode="decimal" value="4"></label><label>Sua diária (R$)<input id="p" inputmode="decimal" value="300"></label></div>
+<div class="r"><label>Ajudantes<select id="n"><option>0</option><option>1</option><option>2</option><option>3</option></select></label><label>Diária do ajudante (R$)<input id="a" inputmode="decimal" value="180"></label></div>
+<div class="r"><label>Outros gastos da obra (R$)<input id="o" inputmode="decimal" placeholder="Comida, combustível"></label><label>Quanto quer ganhar em cima<select id="l"><option value="15">15%, serviço simples</option><option value="20" selected>20%, normal</option><option value="30">30%, alto padrão</option></select></label></div>
+<div class="res" id="res" aria-live="polite"><span>Preço sugerido da mão de obra</span><span class="g" id="t"></span><div class="li"><span>Seu valor mínimo</span><b id="m"></b></div><div class="li"><span>Cobrando só os dias</span><b id="s"></b></div><p id="tx" style="margin:0"></p><a class="bt" id="ir" data-orc href="/orcamento/?rapido=1">Montar o orçamento com esse valor</a></div></div>
+<h2>Como a conta é feita</h2><ol><li><b>Dias para imprevisto.</b> Chuva, secagem, cliente que não liberou a casa. A calculadora soma 15% dos dias, com 1 dia no mínimo.</li><li><b>Valor mínimo.</b> Dias de serviço mais os de imprevisto, vezes o custo do dia (você e os ajudantes), mais os gastos da obra. Abaixo disso, se a obra atrasar, você paga para trabalhar.</li><li><b>Preço.</b> O mínimo mais a porcentagem que você quer ganhar. É dela que sai o desconto, se o cliente pedir.</li></ol>
+<h2>E o preço por m²?</h2><p>Muita gente cobra por metro. As faixas publicadas em 2026 variam bastante. Só a mão de obra:</p>
+<div class="tb"><table><tr><th>Serviço</th><th>Faixa publicada</th><th>Fonte</th></tr><tr><td>Pintura simples, 2 demãos</td><td>R$ 12 a R$ 20 o m²</td><td><a href="https://larpontual.com.br/portal/preco-de-pintor-por-m2" rel="nofollow">Lar Pontual</a> (São Paulo)</td></tr><tr><td>Repintura, parede boa</td><td>R$ 12 a R$ 18 o m²</td><td><a href="https://reparo.app.br/quanto-custa/pintor" rel="nofollow">Reparo</a></td></tr><tr><td>Massa corrida e pintura</td><td>R$ 22 a R$ 40 o m²</td><td><a href="https://wmnpinturas.com.br/glossario/quanto-custa-para-passar-massa-corrida-e-pintar/" rel="nofollow">WMN Pinturas</a></td></tr></table></div>
+<p class="no">São referências, não tabela oficial. Cidade, estado da parede, altura e prazo mudam o preço. Consulta em dezembro de 2026.</p>
+<p>Use o metro para comparar e os dias para decidir: divida o total pelos dias. Se der menos que a sua diária, o preço por metro está baixo para aquela obra.</p>
+<h2>O cliente pediu desconto</h2><p>Saiba o seu mínimo antes de responder. Em vez de só baixar o preço, tire alguma coisa do serviço: o teto, uma demão da área de serviço, o material por conta dele. O valor cai e o seu dia continua pago.</p>
+<h2>Perguntas frequentes</h2>
+<h3>Vale a pena cobrar por diária?</h3><p style="margin-top:4px">Vale para serviço pequeno ou difícil de medir. O risco é a obra atrasar e o combinado não prever isso. Por isso some dias para imprevisto ou deixe escrito quantas diárias estão no preço.</p><h3>O material entra no preço?</h3><p style="margin-top:4px">Pode entrar ou ficar com o cliente. O importante é o orçamento dizer qual dos dois. Se você fornece, cobre o material separado da mão de obra.</p><h3>Como cobrar o ajudante?</h3><p style="margin-top:4px">Some a diária dele nos dias de serviço e também nos dias de imprevisto, porque ele recebe do mesmo jeito.</p>
+<h2>Outras ferramentas grátis</h2><div class="ou"><a href="/diaria-de-pintor/"><b>Calcular a minha diária</b><br><span class="no">Pelo que você gasta e quer ganhar no mês.</span></a><a href="/calculadora-de-tinta/"><b>Calculadora de tinta</b><br><span class="no">Quantas latas e galões comprar, por cômodo.</span></a><a href="/modelo-orcamento-pintura/"><b>Modelo de orçamento</b><br><span class="no">O que não pode faltar, pronto para copiar.</span></a></div>
+</main>
+<footer><a href="/">Na Bucha</a><a href="/ajuda/">Como funciona</a><a href="/privacidade.html">Privacidade</a><a href="#" data-coment="quanto-cobrar-pintura">Achou um erro?</a></footer>
+<script>
+(function(){
+const $=i=>document.getElementById(i),R=window.nbReg||{ev(){}};
+const num=v=>{let s=String(v||'').replace(/[^0-9.,]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s);return isFinite(n)&&n>0?n:0};
+const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}),dd=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1});
+const pag=location.pathname.split('/')[1];let usou=false;
+document.querySelectorAll('.calc input,.calc select').forEach(e=>e.addEventListener('input',()=>{if(!usou){usou=true;R.ev('calc-usou','',true)}conta()}));
+document.addEventListener('click',e=>{const a=e.target.closest('[data-orc]');if(a)R.ev('calc-virou-orcamento',pag)});
+const leva=(id,o)=>{const p=new URLSearchParams({rapido:1,utm_source:'site_'+pag.replace(/-/g,'_')});Object.entries(o).forEach(([k,v])=>{if(v)p.set(k,String(Math.round(v*100)/100).replace('.',','))});$(id).href='/orcamento/?'+p};
+function conta(){const d=num($('d').value),p=num($('p').value),n=+$('n').value,a=num($('a').value),o=num($('o').value),l=+$('l').value;$('res').hidden=!(d&&p);if(!(d&&p))return;
+const e=Math.max(1,Math.ceil(d*.15)),dia=p+n*a,min=(d+e)*dia+o,pr=min*(1+l/100);$('t').textContent=brl(pr);$('m').textContent=brl(min);$('s').textContent=brl(d*dia);
+$('tx').textContent='Sobram '+brl(pr-min)+' se usar o'+(e>1?'s '+e+' dias':' dia')+' de imprevisto, e '+brl(pr-d*dia-o)+' se não atrasar.';leva('ir',{valor:Math.round(pr),prazo:Math.ceil(d+e),dias:d,diaria:p,ajud:n,ajudante:n?a:0})}conta();
+})();
+</script>
+</body>
+</html>

@@ -24,7 +24,7 @@ with sync_playwright() as p:
     vis=lambda sel: pg.is_visible(sel)
     ok(vis('#entrada') and not vis('#voz') and not vis('#c-nome') and not vis('#rooms-card') and not vis('#next'),'começo: só a escolha falar / na mão')
     pg.click('[data-entrada="mao"] >> nth=0'); pg.wait_for_timeout(300)
-    ok(not vis('#entrada') and not vis('#voz') and not vis('#c-nome') and vis('#rooms-card') and vis('#jeito-res') and vis('#next'),'na mão: cômodos, dias e cobrança no passo 1 (cliente vai na revisão), sem áudio')
+    ok(not vis('#entrada') and not vis('#voz') and not vis('#c-nome') and vis('#slot1') and vis('#jeito-res') and vis('#next'),'na mão: dias e cobrança no passo 1 (cliente vai na revisão), sem áudio')
     pg.evaluate('localStorage.clear()'); pg.reload()
     antes=pg.locator('.room').count(); nome0=pg.input_value('#c-nome')
     # falar: já começa a gravar
@@ -56,12 +56,9 @@ with sync_playwright() as p:
     # digitar medida tira o vermelho
     cz=pg.locator('.room.falta'); cz.locator('[data-f="l"]').fill('3'); cz.locator('[data-f="c"]').fill('2,5')
     ok(pg.locator('.room.falta').count()==0,'medida digitada tira o vermelho')
-    pg.screenshot(path='/home/claude/testes/voz-feito.png',full_page=False)
-    av=pg.locator('[data-usar-dias]')
-    ok(av.count()==1,'aviso de dias quando o número dito destoa da conta')
-    sug=pg.evaluate("document.querySelector('[data-usar-dias]').textContent")
-    av.click(); pg.wait_for_timeout(200)
-    ok(pg.locator('[data-usar-dias]').count()==0 and pg.input_value('#dias') in sug,'Usar dias aplica a sugestão '+sug)
+
+    # 28/11: na diária as medidas não mexem nos dias; o aviso só existe no m²
+    ok(pg.locator('[data-usar-dias]').count()==0,'na diária, vale o número de dias que ele falou')
     # desfazer
     pg.click('#voz-desfazer'); pg.wait_for_timeout(500)
     ok(pg.locator('.room').count()==antes and pg.input_value('#c-nome')==nome0,'Desfazer volta como estava')
@@ -81,24 +78,24 @@ with sync_playwright() as p:
     # sem rolagem lateral e alvo de toque
     ok(pg.evaluate('document.documentElement.scrollWidth<=390'),'sem rolagem lateral em 390px')
     ok(pg.evaluate("document.querySelector('#voz-mais').getBoundingClientRect().height>=44"),'botão com 44px ou mais')
-    pg.screenshot(path='/home/claude/testes/voz-pronto.png')
+
     # passo 3: lucro com 'Outro'
     pg2=ctx.new_page(); pg2.on('pageerror',lambda e:erros.append(str(e)))
     pg2.route(re.compile(r'fonts\.g'),lambda r:r.abort())
     pg2.goto('http://localhost:8080/orcamento/'); pg2.evaluate('localStorage.clear()'); pg2.reload()
-    pg2.click('#entrada [data-entrada="mao"]'); pg2.fill('#dias','3'); pg2.click('#next'); pg2.click('#next'); pg2.wait_for_timeout(300)
+    pg2.click('#entrada [data-entrada="mao"]'); pg2.click('[data-jeito-abrir]'); pg2.click('#jeito [data-jeito="custo"]'); pg2.fill('#dias','3'); pg2.click('#next'); pg2.click('#next'); pg2.wait_for_timeout(300)
     ok(not pg2.is_visible('#lucro') and pg2.locator('#lucro-chips .chip.on').count()==1,'lucro: chips sem campo repetido')
     pg2.click('#lucro-chips [data-lucro="outro"]'); ok(pg2.is_visible('#lucro'),'Outro abre o campo do lucro')
     t0=pg2.inner_text('#total'); pg2.fill('#lucro','35'); pg2.wait_for_timeout(200); ok(pg2.inner_text('#total')!=t0,'lucro 35% muda o total')
     pg2.click('#lucro-chips [data-lucro="20"]'); ok(not pg2.is_visible('#lucro'),'voltar para 20% esconde o campo')
     # Meus preços: essencial visível, resto recolhido; digitar diária com vírgula
-    pg2.click('#tab-cfg'); ok(pg2.is_visible('#cfg-diaria') and not pg2.is_visible('#cfg-svcs'),'Meus preços: essencial aberto, resto recolhido')
+    pg2.click('#ref-precos [data-cfg]'); ok(pg2.is_visible('#cfg-diaria') and not pg2.is_visible('#cfg-svcs'),'Meus preços: essencial aberto, resto recolhido')
     pg2.fill('#cfg-diaria','1.234,56'); pg2.wait_for_timeout(200)
     ok(pg2.evaluate("JSON.parse(localStorage.getItem('nabucha-proto-v5')).C.diaria")=='1.234,56','diária com vírgula salva')
     # alvos de toque
     peq=pg2.evaluate('''[...document.querySelectorAll('button,.chip,summary,a')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<44).map(e=>(e.id||e.className||e.tagName)+':'+Math.round(e.getBoundingClientRect().height)).slice(0,8)''')
     ok(not peq,'Meus preços: todos os toques com 44px ou mais '+str(peq))
-    pg2.click('#tab-orc'); pg2.wait_for_timeout(200)
+    pg2.click('#next'); pg2.wait_for_timeout(200)
     peq=pg2.evaluate('''[...document.querySelectorAll('button,.chip,summary,a')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<44).map(e=>(e.id||e.className||e.tagName)+':'+Math.round(e.getBoundingClientRect().height)).slice(0,8)''')
     ok(not peq,'Revisão: todos os toques com 44px ou mais '+str(peq))
     b.close()

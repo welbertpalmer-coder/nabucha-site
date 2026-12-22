@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8089/orcamento/'); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(800)
     pg.click('#entrada [data-entrada="mao"]'); pg.wait_for_timeout(300)
     # 24/11: o cliente fica na revisão (passo 3); no passo 1 entram os cômodos
-    pg.click('#add-room [data-add="Sala"]'); pg.fill('[data-room] [data-f="l"]','4'); pg.fill('[data-room] [data-f="c"]','5')
+    pg.fill('#dias','3')
     for i in range(2): pg.click('#next'); pg.wait_for_timeout(400)
     pg.fill('#c-nome','Dona Marta')
     pg.evaluate("document.querySelector('#c-whats').closest('details').open=true"); pg.fill('#c-whats','(37) 99999-1234'); pg.fill('#c-local','Centro')

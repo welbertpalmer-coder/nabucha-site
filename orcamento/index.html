@@ -346,13 +346,14 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
     <section id="p1" style="display:flex;flex-direction:column;gap:14px">
       <div class="card entrada" id="entrada" hidden>
         <div class="ola"><span class="tr-mini" id="ola-trena"></span><div><h2>Bora orçar?</h2><p class="hint">Orçamento pronto para o WhatsApp em minutos.</p></div></div>
-        <button class="mic" id="ver-exemplo">Ver um exemplo em 10 segundos</button>
-        <button class="sec" data-entrada="mao">Começar meu orçamento</button>
+        <button class="mic" data-entrada="rap">Fazer meu orçamento</button>
+        <button class="sec" id="ver-exemplo">Ver um exemplo pronto</button>
         <button class="sec" id="ent-obra">Acompanhar uma obra</button>
         <button class="ter" id="voz-link" data-entrada="voz"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> Prefiro gravar um áudio</button>
         <p class="hint" id="voz-iab" hidden style="text-align:center">Para gravar áudio, abra no Chrome ou Safari (três pontinhos › Abrir no navegador).</p>
         <label class="ter" id="voz-arq-l" style="display:flex;align-items:center;justify-content:center;min-height:48px;cursor:pointer;font-weight:700">Enviar áudio do celular<input type="file" id="voz-arq" accept="audio/*,.ogg,.opus,.m4a,.mp3" style="position:absolute;opacity:0;width:1px;height:1px"></label>
         <a class="sec" id="iab-chrome" hidden style="display:none;align-items:center;justify-content:center;text-decoration:none">Abrir no Chrome para gravar</a>
+        <button class="ter" data-entrada="mao">Orçamento completo: medidas, m² e tinta</button>
         <p class="hint rodape"><a href="../ajuda/">Como funciona?</a></p>
         <button class="sec" id="instalar" hidden style="display:none;align-items:center;justify-content:center;gap:8px">Instalar o app no celular</button>
         <p class="hint" id="instalar-ios" hidden>Para ter o Na Bucha na tela do iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início".</p>
@@ -373,6 +374,52 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
         <div id="voz-res" data-v="feito erro" aria-live="polite"></div>
         <div class="row2" data-v="feito"><button class="sec" id="voz-desfazer">Desfazer</button><button class="mic" id="voz-mais"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> Gravar mais</button></div>
         <div class="voz-links"><button class="link" id="voz-mao" data-entrada="mao">Prefiro preencher na mão</button><button class="link" id="voz-todos" data-entrada="mao">Ver todos os campos</button></div>
+      </div>
+      <div id="rap" style="display:flex;flex-direction:column;gap:14px" hidden>
+        <div class="card">
+          <h2>Para quem é o orçamento?</h2>
+          <label>Nome do cliente<input id="rq-nome" autocomplete="off" placeholder="Ex.: Dona Marta"></label>
+          <label>WhatsApp do cliente (opcional)<input id="rq-whats" inputmode="tel" autocomplete="off"></label>
+        </div>
+        <div class="card">
+          <h2>O que vai pintar?</h2>
+          <div class="chips" id="rq-amb"></div>
+          <label>Detalhe (opcional)<input id="rq-amb-tx" autocomplete="off" maxlength="120" placeholder="Ex.: 2 quartos, só as paredes"></label>
+        </div>
+        <div class="card">
+          <h2>Quanto vai cobrar?</h2>
+          <div class="seg" role="group" aria-label="Jeito de cobrar"><button data-rq-modo="diaria">Por diária</button><button data-rq-modo="fechado">Preço fechado</button></div>
+          <div id="rq-di" style="display:flex;flex-direction:column;gap:12px">
+            <div class="row"><label>Dias de serviço<input id="rq-dias" inputmode="decimal" placeholder="Ex.: 3"></label><label class="money">Sua diária<input id="rq-diaria" inputmode="decimal"></label></div>
+            <div class="step" style="min-height:44px">Ajudantes <button data-rq-aj="-1" aria-label="Menos um ajudante">−</button><span id="rq-aj">0</span><button data-rq-aj="1" aria-label="Mais um ajudante">+</button></div>
+            <label class="money" id="rq-ajd-l">Diária do ajudante<input id="rq-ajd" inputmode="decimal"></label>
+          </div>
+          <label class="money" id="rq-fe-l">Valor da mão de obra<input id="rq-fe" inputmode="decimal" placeholder="Ex.: 1.500"></label>
+          <p class="hint" id="rq-ex">R$ 300 é só um valor de exemplo. Troque pela sua diária.</p>
+          <p class="verdict" id="rq-aviso"></p>
+          <button class="link" id="rq-folga" style="align-self:flex-start;text-align:left" hidden></button>
+        </div>
+        <div class="card">
+          <h2>Material</h2>
+          <div class="seg" role="group" aria-label="Material"><button data-rq-mat="0">Cliente compra</button><button data-rq-mat="1">Eu forneço</button></div>
+          <label class="money" id="rq-mat-l">Valor do material<input id="rq-mat" inputmode="decimal"></label>
+        </div>
+        <div class="card">
+          <details id="rq-sv-d"><summary>Massa, textura, demãos <span id="rq-sv-s">2 demãos</span></summary><div class="in">
+            <div class="step" style="min-height:44px">Demãos <button data-rq-dem="-1" aria-label="Menos uma demão">−</button><span id="rq-dem">2</span><button data-rq-dem="1" aria-label="Mais uma demão">+</button></div>
+            <p class="hint">Também faz parte do serviço:</p><div class="chips" id="rq-sv"></div>
+          </div></details>
+          <details><summary>O que fica de fora <span id="rq-fora-s">Opcional</span></summary><div class="in">
+            <p class="hint">Sai escrito no orçamento. Evita a conversa de "achei que estava incluído".</p><div class="chips" id="rq-fora"></div>
+          </div></details>
+        </div>
+        <div class="card" id="rq-ass">
+          <h2>Quem assina?</h2>
+          <p class="hint">Sai no topo do orçamento. Só precisa preencher uma vez.</p>
+          <label>Seu nome ou da sua empresa<input id="rq-pnome" autocomplete="name"></label>
+          <label>Seu WhatsApp<input id="rq-pwhats" inputmode="tel" autocomplete="tel"></label>
+        </div>
+        <button class="link" id="rq-completo" style="align-self:center">Medir os cômodos e calcular a tinta</button>
       </div>
       <div class="card">
         <h2 id="jeito-h">Como vai cobrar este serviço?</h2>
@@ -504,6 +551,11 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
         </details>
       </div>
       <div class="card">
+        <h2>O combinado</h2>
+        <label>O que vai ser pintado (opcional)<input id="p3-amb" autocomplete="off" maxlength="120" placeholder="Ex.: sala e 2 quartos, só as paredes"></label>
+        <p class="hint">O que fica de fora: sai escrito no orçamento.</p><div class="chips" id="p3-fora"></div>
+      </div>
+      <div class="card">
         <h2>Condições</h2>
         <div class="row">
           <label>Prazo (dias)<input id="prazo" inputmode="numeric"></label>
@@ -559,6 +611,14 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
         <label>Seu WhatsApp<input id="p-whats" inputmode="tel" autocomplete="tel"></label>
         <label>Cidade<input id="p-cidade" autocomplete="address-level2"></label>
       </div>
+      <details id="det-pix"><summary>Chave Pix <span>Opcional</span></summary>
+        <div class="in">
+          <p class="hint">Vai junto nas mensagens de cobrança, com o valor certo. O dinheiro cai direto na sua conta.</p>
+          <label>Tipo da chave<select id="p-pixt"><option value="cel">Celular</option><option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="email">E-mail</option><option value="alea">Aleatória</option></select></label>
+          <label>Sua chave<input id="p-pix" autocomplete="off"></label>
+          <p class="hint" id="p-pix-m"></p>
+        </div>
+      </details>
       <details id="det-logo"><summary>Logo e CNPJ <span>Opcional</span></summary>
         <div class="in">
           <label>CNPJ ou MEI<input id="p-cnpj" inputmode="numeric" autocomplete="off" placeholder="00.000.000/0001-00"></label>
@@ -631,22 +691,27 @@ details .in{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 <div class="sheet-wrap" id="sheet-wrap" hidden>
   <div class="sheet-col">
     <p class="ex-tag" id="ex-dica" hidden>Exemplo: é assim que o seu cliente recebe. Os botões de envio ficam aqui embaixo.</p>
+    <div class="card" id="assina" hidden><h2>Falta o seu nome no orçamento</h2>
+      <label>Seu nome ou da sua empresa<input id="as-nome" autocomplete="name"></label>
+      <label>Seu WhatsApp<input id="as-whats" inputmode="tel" autocomplete="tel"></label>
+      <p class="hint">Com o seu WhatsApp, o cliente aprova com um toque.</p></div>
     <div class="sheet" id="sheet"></div>
     <div class="pos">
       <div class="ex-bar" id="ex-bar" hidden><b>Isto é um exemplo.</b><span>O seu sai igual, com o seu nome e os seus preços.</span><button class="mic" id="ex-fazer">Fazer o meu agora</button><button class="link" id="ex-voltar" style="min-height:44px">Voltar</button></div>
       <div class="festa" id="festa" hidden><span class="tr-mini" id="festa-trena"></span><div><h3>Mandou! Agora é fechar.</h3><p>Se o cliente pedir desconto, lembra do seu valor mínimo.</p><button class="link" style="color:#C8FF2E" data-coment="pos-envio" data-coment-nota>Dar nota para o Na Bucha</button></div></div>
       <div class="media" id="media" hidden></div>
       <div class="acts-min">
+        <a class="link" id="ver-cli" target="_blank" rel="noopener" hidden>Ver como o cliente recebe</a>
         <button class="link" id="copy">Copiar texto</button>
         <button class="link" id="close">Voltar e editar</button>
         <button class="link" id="novo">Começar novo orçamento</button>
         <button class="link" id="hist-folha">Meus orçamentos</button>
         <button class="link" data-coment="folha">Sugestão ou problema</button>
       </div>
-      <p class="note">Envie agora pelo WhatsApp ou copie o texto pronto.</p>
+      <p class="note" id="nota-env">Envie agora pelo WhatsApp ou copie o texto pronto.</p>
     </div>
     <div class="actions">
-      <div class="envio"><a class="wa" id="wa" href="#" target="_blank" rel="noopener">Texto no WhatsApp</a><button class="pdf" id="pdf">PDF no WhatsApp</button></div>
+      <div class="envio"><a class="wa" id="wa" href="#" target="_blank" rel="noopener">Mandar no WhatsApp</a><button class="pdf" id="pdf">PDF no WhatsApp</button></div>
     </div>
   </div>
 </div>
@@ -775,11 +840,11 @@ const MODOS={custo:'Custos + lucro',diaria:'Por diária',m2:'Por m²',fechado:'E
 function novoOrc(c,exemplo){
   const o={cliente:{nome:'',whats:'',local:''},rooms:[],situs:['repintura'],liso:false,linha:c.linha,sv:{},
     mat:{inclui:false,valor:'',auto:true},modo:c.modo,rep:{},acab:'fosco',diasM:'',erroM:'',ajud:+(c.equipe||0)||0,
-    outros:{alim:'',comb:'',ferr:'',alug:''},medir:false,lucro:c.lucro,fechado:'',prazo:'',prazoAuto:true,entrada:null,vozCampos:null,vozRes:'',validade:c.validade,pay:c.pay.slice(),showMat:c.showMat,obs:'',step:1};
+    outros:{alim:'',comb:'',ferr:'',alug:''},medir:false,amb:[],ambTx:'',fora:[],lucro:c.lucro,fechado:'',prazo:'',prazoAuto:true,entrada:null,vozCampos:null,vozRes:'',validade:c.validade,pay:c.pay.slice(),showMat:c.showMat,obs:'',step:1};
   c.svcs.forEach(s=>o.sv[s.k]={on:false,dem:s.demBase});
   if(exemplo){o.cliente={nome:'Dona Marta (exemplo)',whats:'',local:'Centro'};o.situs=['cor'];
     o.rooms=[sala('Sala','4','5'),sala('Quarto','3','3,5')];
-    o.diasM='3';o.prazo='4'} // exemplo: 3 dias de serviço, prazo com 1 dia de folga (os dias não saem das medidas)
+    o.fora=['Portão e grades'];o.diasM='3';o.prazo='4'} // exemplo: 3 dias de serviço, prazo com 1 dia de folga (os dias não saem das medidas)
   return o;
 }
 function sala(nome,l,c){return{id:id(),nome,modo:'med',l,c,h:'2,80',teto:true,portas:1,janelas:1,ap:'',at:'',aberto:false}}
@@ -933,6 +998,7 @@ function renderP3(){
   $('#lucro-chips').innerHTML=LUCROS.map(([v,t])=>`<button class="chip ${!lucOutro&&num(O.lucro)===num(v)?'on':''}" data-lucro="${v}">${v}%${t?' · '+t:''}</button>`).join('')+`<button class="chip ${lucOutro?'on':''}" data-lucro="outro">Outro</button>`;
   $('#lucro-outro-l').hidden=!lucOutro;
   $('#lucro-box').hidden=O.modo!=='custo';
+  $('#p3-amb').value=ambTxt();$('#p3-fora').innerHTML=FORA.map(x=>`<button class="chip ${(O.fora||[]).includes(x)?'on':''}" data-p3-fora="${esc(x)}" aria-pressed="${(O.fora||[]).includes(x)}">${esc(x)}</button>`).join('');
 }
 const porM2=()=>O.modo==='m2';
 const precisaMed=()=>porM2()||!!O.mat.inclui||!!O.medir||O.rooms.length>0;
@@ -991,7 +1057,7 @@ function renderOrc(){
 
 // ---------- MEUS PREÇOS ----------
 function renderCfg(){
-  renderLogo();$('#p-cnpj').value=C.pintor.cnpj||'';
+  $('#p-pixt').value=C.pintor.pixt||'cel';$('#p-pix').value=C.pintor.pix||'';pixDica();renderLogo();$('#p-cnpj').value=C.pintor.cnpj||'';
   $('#p-nome').value=C.pintor.nome;$('#p-whats').value=C.pintor.whats;$('#p-cidade').value=C.pintor.cidade;
   $('#cfg-svcs').innerHTML=C.svcs.map(s=>`<div class="cfg-svc" data-cs="${s.k}">
     <input class="sv-name" data-cf="nome" value="${esc(s.nome)}" aria-label="Nome do serviço">
@@ -1034,6 +1100,7 @@ function refreshDias(k){
 function refresh(){
   const k=calc();
   if(view==='orc'){
+    if(O.entrada==='rap')avisoRap(k);
     if(O.step===1&&!porM2())refreshDias(k);
     if(O.step===1)refreshMat(k);
     if(O.step===1)O.rooms.forEach(r=>{const a=areas(r);const el=document.querySelector(`[data-area="${r.id}"]`);if(el)el.textContent=`Paredes ${m2(a.p)}`+(a.t?` · Teto ${m2(a.t)}`:'')});
@@ -1068,7 +1135,7 @@ function renderBar(){
   const cfg=view==='cfg';
   $('#back').hidden=cfg||O.step===1;
   $('#cfg-1a').hidden=!(cfg&&window.__precos1);
-  $('#next').textContent=cfg?(window.__precos1?'Confirmar e começar':'Salvar e voltar'):O.step===3?'Ver orçamento':'Avançar';
+  $('#next').textContent=cfg?(window.__precos1?'Confirmar e começar':'Salvar e voltar'):O.step===3||O.entrada==='rap'?'Ver orçamento':'Avançar';
   $('#next').hidden=!cfg&&O.step===1&&(!O.entrada||(O.entrada==='voz'&&!O.vozCampos));
   $('.bar').hidden=(!cfg&&!$('#sheet-wrap').hidden)||(!cfg&&O.step===1&&(!O.entrada||(O.entrada==='voz'&&!O.vozCampos)));
   $('#tab-orc').classList.toggle('on',!cfg);$('#tab-cfg').classList.toggle('on',cfg);
@@ -1195,7 +1262,75 @@ $('#tab-orc').addEventListener('click',()=>show('orc'));
 $('#tab-cfg').addEventListener('click',()=>show('cfg'));
 $('#go-cfg').addEventListener('click',()=>show('cfg'));
 $('#back').addEventListener('click',()=>goStep(O.step-1));
-$('#next').addEventListener('click',()=>{if(view==='cfg'){toast('Preços salvos');show('orc');return}if(O.step<3)goStep(O.step+1);else abrirFolha()});
+$('#next').addEventListener('click',()=>{if(view==='cfg'){toast('Preços salvos');show('orc');return}if(O.entrada==='rap')abrirRapida();else if(O.step<3)goStep(O.step+1);else abrirFolha()});
+
+// ---------- orçamento rápido: tudo em uma tela ----------
+function modoRapido(){O.step=1;rqAss=null;if(O.modo!=='fechado')O.modo='diaria'}
+var rqAss=null; // só some depois que o pintor sai da tela, para não fechar enquanto digita
+function renderRap(){
+  $('#rq-nome').value=O.cliente.nome;$('#rq-whats').value=O.cliente.whats;$('#rq-amb-tx').value=O.ambTx||'';
+  $('#rq-dias').value=O.diasM;$('#rq-diaria').value=C.diaria;$('#rq-ajd').value=C.ajud;$('#rq-fe').value=O.fechado;$('#rq-mat').value=O.mat.valor;
+  if(rqAss===null)rqAss=!((C.pintor.nome||'').trim()&&dig(C.pintor.whats).length>=10);$('#rq-ass').hidden=!rqAss;$('#rq-pnome').value=C.pintor.nome||'';$('#rq-pwhats').value=C.pintor.whats||'';
+  rapPartes()}
+function rapPartes(){const fe=O.modo==='fechado',n=nAjud(),ch=(l,on,d)=>l.map(x=>`<button class="chip ${on(x)?'on':''}" ${d}="${esc(x)}" aria-pressed="${!!on(x)}">${esc(x)}</button>`).join('');
+  $('#rq-amb').innerHTML=ch(AMB,x=>(O.amb||[]).includes(x),'data-rq-amb');$('#rq-fora').innerHTML=ch(FORA,x=>(O.fora||[]).includes(x),'data-rq-fora');
+  $$('[data-rq-modo]').forEach(b=>{const on=(b.dataset.rqModo==='fechado')===fe;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $('#rq-di').style.display=fe?'none':'flex';$('#rq-fe-l').hidden=!fe;$('#rq-aj').textContent=n;$('#rq-ajd-l').hidden=!n;
+  $$('[data-rq-mat]').forEach(b=>{const on=(b.dataset.rqMat==='1')===!!O.mat.inclui;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('#rq-mat-l').hidden=!O.mat.inclui;
+  const dem=st('pint').dem,ex=C.svcs.filter(s=>s.k!=='pint'),on=ex.filter(s=>st(s.k).on);$('#rq-dem').textContent=dem;$('#rq-sv-s').textContent=demTxt(dem)+on.map(s=>', '+s.nome.toLowerCase()).join('');
+  $('#rq-sv').innerHTML=ex.map(s=>`<button class="chip ${st(s.k).on?'on':''}" data-rq-sv="${esc(s.k)}" aria-pressed="${!!st(s.k).on}">${esc(s.nome)}</button>`).join('');
+  $('#rq-fora-s').textContent=(O.fora||[]).length?(O.fora||[]).length+' marcado'+(O.fora.length>1?'s':''):'Opcional'}
+function avisoRap(k){let t='';const dia=k.dPint+k.dAj;
+  if(O.modo==='diaria'&&k.diasU)t=`${dd(k.diasU)} ${k.diasU===1?'dia':'dias'} × ${brl0(dia)}. Se atrasar ${dd(k.erro)} ${k.erro===1?'dia':'dias'} (chuva, secagem), o seu custo vai a <b style="color:inherit">${brl0(k.piso)}</b>.`;
+  $('#rq-aviso').innerHTML=t;$('#rq-ex').hidden=O.modo!=='diaria'||!!C.visto||num(C.diaria)!==300;const fo=O.modo==='diaria'&&k.diasU&&k.mao?Math.round(k.piso*(1+num(C.lucro)/100)):0,bf=$('#rq-folga');bf.hidden=!fo;if(fo){bf.dataset.v=fo;bf.textContent=`Cobrar ${brl0(fo)}: com o imprevisto e ${dd(num(C.lucro))}% de lucro`}
+  const pz=k.diasU+k.erro;if(O.prazoAuto&&O.modo==='diaria')O.prazo=pz?String(Math.ceil(pz)):''}
+function abrirRapida(){const falta=(id,m)=>{toast(m);$(id).focus();$(id).scrollIntoView({block:'center'})};const k=calc();
+  if(!O.cliente.nome.trim())return falta('#rq-nome','Escreva o nome do cliente');
+  if(!ambTxt()&&!O.rooms.length)return falta('#rq-amb-tx','Diga o que vai pintar');
+  if(O.modo==='diaria'&&!k.diasU)return falta('#rq-dias','Diga quantos dias o serviço leva');
+  if(O.modo==='diaria'&&!k.mao)return falta('#rq-diaria','Coloque a sua diária');
+  if(O.modo==='fechado'&&!k.maoFe)return falta('#rq-fe','Digite o valor do serviço');
+  if(O.mat.inclui&&!k.mat)return falta('#rq-mat','Digite o valor do material');
+  if(!(C.pintor.nome||'').trim()){$('#rq-ass').hidden=false;return falta('#rq-pnome','Falta o seu nome')}
+  if(dig(C.pintor.whats).length<10){$('#rq-ass').hidden=false;return falta('#rq-pwhats','Coloque o seu WhatsApp com DDD')}
+  st('pint').on=true;abrirFolha()}
+[['#rq-amb-tx',v=>O.ambTx=v],['#rq-dias',v=>O.diasM=v],['#rq-diaria',v=>{C.diaria=v;C.visto=true}],['#rq-ajd',v=>C.ajud=v],['#rq-fe',v=>O.fechado=v],['#rq-mat',v=>{O.mat.valor=v;O.mat.auto=false}],['#rq-pnome',v=>C.pintor.nome=v],['#rq-pwhats',v=>C.pintor.whats=v]]
+  .forEach(([id,f])=>$(id).addEventListener('input',e=>{f(e.target.value);save();refresh()}));
+// cliente: usa os mesmos campos do orçamento completo, para valer a mesma regra de trocar de cliente
+[['#rq-nome','#c-nome'],['#rq-whats','#c-whats']].forEach(([a,b])=>$(a).addEventListener('input',e=>{const x=$(b);x.value=e.target.value;x.dispatchEvent(new Event('input'))}));
+$('#p3-amb').addEventListener('input',e=>{O.amb=[];O.ambTx=e.target.value;save()});
+$('#p3-fora').addEventListener('click',e=>{const b=e.target.closest('[data-p3-fora]');if(!b)return;const x=b.dataset.p3Fora,l=O.fora||[];O.fora=l.includes(x)?l.filter(y=>y!==x):[...l,x];save();renderP3()});
+$('#rap').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,troca=(l,x)=>l.includes(x)?l.filter(y=>y!==x):[...l,x];
+  if(d.rqAmb){O.amb=troca(O.amb||[],d.rqAmb);O.fora=(O.fora||[]).filter(x=>x!==d.rqAmb)}
+  else if(d.rqFora){O.fora=troca(O.fora||[],d.rqFora);O.amb=(O.amb||[]).filter(x=>x!==d.rqFora)}
+  else if(d.rqModo)O.modo=d.rqModo;
+  else if(d.rqAj){O.ajud=Math.min(10,Math.max(0,nAjud()+ +d.rqAj))}
+  else if(d.rqMat){O.mat.inclui=d.rqMat==='1';O.mat.auto=false}
+  else if(d.rqDem){st('pint').dem=Math.min(6,Math.max(1,st('pint').dem+ +d.rqDem))}
+  else if(d.rqSv){const x=st(d.rqSv);x.on=!x.on;if(x.on&&!x.dem)x.dem=svByK(d.rqSv).demBase||1;if(d.rqSv==='massa')O.liso=x.on}
+  else if(b.id==='rq-folga'){O.modo='fechado';O.fechado=b.dataset.v;$('#rq-fe').value=O.fechado;R.ev('usou-folga')}
+  else if(b.id==='rq-completo'){O.entrada='mao';if(O.mat.inclui&&!num(O.mat.valor))O.mat.auto=true;O.medir=true;R.ev('entrada','rap-completo');save();renderOrc();refresh();window.scrollTo(0,0);return}
+  else return;
+  save();rapPartes();refresh()});
+
+// ---------- Pix copia e cola do pintor (padrão BR Code do Banco Central, montado no celular) ----------
+function chavePix(){const t=C.pintor.pixt||'cel',v=String(C.pintor.pix||'').trim(),n=v.replace(/\D/g,'');
+  if(t==='cel'){const c=n.replace(/^55(?=\d{10,11}$)/,'');return/^[1-9]{2}9\d{8}$/.test(c)?'+55'+c:''}
+  if(t==='cpf')return/^\d{11}$/.test(n)?n:'';if(t==='cnpj'){const c=v.toUpperCase().replace(/[^0-9A-Z]/g,'');return/^[0-9A-Z]{12}\d{2}$/.test(c)?c:''}
+  if(t==='email')return/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)&&v.length<=77?v.toLowerCase():'';
+  return/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v)?v.toLowerCase():''}
+function codigoPix(valor){const ch=chavePix();if(!ch||!(valor>0))return'';
+  const lim=(t,n)=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9 ]/g,' ').replace(/\s+/g,' ').trim().slice(0,n).trim();
+  const c=(i,v)=>i+String(v.length).padStart(2,'0')+v;
+  const s='000201'+c('26',c('00','br.gov.bcb.pix')+c('01',ch))+'52040000'+'5303986'+c('54',valor.toFixed(2))+'5802BR'+c('59',lim(C.pintor.nome,25)||'PINTOR')+c('60',lim(C.pintor.cidade,15)||'BRASIL')+c('62',c('05','***'))+'6304';
+  let r=0xFFFF;for(let i=0;i<s.length;i++){r^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)r=r&0x8000?(r<<1^0x1021)&0xFFFF:r<<1&0xFFFF}
+  return s+r.toString(16).toUpperCase().padStart(4,'0')}
+const pixMsg=v=>{const x=codigoPix(r2(v));return x?`\n\nPix copia e cola de ${brl(v)}:\n${x}`:''};
+function pixDica(){const v=String(C.pintor.pix||'').trim();$('#p-pix-m').innerHTML=!v?'':chavePix()?'Vai como '+$('#p-pixt').selectedOptions[0].textContent.toLowerCase()+': <b>'+esc(chavePix())+'</b>. Antes de usar com cliente, copie um código e veja no app do seu banco se aparece o seu nome.':'<span class="bad">Essa chave não bate com o tipo escolhido. Confira.</span>'}
+$('#p-pixt').addEventListener('change',e=>{C.pintor.pixt=e.target.value;save();pixDica()});
+$('#p-pix').addEventListener('input',e=>{C.pintor.pix=e.target.value;save();pixDica()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pix-copia]');if(!b)return;const c=codigoPix(+b.dataset.pixCopia);if(!c)return;R.ev('pix-copiou');
+  (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Código Pix copiado'),()=>{b.insertAdjacentHTML('afterend',`<textarea readonly rows="4" aria-label="Código Pix">${esc(c)}</textarea>`);b.hidden=true})});
 
 // ---------- folha ----------
 const numero=()=>String(C.num).padStart(4,'0');
@@ -1205,13 +1340,17 @@ function escopo(k){
   k.reps.filter(r=>!r.aviso).forEach(r=>it.push(`Reparo: ${r.nome.toLowerCase()}`));
   return['Proteção e isolamento da área, limpeza ao final',...it];
 }
-function naoIncl(){const n=[];if(!O.mat.inclui)n.push('Material (por conta do cliente)');n.push('Aluguel de equipamento, se precisar');
+const AMB=['Sala','Quarto','Cozinha','Banheiro','Corredor','Casa toda','Fachada','Muro','Portão e grades','Portas e janelas'];
+const FORA=['Teto','Fachada','Muro','Portão e grades','Portas e janelas','Tirar móveis do lugar','Conserto de reboco'];
+const ambTxt=()=>[...(O.amb||[]),String(O.ambTx||'').trim()].filter(Boolean).join(', ');
+function naoIncl(){const n=(O.fora||[]).slice();if(!O.mat.inclui)n.push('Material (por conta do cliente)');n.push('Aluguel de equipamento, se precisar');
   (C.reparos||[]).filter(r=>O.rep[r.k]&&r.aviso).forEach(r=>n.push(`${r.nome}: ${r.txt}`));return n}
-function texto(k){
+function texto(k,link){
   const p=C.pintor,c=O.cliente;const L=[];const m2m=O.modo==='m2';
   L.push(`*Orçamento de pintura* — Nº ${numero()}`);
   if(c.nome)L.push(`Cliente: ${c.nome}${c.local?' ('+c.local+')':''}`);
   if(O.rooms&&O.rooms.length){const amb=O.rooms.map(r=>{const a=areas(r);return (a.p+a.t)>0?`${r.nome||'Cômodo'} (${m2(a.p)} de parede${a.t?' + '+m2(a.t)+' de teto':''})`:(r.nome||'Cômodo')});L.push(`Ambientes: ${amb.join(', ')}`)}
+  if(ambTxt())L.push(`O que vai ser pintado: ${ambTxt()}`);
   L.push('','*Serviço:*');
   if(m2m){k.lines.forEach(l=>L.push(`• ${l.nome} (${demTxt(l.dem)}): ${m2(l.area)} × ${brl(l.preco)} = ${brl(l.sub)}`));
     k.reps.filter(r=>!r.aviso).forEach(r=>L.push(`• Reparo: ${r.nome}: ${brl(num(r.preco))}`))}
@@ -1227,7 +1366,8 @@ function texto(k){
   if(O.showMat&&k.mats.length){L.push('',O.mat.inclui?'*Material incluso:*':'*Material para comprar:*');k.mats.forEach(m=>L.push(`• ${m.mat}: ${m.txt}`))}
   if(O.obs)L.push('',O.obs);
   {const ass=[p.nome,p.whats].filter(x=>(x||'').trim()).join(' · ');if(ass)L.push('',ass);else L.push('')}if(p.cnpj)L.push(`CNPJ ${p.cnpj}`);
-  L.push('Orçamento feito no Na Bucha · nabucha.com.br');
+  if(link)L.push('','*Para ver e aprovar, toque aqui:*',link);
+  else L.push('Orçamento feito no Na Bucha · nabucha.com.br');
   return L.join('\n');
 }
 function sheet(k){
@@ -1241,6 +1381,7 @@ function sheet(k){
   <div class="sh-num">Orçamento<b>Nº ${numero()}</b>${hoje}</div></div>
   <div class="sh-body">
     <div class="sh-sec"><h4>Cliente</h4><strong>${esc(c.nome)||'—'}</strong>${c.local?'<br>'+esc(c.local):''}</div>
+    ${ambTxt()?`<div class="sh-sec"><h4>O que vai ser pintado</h4>${esc(ambTxt())}</div>`:''}
     ${k.P+k.T?`<div class="sh-sec"><h4>Áreas</h4><table class="sh-tab"><tr><th>Cômodo</th><th class="r">Paredes</th><th class="r">Teto</th></tr>${rooms}</table></div>`:''}
     <div class="sh-sec"><h4>${m2m?'Serviços':'O que está incluso'}</h4><table class="sh-tab">${serv}
       ${k.mat?`<tr><td>Material</td><td class="r">${brl(k.mat)}</td></tr>`:''}</table></div>
@@ -1265,19 +1406,36 @@ function abrirFolha(){if($('#sheet-wrap').hidden)marcaVolta();const ex=ehExemplo
   if(O.modo==='fechado'&&!k.maoFe){toast('Digite o valor da mão de obra');return}
   if((O.modo==='diaria'||O.modo==='custo')&&!k.diasU){toast('Diga quantos dias o serviço leva');goStep(1);return}
   if(O.modo!=='m2'&&O.modo!=='fechado'&&!k.mao){toast('Preencha sua diária em Meus preços');return}
-  guardar(false);$('#sheet').innerHTML=sheet(k);
-  const t=encodeURIComponent(texto(k));const ph=String(O.cliente.whats||'').replace(/\D/g,'').replace(/^55/,'');
-  $('#wa').href=ph.length>=10?`https://wa.me/55${ph}?text=${t}`:`https://wa.me/?text=${t}`;
+  $('#toast').hidden=true;guardar(false);pintarFolha(k);
+  $('#assina').hidden=ex||!!((C.pintor.nome||'').trim()&&dig(C.pintor.whats).length>=10);$('#as-nome').value=C.pintor.nome||'';$('#as-whats').value=C.pintor.whats||'';
   $('#ex-bar').hidden=!ex;$('#ex-dica').hidden=!ex;$('.acts-min').hidden=ex;$('.pos .note').hidden=ex;
   $('#festa').hidden=true;$('#media').hidden=true;lastFocus=document.activeElement;$('#sheet-wrap').hidden=false;prepararPdf();$('.bar').hidden=true;document.body.style.overflow='hidden';$('#sheet-wrap').scrollTop=0;$('#close').focus({preventScroll:true});
 }
+// Link do cliente: o orçamento vai dentro do próprio endereço, depois do "#". Essa parte não é enviada para nenhum servidor.
+let linkCli='',vezLink=0;
+async function fazerLink(k){const p=C.pintor,c=O.cliente,m2m=O.modo==='m2';
+  const itens=m2m?k.lines.map(l=>[`${l.nome} (${demTxt(l.dem)}, ${m2(l.area)})`,r2(l.sub)]).concat(k.reps.filter(r=>!r.aviso).map(r=>['Reparo: '+r.nome,r2(num(r.preco))])):escopo(k).map(t=>[t]);
+  const amb=[ambTxt(),...(O.rooms||[]).filter(r=>r.nome).map(r=>r.nome)].filter(Boolean).join(', ');
+  const d=[1,numero(),hoje(),p.nome||'',dig(p.whats),p.cidade||'',p.cnpj||'',c.nome||'',c.local||'',amb,itens,r2(k.mao),r2(k.mat),r2(k.total),naoIncl(),String(O.prazo||''),O.pay,C.garantia||'',String(O.validade||''),O.showMat?k.mats.map(m=>[m.mat,m.txt]):[],O.mat.inclui?1:0,O.obs||'',diTxt(k).trim()];
+  const cru=new TextEncoder().encode(JSON.stringify(d));let v='0',b=cru;
+  try{b=new Uint8Array(await new Response(new Blob([cru]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());v='1'}catch(e){b=cru}
+  let s='';b.forEach(x=>s+=String.fromCharCode(x));
+  return location.origin+'/o/#'+v+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function pintarFolha(k){$('#sheet').innerHTML=sheet(k);const por=()=>{$('#wa').href=waLink(O.cliente.whats,texto(k,linkCli))};
+  linkCli='';$('#ver-cli').hidden=true;por();const n=++vezLink;if(ehExemplo()||dig(C.pintor.whats).length<10)return; // sem o WhatsApp do pintor, a aprovação não teria para onde ir
+  
+  fazerLink(k).then(u=>{if(n!==vezLink)return;linkCli=u;por();$('#ver-cli').href=u;$('#ver-cli').hidden=false}).catch(e=>R.erro('link',e&&e.message))}
+let asT;['nome','whats'].forEach(f=>$('#as-'+f).addEventListener('input',e=>{C.pintor[f]=e.target.value;save();clearTimeout(asT);asT=setTimeout(()=>{pintarFolha(calc());prepararPdf()},300)}));
+// tocou em mandar logo depois de digitar o nome: não deixa sair o texto antigo
+$('#wa').addEventListener('pointerdown',()=>{if(asT){clearTimeout(asT);asT=0;pintarFolha(calc());prepararPdf()}});
+$('#ver-cli').addEventListener('click',()=>R.ev('link-conferiu'));
 function closeSheet(){$('#sheet-wrap').hidden=true;renderBar();document.body.style.overflow='';if(lastFocus)lastFocus.focus()}
 $('#close').addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet-wrap').hidden)closeSheet()});
 $('#wa').addEventListener('click',()=>{if(ehExemplo()){R.ev('exemplo-whatsapp');return}enviado('whatsapp-enviou')});
 function enviado(ev){R.ev(ev);R.ev('jeito-de-cobrar',O.modo||'?');R.ev('comodos',String(Math.min((O.rooms||[]).length,6))+((O.rooms||[]).length>=6?'+':''));if(window.__nbT0){const m=(Date.now()-window.__nbT0)/60000;R.ev('tempo-ate-enviar',m<2?'menos de 2 min':m<5?'2 a 5 min':m<10?'5 a 10 min':'mais de 10 min')}guardar(true,C.num);C.num++;save();$('#festa-trena').innerHTML=trenaSVG('feliz');$('#festa').hidden=false;if(C.compartilha===true)compartilhar();renderMedia()}
-$('#novo').addEventListener('click',()=>{if(H.some(h=>h.id===O.id))guardar(false);O=novoOrc(C,false);aplicarSituacao();save();closeSheet();show('orc');toast('Orçamento novo. Seus preços continuam salvos.')});
-$('#copy').addEventListener('click',()=>{R.ev('copiou-texto');const t=texto(calc());
+$('#novo').addEventListener('click',()=>{const era=O.entrada;if(H.some(h=>h.id===O.id))guardar(false);O=novoOrc(C,false);aplicarSituacao();if(era==='rap'){O.entrada='rap';modoRapido()}save();closeSheet();show('orc');toast('Orçamento novo. Seus preços continuam salvos.')});
+$('#copy').addEventListener('click',()=>{R.ev('copiou-texto');const t=texto(calc(),linkCli);
   const fall=()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Texto copiado')}catch(e){toast('Não deu para copiar')}ta.remove()};
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast('Texto copiado'),fall)}else fall()});
 
@@ -1312,7 +1470,8 @@ function guardar(enviado,numEnv){
 }
 // só corta depois de 500, e nunca serviço fechado
 function aparar(){for(let j=H.length-1;H.length>HMAX&&j>=0;j--){if(stOf(H[j])!=='fechado')H.splice(j,1)}}
-function renderHistRow(){$('#hist-row').hidden=!H.length&&!K.length;document.querySelector('.hd-right').hidden=!H.length&&!K.length&&!OB.length&&view!=='cfg';const atr=r2(rastreados().reduce((x,o)=>x+o.i.atraso,0));$('#hist-row-t').innerHTML=`<b>Meus</b> · ${H.length} orç. · ${K.length} cliente${K.length===1?'':'s'}${atr?` · <span class="atr">${brl0(atr)} atrasado</span>`:''}`;$('#rec-abrir').hidden=!H.some(h=>stOf(h)==='fechado');$('#cli-escolher').hidden=!K.length}
+const semResp=()=>H.filter(h=>stOf(h)==='enviado'&&h.enviadoEm&&Date.now()-h.enviadoEm>=2*864e5).length;
+function renderHistRow(){$('#hist-row').hidden=!H.length&&!K.length;document.querySelector('.hd-right').hidden=!H.length&&!K.length&&!OB.length&&view!=='cfg';const atr=r2(rastreados().reduce((x,o)=>x+o.i.atraso,0));$('#hist-row-t').innerHTML=`<b>Meus</b> · ${H.length} orç. · ${K.length} cliente${K.length===1?'':'s'}${semResp()?` · <b>${semResp()} sem resposta</b>`:''}${atr?` · <span class="atr">${brl0(atr)} atrasado</span>`:''}`;$('#rec-abrir').hidden=!H.some(h=>stOf(h)==='fechado');$('#cli-escolher').hidden=!K.length}
 const TAG={rascunho:['Rascunho',''],enviado:['Enviado','env'],fechado:['Fechou','fec'],perdido:['Não fechou','per']};
 let delPend=null,filtroCli=null;
 function stOf(h){return h.st||(h.enviado?'enviado':'rascunho')}
@@ -1353,7 +1512,7 @@ $('#hist-wrap').addEventListener('click',e=>{if(e.target.id==='hist-wrap'){fecha
   const oh=e.target.closest('[data-h-obra]');if(oh){const ob=OB.find(o=>o.hId===oh.dataset.hObra);fecharHist();abrirOb(ob?'ver':'form',ob?ob.id:null,oh.dataset.hObra);return}
   const pg=e.target.closest('[data-h-pag]');if(pg){abrirPag(pg.dataset.hPag,(H.find(x=>x.id===pg.dataset.hPag)||{}).pag?undefined:'combinar');return}
   const a=e.target.closest('[data-h-abrir]'),d=e.target.closest('[data-h-dup]'),x=e.target.closest('[data-h-del]'),s=e.target.closest('[data-h-st]');
-  if(a){const h=H.find(h=>h.id===a.dataset.hAbrir);if(h){const o=clone(h.o);o.step=3;carregar(o,'Aberto: '+(h.cliente||'orçamento')+'. Edite e mande de novo.')}}
+  if(a){const h=H.find(h=>h.id===a.dataset.hAbrir);if(h){const o=clone(h.o);o.step=o.entrada==='rap'?1:3;carregar(o,'Aberto: '+(h.cliente||'orçamento')+'. Edite e mande de novo.')}}
   else if(d){const h=H.find(h=>h.id===d.dataset.hDup);if(h){const o=clone(h.o);o.id=hid();o.cliId=null;o.step=1;o.cliente=Object.assign({},o.cliente,{nome:(o.cliente.nome||'')+(o.cliente.nome?' (cópia)':''),whats:''});carregar(o,'Cópia criada. Troque o cliente e ajuste.')}}
   else if(s){const h=H.find(h=>h.id===s.dataset.id);if(h&&s.dataset.hSt!=='fechado'&&OB.some(o=>o.hId===h.id)&&!confirm('Isso também tira a obra de Minhas obras. Continuar?'))return;if(h){h.st=s.dataset.hSt;h.enviado=true;if(h.st==='fechado')h.fechouEm=Date.now();else{delete h.fechouEm;OB=OB.filter(o=>o.hId!==h.id);osave()}hsave();renderHist();renderHistRow();toast(h.st==='fechado'?'Boa! Serviço fechado.':h.st==='perdido'?'Anotado. Fica de aprendizado.':'Status desfeito');if(h.st==='fechado'&&!h.pag)abrirPag(h.id,'pergunta')}}
   else if(x){const id=x.dataset.hDel;if(delPend!==id){delPend=id;renderHist();return}
@@ -1397,7 +1556,7 @@ $('#cli-wrap').addEventListener('click',e=>{if(e.target.id==='cli-wrap'){fecharO
     ksave();cliEd=null;renderCli();renderHistRow();toast('Cliente salvo');return}
   const u=e.target.closest('[data-k-usar]'),o=e.target.closest('[data-k-orc]'),hh=e.target.closest('[data-k-hist]'),ed=e.target.closest('[data-k-ed]'),x=e.target.closest('[data-k-del]');
   if(u){const k=K.find(k=>k.id===u.dataset.kUsar);O.cliente={nome:k.nome,whats:k.whats,local:k.local};O.cliId=k.id;save();fecharOv('#cli-wrap');renderOrc();refresh();toast('Cliente: '+k.nome)}
-  else if(o){const k=K.find(k=>k.id===o.dataset.kOrc);if(H.some(h=>h.id===O.id))guardar(false);O=novoOrc(C,false);aplicarSituacao();O.cliente={nome:k.nome,whats:k.whats,local:k.local};O.cliId=k.id;save();fecharOv('#cli-wrap');show('orc');toast('Orçamento novo para '+k.nome)}
+  else if(o){const k=K.find(k=>k.id===o.dataset.kOrc);if(H.some(h=>h.id===O.id))guardar(false);O=novoOrc(C,false);aplicarSituacao();O.cliente={nome:k.nome,whats:k.whats,local:k.local};O.cliId=k.id;O.entrada='rap';modoRapido();save();fecharOv('#cli-wrap');show('orc');toast('Orçamento novo para '+k.nome)}
   else if(hh){fecharOv('#cli-wrap');abrirHist(hh.dataset.kHist)}
   else if(ed){cliEd=ed.dataset.kEd;renderCli();$('#kf-nome').focus()}
   else if(x){const id=x.dataset.kDel;if(cliDel!==id){cliDel=id;renderCli();return}K=K.filter(k=>k.id!==id);cliDel=null;ksave();renderCli();renderHistRow();toast('Cliente apagado. Os orçamentos dele continuam na lista.')}});
@@ -1445,8 +1604,8 @@ const prim=n=>{const w=String(n||'').replace(/\s*\(.*\)$/,'').trim().split(/\s+/
 const rot=(P,k)=>{const q=P[k];if(q.e)return'Entrada';const nE=P.filter(x=>x.e).length,m=P.length-nE;return m>1?(k+1-nE)+'ª':''};
 const assina=()=>{const n=((C.pintor&&C.pintor.nome)||'').trim();return n?' — '+n:''};
 function msgCobrar(h,q,i){const n=prim(h.cliente);
-  return q?`Oi${n?' '+n:''}, tudo bem? Passando para lembrar ${q.varias?'das parcelas do serviço de pintura que já venceram, somando':'da parcela do serviço de pintura que venceu dia '+dBR(q.d)+', no valor de'} ${brl(q.falta)}. Quando puder, me avisa como fica. Obrigado!${assina()}`
-    :`Oi${n?' '+n:''}, tudo bem? Passando para lembrar do restante do serviço de pintura, ${brl(i.falta)}. Quando puder, me avisa como fica. Obrigado!${assina()}`}
+  return q?`Oi${n?' '+n:''}, tudo bem? Passando para lembrar ${q.varias?'das parcelas do serviço de pintura que já venceram, somando':'da parcela do serviço de pintura que venceu dia '+dBR(q.d)+', no valor de'} ${brl(q.falta)}. Quando puder, me avisa como fica. Obrigado!${assina()}${pixMsg(q.falta)}`
+    :`Oi${n?' '+n:''}, tudo bem? Passando para lembrar do restante do serviço de pintura, ${brl(i.falta)}. Quando puder, me avisa como fica. Obrigado!${assina()}${pixMsg(i.falta)}`}
 function barra(i){const V=Math.max(i.V,i.rec)||1;return `<div class="barra" role="img" aria-label="Recebido ${brl(i.rec)} de ${brl(i.V)}"><i style="width:${Math.min(100,i.rec/V*100)}%"></i><i class="atr" style="width:${Math.min(100,i.atraso/V*100)}%"></i></div>`}
 function pagLinhaHist(h){if(stOf(h)!=='fechado')return'';const i=pagInfo(h);
   if(!i)return `<div class="hi-sub">Pagamento não acompanhado</div>`;
@@ -1499,6 +1658,7 @@ function renderPag(){const h=servDe(pagId);if(!h){fecharOv('#pag-wrap');return}
     <div class="row2"><button class="sec" data-pg="rec-cancelar">Cancelar</button><button class="mic" data-pg="rec-salvar">Salvar</button></div></div>`
   :(i.quit?'':`<button class="mic" data-pg="receber">+ Registrar pagamento</button>`)}
   ${i.parc.length?`<p class="sec-t">Combinado</p><div class="parc">${i.parc.map((q,k)=>`<div><span>${rot(i.parc,k)?rot(i.parc,k)+' · ':''}${dBR(q.d)}</span><span style="display:flex;gap:8px;align-items:center"><span class="v">${brl(q.v)}</span><span class="st ${q.st}">${q.st==='pago'?'Pago':q.st==='atrasada'?'Atrasada':q.st==='parcial'?'Falta '+brl0(q.falta):q.d===t?'Hoje':'A vencer'}</span></span></div>`).join('')}</div>`:''}
+  ${!i.quit&&sug?(chavePix()?`<button class="sec" data-pix-copia="${r2(sug)}">Copiar Pix de ${brl(sug)}</button>`:'<p class="hint" style="text-align:center">Coloque sua chave Pix em Preços › Seus dados e a cobrança já vai com o código e o valor.</p>'):''}
   <p class="sec-t">Recebido</p>
   ${recs.length?`<div class="parc">${recs.map(r=>`<div><span>${dBR(r.d)} · ${escH(r.f||'')}</span><span style="display:flex;gap:4px;align-items:center"><span class="v">${brl(r.v)}</span><button class="link del" data-pr-del="${r.id}" aria-label="Apagar pagamento">${recDel===r.id?'Toque de novo':'Apagar'}</button></span></div>`).join('')}</div>`:'<p class="hint">Nada recebido ainda.</p>'}
   <div class="hi-acts" style="justify-content:center"><button class="link" data-pg="mudar">Mudar combinado</button>${dig(h.whats).length>=10?`<a class="link" target="_blank" rel="noopener" href="${waLink(h.whats)}">WhatsApp do cliente</a>`:''}<button class="link del" data-pg="parar">${pararPend?'Toque de novo para parar':'Parar de acompanhar'}</button></div>`}
@@ -1738,13 +1898,14 @@ const conta1=d=>`${(d.H||[]).length} orçamento${(d.H||[]).length===1?'':'s'}, $
 function renderPro(){const B=$('#pro-corpo'),c=P.conta,err=proErro?`<p class="alerta" role="alert" style="margin:0">${escH(proErro)}</p>`:'';
   if(proTela==='outro'&&P.token){B.innerHTML=`${err}<div class="ob-card"><h3>Este celular tem dados de outra conta</h3><span class="ob-sub">Eles são de ${escH(dono())}. Quer usar os mesmos dados em ${escH(P.conta.email)}?</span><button class="sec" data-pro="levar">Sim, são meus</button><button class="mic" data-pro="sair">Não, sair desta conta</button></div>`;return}
   if(proTela==='escolher'&&proNuvem){B.innerHTML=`${err}<div class="ob-card"><h3>Qual você quer usar?</h3><span class="ob-sub">Este celular e a sua conta têm dados diferentes. O que você não escolher será substituído.</span><button class="mic" data-pro="usar-cel">Deste celular<br>(${conta1(meus())})</button><button class="sec" data-pro="usar-nuvem">Da minha conta (${conta1(proNuvem.dados)}, ${dLonga(proNuvem.quando)})</button></div>`;return}
-  if(proTela==='pix'&&proPix){B.innerHTML=`${err}<div class="ob-card"><h3>Pague ${brl(proPix.preco)} no Pix</h3><span class="ob-sub">Vale 30 dias. Não renova sozinho.</span>${/^[A-Za-z0-9+/=]+$/.test(proPix.imagem||'')?`<img alt="QR Code do Pix" style="width:200px;align-self:center;background:#fff;padding:8px;border-radius:12px" src="data:image/png;base64,${proPix.imagem}">`:''}<button class="mic" data-pro="copiar">Copiar código Pix</button><span class="ob-sub">Cole no aplicativo do seu banco, em Pix copia e cola. Quando pagar, libera sozinho.</span><button class="sec" data-pro="paguei">Já paguei</button><button class="link" style="justify-content:center" data-pro="inicio">Voltar</button></div>`;return}
+  if(proTela==='pix'&&proPix){B.innerHTML=`${err}<div class="ob-card"><h3>Pague ${brl(proPix.preco)} no Pix</h3><span class="ob-sub">Vale 30 dias. Não renova sozinho.</span>${/^[A-Za-z0-9+/=]+$/.test(proPix.imagem||'')?`<img alt="QR Code do Pix" style="width:200px;align-self:center;background:#fff;padding:8px;border-radius:12px" src="data:image/png;base64,${proPix.imagem}">`:''}${proPix.manual?'<div id="pro-qr" style="align-self:center"></div>':''}<button class="mic" data-pro="copiar">Copiar código Pix</button><span class="ob-sub">Cole no aplicativo do seu banco, em Pix copia e cola. ${proPix.manual?'Depois de pagar, toque em "Já paguei": libera 3 dias na hora, e o resto quando a gente conferir o Pix.':'Quando pagar, libera sozinho.'}</span><button class="sec" data-pro="paguei">Já paguei</button><button class="link" style="justify-content:center" data-pro="inicio">Voltar</button></div>`;if(proPix.manual)qrPix();return}
   const lista=`<ul class="pro-l"><li><b>Obras sem limite</b> (no grátis são ${GRATIS})</li><li><b>Trocou de celular, não perdeu nada</b></li></ul>`;
   if(!P.token){B.innerHTML=`${err}${proMot==='limite'?`<div class="ob-hero"><b>Você já tem ${GRATIS} obras</b><span>Termine uma ou passe para o Pro.</span></div>`:''}<div class="ob-card">${lista}<b style="font-size:20px">7 dias grátis, sem cartão</b><span class="ob-sub">Depois, R$ 19,90 por 30 dias no Pix. Se não pagar, volta para o grátis e não perde o que está no celular.</span>${/Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent)?'<p class="alerta" style="margin:0">Para entrar, abra no Chrome ou Safari (três pontinhos › Abrir no navegador).</p>':'<div id="pro-google" style="min-height:44px"></div>'}<a class="link" href="../privacidade.html">Privacidade</a></div>`;botaoGoogle();return}
   const pro=ehPro(),st=P.conflito?'<div class="alerta"><span>Sua conta tem dados de outro celular.</span><button class="link" data-pro="resolver">Escolher</button></div>':pro?`<span class="ob-sub">${P.quando?'Guardado na nuvem: '+dataBR(P.quando):'Guardando na nuvem…'}</span>`:'';
   B.innerHTML=`${err}<div class="ob-hero"><span>${escH(c.email)}</span><b>${pro?(c.pago?'Você é Pro':'Teste grátis'):'Plano grátis'}</b><span>${pro?'Até '+dLonga(c.ate):c.ate?'Seu Pro acabou em '+dLonga(c.ate):'Até '+GRATIS+' obras'}</span></div>${st}
   <div class="ob-card">${lista}${c.podeTestar?'<button class="mic" data-pro="testar">Testar 7 dias grátis</button><span class="ob-sub" style="text-align:center">Sem cartão. Depois, R$ 19,90 por 30 dias no Pix.</span>':`<button class="mic" data-pro="pagar">${c.pago?'Mais 30 dias':'Quero o Pro'}: ${brl(c.preco||19.9)}</button>`}</div>
   <button class="link" style="justify-content:center" data-pro="sair">Sair da conta</button><button class="link del" style="justify-content:center" data-pro="apagar">${proDel?'Toque de novo: apaga a conta e a nuvem':'Apagar minha conta'}</button>`}
+function qrPix(){carregaJs('/karaoke/lib/qrcode.js').then(()=>{const el=$('#pro-qr');if(!el||!proPix||!window.qrcode)return;const q=window.qrcode(0,'M');q.addData(proPix.codigo);q.make();el.innerHTML=`<img alt="QR Code do Pix" style="width:200px;background:#fff;padding:8px;border-radius:12px;image-rendering:pixelated" src="${q.createDataURL(4,2)}">`}).catch(()=>{})}
 function botaoGoogle(){const el=$('#pro-google');if(!el||!CONTA.google)return;const monta=()=>{const g=window.google;if(!g||!g.accounts||!$('#pro-google'))return;g.accounts.id.initialize({client_id:CONTA.google,callback:x=>entrou(x.credential)});g.accounts.id.renderButton($('#pro-google'),{theme:'filled_blue',size:'large',text:'continue_with',locale:'pt-BR',width:Math.min(320,el.clientWidth||300)})};
   if(window.google&&window.google.accounts){monta();return}if(document.querySelector('script[data-gsi]'))return;const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.dataset.gsi=1;sc.onload=monta;sc.onerror=()=>{sc.remove();proErro='Não abriu a entrada do Google. Confira a internet.';if(!$('#pro-wrap').hidden&&!P.token){$('#pro-corpo').insertAdjacentHTML('afterbegin',`<p class="alerta" role="alert" style="margin:0">${proErro}</p>`)}proErro=''};document.head.appendChild(sc)}
 async function verConta(){if(!temConta()||!P.token)return;try{const x=await api('GET','/conta');P.conta=x.conta;psave();if(x.copia&&x.copia.versao>(P.versao||0)&&P.versao&&!P.conflito&&sig()===P.sig){const k=await api('GET','/copia');if(sig()===P.sig&&k.versao)trazer(k.dados,k.versao)}}catch(e){}if(!$('#pro-wrap').hidden&&proTela==='inicio')renderPro()}
@@ -1761,7 +1922,8 @@ $('#pro-wrap').addEventListener('click',async e=>{const b=e.target.closest('[dat
   b.disabled=true;
   try{
     if(a==='testar'){P.conta=(await api('POST','/teste',{})).conta;psave();R.ev('pro-testou');toast('Pronto! 7 dias de Pro.');await subir()}
-    else if(a==='pagar'){const x=await api('POST','/pix',{});R.ev('pro-pix');if(x.pago){await verConta()}else{proPix=x;proTela='pix';pararPix();let n=0;pixT=setInterval(()=>{if(++n>120)pararPix();else verPix()},5000)}}
+    else if(a==='pagar'){const x=await api('POST','/pix',{});R.ev('pro-pix');if(x.pago){await verConta()}else{proPix=x;proTela='pix';pararPix();let n=0;pixT=setInterval(()=>{if(++n>120)pararPix();else if(!proPix||!proPix.manual)verPix()},5000)}}
+    else if(a==='paguei'&&proPix.manual){const av=await api('POST','/pix/avisar',{id:proPix.id});P.conta=av.conta;psave();pararPix();proPix=null;proTela='inicio';R.ev('pro-avisou');toast(av.liberou?'Valeu! Já liberamos 3 dias enquanto conferimos.':'Valeu! Vamos conferir o Pix e liberar.');subir()}
     else if(a==='paguei'){await verPix(true);b.disabled=false;return}
     else if(a==='resolver'){proNuvem=await api('GET','/copia');if(proNuvem.versao)proTela='escolher';else{P.conflito=false;P.versao=0;psave();await subir(true)}}
     else if(a==='levar'){P.conflito=false;psave();proTela='inicio';await casar()}
@@ -1884,19 +2046,20 @@ $('#voz-cancelar').addEventListener('click',()=>vozParar(true));
 $('#voz-desfazer').addEventListener('click',()=>{if(!voz.undo)return;O=voz.undo;voz.undo=null;save();renderOrc();refresh();toast('Desfeito: voltou como estava antes do áudio')});
 
 function renderEntrada(){
-  const e=O.entrada,campos=O.vozCampos,box=$('#voz');
+  const e=O.entrada,campos=O.vozCampos,box=$('#voz'),rap=e==='rap';if(rap&&O.step!==1){O.step=1;renderOrc();return}
+  $('#rap').hidden=!rap;if(rap)renderRap();
   $('#entrada').hidden=!!e||O.step!==1;
   box.hidden=e!=='voz';
-  $('.steps').hidden=!e;
+  $('.steps').hidden=!e||rap;
   const cards={jeito:$('#jeito').closest('.card'),dias:$('#slot1'),rooms:$('#rooms-card')};
-  Object.entries(cards).forEach(([k,el])=>{el.hidden=!e||(e==='voz'&&!(campos||[]).includes(k))||(k==='rooms'&&!precisaMed())});
-  const base=!e||(e==='voz'&&!campos);$('#mat-card').hidden=base;$('#fech-card').hidden=base||O.modo!=='fechado';
+  Object.entries(cards).forEach(([k,el])=>{el.hidden=!e||rap||(e==='voz'&&!(campos||[]).includes(k))||(k==='rooms'&&!precisaMed())});
+  const base=!e||rap||(e==='voz'&&!campos);$('#mat-card').hidden=base;$('#fech-card').hidden=base||O.modo!=='fechado';
   $('#voz-mao').hidden=!!campos;$('#voz-todos').hidden=!campos;
   const ocupado=['gravando','enviando'].includes(box.dataset.estado);
   if(e==='voz'&&!ocupado){if(campos)vozSet('feito',O.vozRes||'');else if(box.dataset.estado==='feito')vozSet('pronto','')}
   renderBar();
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-entrada]');if(!b)return;if(b.dataset.entrada==='mao'&&ehExemplo()){O=novoOrc(C,false);aplicarSituacao()}O.entrada=b.dataset.entrada;R.ev('entrada',O.entrada);if(!window.__nbT0)window.__nbT0=Date.now();save();renderOrc();refresh();
+document.addEventListener('click',e=>{const b=e.target.closest('[data-entrada]');if(!b)return;if(b.dataset.entrada!=='voz'&&ehExemplo()){O=novoOrc(C,false);aplicarSituacao()}O.entrada=b.dataset.entrada;if(O.entrada==='rap')modoRapido();R.ev('entrada',O.entrada);if(!window.__nbT0)window.__nbT0=Date.now();save();renderOrc();refresh();
   if(O.entrada==='mao'&&precosPrimeiro())return;
   if(O.entrada==='voz')vozGravar();else window.scrollTo(0,0)});
 // Primeiro orçamento de verdade: confere Meus preços antes (já vêm preenchidos)
@@ -2015,7 +2178,7 @@ function trenaSVG(expr,cls){
 // ---------- primeira visita: exemplo pronto, voz e pergunta de saída ----------
 function ehExemplo(){return /\(exemplo\)/i.test(O.cliente.nome||'')}
 $('#ver-exemplo').addEventListener('click',()=>{R.ev('exemplo-abriu');if(!ehExemplo()){O=novoOrc(C,true);aplicarSituacao()}if(O.modo==='fechado')O.modo='custo';save();abrirFolha()});
-$('#ex-fazer').addEventListener('click',()=>{R.ev('exemplo-fazer-o-meu');O=novoOrc(C,false);aplicarSituacao();O.entrada='mao';R.ev('entrada','mao');if(!window.__nbT0)window.__nbT0=Date.now();save();closeSheet();renderOrc();refresh();if(!precosPrimeiro())window.scrollTo(0,0)});
+$('#ex-fazer').addEventListener('click',()=>{R.ev('exemplo-fazer-o-meu');O=novoOrc(C,false);aplicarSituacao();O.entrada='rap';modoRapido();R.ev('entrada','rap');if(!window.__nbT0)window.__nbT0=Date.now();save();closeSheet();renderOrc();refresh();window.scrollTo(0,0)});
 $('#ex-voltar').addEventListener('click',closeSheet);
 // PDF do orçamento: gera no celular (html2canvas + jsPDF, carregados só quando a folha abre) e abre a lista de compartilhar
 let pdfPronto=null;
@@ -2029,13 +2192,20 @@ function prepararPdf(){pdfPronto=null;setTimeout(()=>{if($('#sheet-wrap').hidden
 function baixarPdf(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('PDF salvo. Agora é só anexar no WhatsApp.')}
 $('#pdf').addEventListener('click',async()=>{const ex=ehExemplo();R.ev(ex?'exemplo-pdf':'pdf-tocou');const b=$('#pdf'),txt=b.textContent;
   let f=null;try{if(!pdfPronto)pdfPronto=gerarPdf();b.textContent='Preparando o PDF…';b.disabled=true;f=await pdfPronto}catch(e){f=null}finally{b.textContent=txt;b.disabled=false}
-  if(!f){toast('Não deu para gerar o PDF aqui. Use "Enviar como texto".');pdfPronto=null;return}
+  if(!f){toast('Não deu para gerar o PDF aqui. Use "Mandar no WhatsApp".');pdfPronto=null;return}
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Orçamento'});if(!ex)enviado('pdf-enviou')}catch(e){if(e&&e.name==='NotAllowedError')toast('PDF pronto. Toque de novo para enviar.')}}
   else{baixarPdf(f);if(!ex)enviado('pdf-enviou')}});
 $('#teste-quarto').addEventListener('click',()=>{R.ev('teste-quarto');O.rooms.push(sala('Quarto (teste)','3','4'));save();renderRooms();refresh()});
 // Link com ?exemplo=1 (usado nos grupos) abre direto o orçamento de exemplo
 // Primeira visita (ou link com ?exemplo=1) abre direto no exemplo, sem apagar rascunho de ninguém
-try{const semRasc=!O.rooms.length&&!O.cliente.nome,param=new URLSearchParams(location.search).get('exemplo')==='1';if(!ehExemplo()&&semRasc&&(param||(!H.length&&!K.length)))setTimeout(()=>$('#ver-exemplo').click(),400)}catch(e){}
+try{const Q=new URLSearchParams(location.search),rasc=!ehExemplo()&&!!(O.rooms.length||O.cliente.nome||O.diasM||O.fechado||O.ambTx||(O.amb||[]).length);
+  if(Q.get('exemplo')==='1'){if(!rasc)setTimeout(()=>$('#ver-exemplo').click(),300)}
+  else if(Q.get('rapido')==='1'){const v=k=>{const x=num(Q.get(k));return x>0&&x<1e7?String(r2(x)).replace('.',','):''},conta=v('dias')||v('valor')||v('diaria')||v('m2');
+    if(rasc&&conta)guardar(false);if(!rasc||conta){O=novoOrc(C,false);aplicarSituacao();O.entrada='rap';modoRapido()}
+    if(v('valor')){O.modo='fechado';O.fechado=v('valor')}else if(conta)O.modo='diaria';if(v('dias'))O.diasM=v('dias');if(v('diaria')){if(num(C.diaria)!==num(v('diaria')))setTimeout(()=>toast('Sua diária agora é '+brl0(num(C.diaria))),400);C.diaria=v('diaria');C.visto=true}if(v('ajudante'))C.ajud=v('ajudante');if(Q.get('ajud'))O.ajud=Math.min(10,Math.floor(num(Q.get('ajud'))));
+    {const lt=Math.floor(num(Q.get('lt'))),ga=Math.floor(num(Q.get('ga'))),a=num(Q.get('m2'));if(a>0&&(lt||ga)&&!O.obs)O.obs='Tinta para comprar: '+[lt?lt+(lt>1?' latas':' lata')+' de 18 L':'',ga?ga+(ga>1?' galões':' galão')+' de 3,6 L':''].filter(Boolean).join(' e ')+' ('+dd(a)+' m², já com 10% de sobra).'}
+    if(v('prazo')){O.prazo=v('prazo');O.prazoAuto=false}
+    R.ev('entrada',conta?'rap-calculadora':'rap-link');if(!window.__nbT0)window.__nbT0=Date.now();save();show('orc');history.replaceState(null,'',location.pathname)}}catch(e){R.erro('link-entrada',e.message)}
 // No navegador de dentro do Facebook/Instagram o microfone costuma vir bloqueado: lá a voz não é oferecida
 if(/Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent)){$('#voz-link').hidden=true;$('#voz-iab').hidden=false;
   if(/Android/i.test(navigator.userAgent)){const a=$('#iab-chrome');a.href='intent://nabucha.com.br/orcamento/?utm_source=abriu_chrome#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent('https://nabucha.com.br/orcamento/')+';end';a.hidden=false;a.style.display='flex'}}

@@ -107,6 +107,10 @@ async function registrar(req, env, origin) {
   try { lista = JSON.parse(txt); } catch (e) { return json({ erro: 'Formato inválido' }, 400, origin); }
   if (!Array.isArray(lista)) lista = [lista];
   lista = lista.filter(r => r && TIPOS.includes(r.t)).slice(0, 20);
+  // Só conta gente de verdade no Brasil: robô e visita de fora não entram. Comentário entra sempre.
+  // (aprovado em 23/11/2026 e reposto no painel em 17/12/2026; aqui para o próximo envio não apagar)
+  const robo = /bot|crawl|spider|slurp|facebookexternalhit|headless|lighthouse|preview/i.test(req.headers.get('User-Agent') || '');
+  if (robo || (req.cf && req.cf.country && req.cf.country !== 'BR')) lista = lista.filter(r => r.t === 'coment');
   if (!lista.length) return json({ ok: true, n: 0 }, 200, origin);
   await tabela(env.DB);
   const vid = corta(lista[0].vid, 12);
