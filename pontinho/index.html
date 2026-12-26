@@ -157,14 +157,14 @@ ul{margin:0;padding-left:20px;display:grid;gap:7px}.hs{display:flex;gap:10px;ali
 </defs></svg>
 <main class="app" id="app"></main><nav id="nav" hidden></nav><dialog id="dlg"></dialog><div id="voz" role="status" aria-live="polite" style="position:absolute;clip-path:inset(50%);height:1px;overflow:hidden"></div>
 <script src="qrcode.js"></script>
-<script src="motor.js?v=8"></script>
-<script src="cartas.js?v=8"></script>
-<script src="batida.js?v=8"></script>
-<script src="fichas.js?v=8"></script>
+<script src="motor.js?v=9"></script>
+<script src="cartas.js?v=9"></script>
+<script src="batida.js?v=9"></script>
+<script src="fichas.js?v=9"></script>
 <script>
 {
 const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://nabucha-pontinho.contato-nabucha.workers.dev';
-const VERSAO = 8, SO_DEMO = !!window.SO_DEMO, SITE = 'https://nabucha.com.br/pontinho/';
+const VERSAO = 9, SO_DEMO = !!window.SO_DEMO, SITE = 'https://nabucha.com.br/pontinho/';
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), clone = x => JSON.parse(JSON.stringify(x));
 const hexa = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, '0')).join(''), novoId = () => hexa(6);
 const ler = (k, p) => { try { return JSON.parse(localStorage.getItem('pontinho.' + k)) ?? p; } catch (e) { return p; } }, gravar = (k, v) => { try { localStorage.setItem('pontinho.' + k, JSON.stringify(v)); } catch (e) {} };
@@ -411,8 +411,14 @@ function palco(m, livre, toca) {
   return `<div class="palco${n > 8 ? ' cheio' : ''}"><div class="tampo"></div><div class="monte" style="--x:${mx}%;--y:${my}%"></div>${k}${h}</div>`;
 }
 const estado = m => { const p = m.partida; if (!p) return m.lug.length ? pl(m.lug.length, 'pessoa sentada', 'pessoas sentadas') : 'Vazia'; const c = Motor.calc(p); if (p.fim) return nome(c.venc) + ' venceu a última'; const d = [...c.dentro].sort((a, b) => a.pts - b.pts)[0]; return 'Rodada ' + c.rodada + (c.feitas ? ', ' + nome(d.id) + ' na frente' : ''); };
+// fecha a mesa de uma vez, com partida aberta ou não
+const mandoNa = t => ehDono() || t.dono === G.pid || !!t.partida && t.partida.dono === G.pid;
+function fecharMesa(t) { if (Motor.viva(t) && !op('cancelar', { m: t.id })) return false; if (ehDono() || t.dono === G.pid) op('tirarmesa', { m: t.id }); return true; }
+// alguém preso em partida de outra mesa: oferece fechar a outra e seguir
+function soltar(t, quem, segue) { const n = Motor.calc(t.partida).feitas; if (!mandoNa(t)) return toast(quem + ' está jogando na ' + t.nome); perguntar(quem + ' está em outra partida', `Tem uma partida aberta na ${esc(t.nome)}${n ? ', com ' + pl(n, 'rodada jogada', 'rodadas jogadas') : ', sem nenhuma rodada jogada'}. Fechar aquela e continuar aqui?`, 'Fechar a outra e continuar', () => { if (fecharMesa(t)) segue(); }, 'am'); }
+const presoEm = (m, j) => { const o = ocupado(m, j); return o && Motor.viva(o) ? o : null; };
 function mesas() {
-  return `<h1>Mesas</h1>${S.mesas.map(m => `<div class="mc"><button class="mc" style="padding:0" data-a="vermesa" data-j="${m.id}"><div><h2>${esc(m.nome)}</h2><span class="az-s">${esc(estado(m))}</span></div>${palco(m)}</button><div class="dir"><button class="bt am" data-a="vermesa" data-j="${m.id}">${Motor.viva(m) ? 'Ver a mesa' : 'Entrar na mesa'}</button><button class="bt va" style="background:var(--az3)" data-a="partilhar" data-j="${m.id}">Compartilhar</button></div></div>`).join('') || `<section class="heroi">${leque()}<h2>Nenhuma mesa aberta</h2><p>Crie a primeira e mande o link para a turma sentar.</p></section>`}${G.pid ? `<button class="bt ${S.mesas.length ? 'va' : 'am'}" data-a="novamesa">Criar mesa</button>` : ''}`;
+  return `<h1>Mesas</h1>${S.mesas.map(m => `<div class="mc"><button class="mc" style="padding:0" data-a="vermesa" data-j="${m.id}"><div><h2>${esc(m.nome)}</h2><span class="az-s">${esc(estado(m))}</span></div>${palco(m)}</button><div class="dir"><button class="bt am" data-a="vermesa" data-j="${m.id}">${Motor.viva(m) ? 'Ver a mesa' : 'Entrar na mesa'}</button><button class="bt va" style="background:var(--az3)" data-a="partilhar" data-j="${m.id}">Convidar</button>${G.pid && !G.demo && mandoNa(m) ? `<button class="bt va" style="flex:0 0 auto;width:auto;background:none;color:#fff;text-decoration:underline;padding:12px 8px" data-a="fecharmesa" data-j="${m.id}">Fechar</button>` : ''}</div></div>`).join('') || `<section class="heroi">${leque()}<h2>Nenhuma mesa aberta</h2><p>Crie a primeira e mande o link para a turma sentar.</p></section>`}${G.pid ? `<button class="bt ${S.mesas.length ? 'va' : 'am'}" data-a="novamesa">Criar mesa</button>` : ''}`;
 }
 function caderneta(p, c, tudo) {
   const J = p.jog, ls = tudo ? c.linhas : c.linhas.slice(-5), men = Math.min(...c.dentro.map(x => x.pts)), cl = id => (id === eu() ? 'eu' : '') + (c.j[id].estado === 'fora' ? ' foi' : '');
@@ -622,7 +628,8 @@ async function jogar() {
   try { if (l.length) { await abrir(l[0].chave, l[0].id); if (turma && !(G && S && ehDono())) await novoGrupo('Pontinho da família'); else if (G && S && eu()) irPraMesa(); } else await novoGrupo('Pontinho da família'); if (turma && G && S && ehDono()) porTurma(); } catch (e) { toast(e.message); }
 }
 function irPraMesa() {
-  const v = S.mesas.find(x => Motor.viva(x) && (!modoOn || x.partida.on)), m = v || S.mesas.find(x => donoMesa(x) && !Motor.viva(x)); if (m) mid = m.id; else { const id = novoId(), nm = ['Mesa principal', 'Mesa online', 'Mesa ' + (S.mesas.length + 1)].find(n => !S.mesas.some(x => x.nome === n)); if (op('mesa', { m: id, nome: nm })) { mid = id; focar(); op('sentar', { j: eu() }); } }
+  const v = S.mesas.find(x => Motor.viva(x) && (!modoOn || x.partida.on)), m = v || S.mesas.find(x => donoMesa(x) && !Motor.viva(x)); if (m) mid = m.id; else { const id = novoId(), nm = ['Mesa principal', 'Mesa online', 'Mesa ' + (S.mesas.length + 1)].find(n => !S.mesas.some(x => x.nome === n)); if (op('mesa', { m: id, nome: nm })) { mid = id; focar(); } }
+  const t = MS(), e = eu(); if (t && e && !v && donoMesa(t) && !t.lug.includes(e)) { const pr = presoEm(t, e); if (!pr) op('sentar', { j: e }); else setTimeout(() => soltar(pr, 'Você', () => op('sentar', { j: e })), 60); }
   if (m && !v && m.partida) prep = m.partida.id; N = null; antes = null; focar(); mudou(); scrollTo(0, 0);
 }
 const avLivre = () => { const k = Object.keys(Ficha.PERSONAGENS), n = k.map(a => S ? S.jog.filter(x => x.av === a).length : Math.random()); const l = k.filter((a, i) => n[i] === Math.min(...n)); return l[Math.floor(Math.random() * l.length)]; };
@@ -630,7 +637,7 @@ const corLivre = () => { const n = [0, 1, 2, 3, 4, 5, 6, 7].map(c => S.jog.filte
 const A = {
   amigos() { folhaAmigos(); verAmigos(true); }, oculto() { gravar('oculto', !oculto()); verAmigos(true); if (G) mudou(); },
   async chamar(d) {
-    const a = amigo(d.j); if (!a) return; if (!G || G.demo || !S || !mid) { modoOn = true; if (dlg.open) fechar(); await jogar(); } if (!G || !S || !mid) return toast('Entre numa mesa primeiro');
+    const a = amigo(d.j); if (!a) return; if (!G || G.demo || !S || !mid) { modoOn = true; if (dlg.open) fechar(); await jogar(); } if (!G || !S || !mid) return toast('Entre numa mesa primeiro'); const jz = S.disp[a.id], pz = jz && presoEm(MS(), jz); if (pz && a.on !== 3) return soltar(pz, a.nome, () => A.chamar(d));
     try { await api('POST', '/a', { o: 'chamar', x: a.id, g: G.id, m: mid }); toast('Chamamos ' + a.nome + '. Se aceitar, já senta na mesa.'); clearTimeout(Am.t); Am.t = setTimeout(verAmigos, 6000); } catch (e) { toast(e.message); }
   },
   amigo(d) { const a = amigo(d.j); if (!a) return; const j = juntos(a.id); abre('amigo', cab(esc(a.nome)) + `<div style="width:120px;margin:0 auto">${Ficha.svg(a)}</div><p class="s" style="text-align:center">${a.on ? 'Online' : faz(a.ha)}${j.n ? `. ${pl(j.n, 'partida juntos', 'partidas juntos')}, você ganhou ${j.v}.` : '.'}</p>${G && !G.demo && S ? `<a class="bt az" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('🃏 ' + a.nome + ', bora jogar pontinho? Toca no cartão 👇\n' + linkDe(MS()))}">Chamar no WhatsApp</a>` : ''}<button class="bt pe" id="ta">Tirar dos amigos</button><p class="s">Quem você tira não consegue mais te chamar.</p>`); $('#ta').onclick = async () => { try { await api('POST', '/a', { o: 'tirar', x: a.id }); fechar(); await verAmigos(true); toast(a.nome + ' saiu dos seus amigos'); } catch (e) { toast(e.message); } }; },
@@ -642,8 +649,9 @@ const A = {
   async mandar() { try { await navigator.share({ title: 'Pontinho', text: convite.t, url: convite.l }); } catch (e) { if (e.name !== 'AbortError') toast('Não deu para abrir. Copie o link.'); } },
   novamesa() { const s = ['Mesa da varanda', 'Mesa da cozinha', 'Mesa da sala', 'Mesa do quintal'].find(n => !S.mesas.some(m => m.nome === n)) || 'Mesa ' + (S.mesas.length + 1); escrever('Criar mesa', 'Nome da mesa', s, 'Criar mesa', v => { const m = novoId(); if (!op('mesa', { m, nome: v })) return; fechar(); mid = m; focar(); if (eu() && !S.mesas.some(x => x.id !== m && Motor.viva(x) && x.partida.jog.includes(eu()))) op('sentar', { j: eu() }); mudou(); scrollTo(0, 0); }); },
   edmesa() { const m = MS(); escrever('Mudar a mesa', 'Nome da mesa', m.nome, 'Salvar', v => { if (op('nomemesa', { nome: v })) fechar(); }); const b = document.createElement('button'); b.className = 'bt pe'; b.textContent = 'Tirar esta mesa'; b.onclick = () => perguntar('Tirar a ' + esc(m.nome) + '?', 'As partidas já jogadas nela continuam nos campeões.', 'Tirar a mesa', () => { op('tirarmesa'); }); dlg.querySelector('.fl').append(b); },
-  sentar(d) { op('sentar', { j: d.j }) && vibra(20); }, levantar(d) { op('levantar', { j: d.j }); },
-  veio(d) { const m = MS(), ja = m.lug.includes(d.j), o = ocupado(m, d.j); if (op(ja ? 'levantar' : 'sentar', { j: d.j })) { vibra(12); if (!ja && o) toast(nome(d.j) + ' saiu da ' + o.nome); } },
+  sentar(d) { const t = presoEm(MS(), d.j); if (t) return soltar(t, d.j === eu() ? 'Você' : nome(d.j), () => A.sentar(d)); op('sentar', { j: d.j }) && vibra(20); }, levantar(d) { op('levantar', { j: d.j }); },
+  fecharmesa(d) { const t = S.mesas.find(x => x.id === d.j); if (!t) return; const n = Motor.viva(t) ? Motor.calc(t.partida).feitas : 0; perguntar('Fechar a ' + esc(t.nome) + '?', Motor.viva(t) ? (n ? `A partida aberta, com ${pl(n, 'rodada jogada', 'rodadas jogadas')}, não conta para os campeões.` : 'Tem uma partida aberta, mas ninguém jogou nenhuma rodada.') : 'As partidas já jogadas nela continuam nos campeões.', 'Fechar a mesa', () => { if (mid === t.id) mid = null; fecharMesa(t); mudou(); }); },
+  veio(d) { const m = MS(), ja = m.lug.includes(d.j), o = ocupado(m, d.j); if (!ja && o && Motor.viva(o)) return soltar(o, d.j === eu() ? 'Você' : nome(d.j), () => A.veio(d)); if (op(ja ? 'levantar' : 'sentar', { j: d.j })) { vibra(12); if (!ja && o) toast(nome(d.j) + ' saiu da ' + o.nome); } },
   todos() { const m = MS(); let n = 12 - m.lug.length; S.jog.filter(x => !x.off && !m.lug.includes(x.id) && !ocupado(m, x.id)).forEach(x => { if (n-- > 0) op('sentar', { j: x.id }); }); },
   ninguem() { [...MS().lug].forEach(j => op('levantar', { j })); }, ajustes() { N.aj = !N.aj; mudou(); },
   nova() { prep = S.partida && S.partida.id; novoN(); mudou(); scrollTo(0, 0); },
@@ -681,7 +689,7 @@ const A = {
   lim(d) { N.cfg.limite = Math.min(1000, Math.max(20, N.cfg.limite + +d.v)); pintarNova(); }, vol(d) { N.cfg.voltas = +d.v; pintarNova(); },
   eon() { N.cfg.esp.on = !N.cfg.esp.on; if (!N.cfg.esp.tipos.length) N.cfg.esp.tipos = ['mao']; pintarNova(); }, etp(d) { const t = N.cfg.esp.tipos; if (t.includes(d.v) && t.length === 1) return toast('Deixe ao menos uma, ou desligue a chave'); N.cfg.esp.tipos = t.includes(d.v) ? t.filter(x => x !== d.v) : [...t, d.v]; pintarNova(); }, ebo(d) { N.cfg.esp.bonus = d.v; pintarNova(); }, eva(d) { N.cfg.esp.valor = Math.min(200, Math.max(5, N.cfg.esp.valor + +d.v)); pintarNova(); },
   onl(d) { N.on = modoOn = !!d.v; mudou(); },
-  iniciar() { const n = N, on = n.on && !G.demo; if (on) { if (document.fullscreenEnabled && innerWidth < 1000) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); const s = MS().lug.filter(j => !Object.values(S.disp).includes(j)); if (s.length) return toast('Para jogar online falta criar usuário: ' + s.map(nome).join(', ')); if (MS().lug.length > 8) return toast('Online cabem até 8 na mesa'); } mudou.k = ''; prep = null; N = null; op('iniciar', { p: novoId(), jog: [...MS().lug], cfg: n.cfg, com: n.com, roda: n.roda, ...(on ? { on: 1 } : {}) }); scrollTo(0, 0); },
+  iniciar() { for (const j of MS().lug) { const t = presoEm(MS(), j); if (t) return soltar(t, j === eu() ? 'Você' : nome(j), () => A.iniciar()); } const n = N, on = n.on && !G.demo; if (on) { if (document.fullscreenEnabled && innerWidth < 1000) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); const s = MS().lug.filter(j => !Object.values(S.disp).includes(j)); if (s.length) return toast('Para jogar online falta criar usuário: ' + s.map(nome).join(', ')); if (MS().lug.length > 8) return toast('Online cabem até 8 na mesa'); } mudou.k = ''; prep = null; N = null; op('iniciar', { p: novoId(), jog: [...MS().lug], cfg: n.cfg, com: n.com, roda: n.roda, ...(on ? { on: 1 } : {}) }); scrollTo(0, 0); },
   olupa(d) { O.zoom = d.v; O.abriu = d.v ? 1 : 0; vibra(8); mudou(); }, opula(d) { const h = O.h, p = S.partida, o = p.jog.filter(j => j in h.qt || h.jogos.some(g => g.d === j)), i = o.indexOf(O.zoom); if (o.length) A.olupa({ v: o[(i + +d.v + o.length) % o.length] }); },
   ocheia() { document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => mudou()).catch(() => toast('Seu navegador não deixou')); }, chat: abrirChat, async falar(d) { if (await jogarO({ a: 'falar', x: d.v })) fechar(); },
   ocarta(d) { const i = +d.v; O.sel.has(i) ? O.sel.delete(i) : O.sel.add(i); vibra(8); mudou(); }, oordem() { O.por = O.por === 'naipe' ? 'numero' : 'naipe'; O.arr = arrumar(O.arr, O.por); O.novas = 0; O.sel.clear(); mudou(); },
