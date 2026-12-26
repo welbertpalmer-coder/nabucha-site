@@ -8,16 +8,16 @@ const Mesa = (() => {
   const misturar = (l, rnd) => { for (let i = l.length - 1; i > 0; i--) { const k = rnd(i + 1); [l[i], l[k]] = [l[k], l[i]]; } return l; };
   // tira as cartas da lista; falso se faltar alguma
   const tirar = (l, cs) => { const r = [...l]; for (const c of cs) { const i = r.indexOf(c); if (i < 0) return null; r.splice(i, 1); } return r; };
-  // sequência: o coringa só entra no meio, entre duas cartas; na batida (livre) vale também na ponta
-  function seq(g, cs, livre) {
+  // sequência: o coringa entra no meio ou nas pontas, nunca dois juntos; ini põe a sobra no começo, senão vai no fim
+  function seq(g, cs, livre, ini) {
     const nat = cs.filter(c => c !== X), x = cs.length - nat.length, n = g ? g.n : nat[0] && nai(nat[0]); if (!n || nat.some(c => nai(c) !== n)) return null;
     const base = {}; if (g) g.c.forEach((c, i) => base[g.i + i] = c); const as = nat.filter(c => num(c) === 1).length; if (as > 2) return null;
     for (const op of as === 2 ? [[1, 14]] : as ? [[14], [1]] : [[]]) {
       const m = { ...base }, pos = [...op]; let ok = true, k = 0;
       for (const c of nat) { const p = num(c) === 1 ? pos[k++] : num(c); if (m[p]) { ok = false; break; } m[p] = c; } if (!ok) continue;
       let ps = Object.keys(m).map(Number), a = Math.min(...ps), b = Math.max(...ps), s = x; for (let p = a; p <= b; p++) if (!m[p]) { m[p] = X; s--; } if (s < 0) continue;
-      if (s && livre && b < 14) { m[++b] = X; s--; } if (s && livre && a > 1) { m[--a] = X; s--; } if (s) continue;
-      const c = []; for (let p = a; p <= b; p++) c.push(m[p]); if (c.length < 3 || c.filter(y => y !== X).length < 2 || c.some((y, i) => y === X && c[i + 1] === X) || !livre && (c[0] === X || c[c.length - 1] === X)) continue;
+      if (s && ini && a > 1 && m[a] !== X) { m[--a] = X; s--; } if (s && b < 14 && m[b] !== X) { m[++b] = X; s--; } if (s && a > 1 && m[a] !== X) { m[--a] = X; s--; } if (s) continue;
+      const c = []; for (let p = a; p <= b; p++) c.push(m[p]); if (c.length < 3 || c.filter(y => y !== X).length < 2 || c.some((y, i) => y === X && c[i + 1] === X)) continue;
       return { t: 's', n, i: a, c };
     }
     return null;
@@ -27,8 +27,8 @@ const Mesa = (() => {
     const nat = cs.filter(c => c !== X), x = cs.length - nat.length, tudo = [...(g ? g.c : []), ...nat], v = tudo[0] && num(tudo[0]); if (!nat.length || tudo.some(c => c === X || num(c) !== v)) return null;
     const q = new Set(tudo.map(nai)).size; if (g ? q !== 3 || x : x ? !livre || x !== 1 || q !== 2 : q !== 3) return null; return { t: 't', c: [...tudo, ...Array(x).fill(X)] };
   }
-  const montar = (cs, livre) => cs.length < 3 ? null : trinca(null, cs, livre) || seq(null, cs, livre);
-  const juntar = (g, cs, livre) => cs.length ? (g.t === 't' ? trinca : seq)(g, cs, livre) : null;
+  const montar = (cs, livre, ini) => cs.length < 3 ? null : trinca(null, cs, livre) || seq(null, cs, livre, ini);
+  const juntar = (g, cs, livre, ini) => cs.length ? (g.t === 't' ? trinca : seq)(g, cs, livre, ini) : null;
   // no lugar de qual carta o coringa está
   const lugar = (g, c) => g.t !== 's' || c === X || nai(c) !== g.n ? -1 : g.c.findIndex((y, i) => y === X && (g.i + i === num(c) || g.i + i === 14 && num(c) === 1));
 
@@ -41,8 +41,8 @@ const Mesa = (() => {
   function usar(H, j, cs) { const m = tirar(H.maos[j], cs); if (!m) erro('Essa carta não está na sua mão'); H.maos[j] = m; cs.forEach(c => { const i = H.deve.indexOf(c); if (i >= 0) H.deve.splice(i, 1); }); H.mex = 1; }
   function passo(H, j, o, livre) {
     const c = Array.isArray(o.c) ? o.c.slice(0, 14) : [], g = H.jogos.find(x => x.k === o.k);
-    if (o.a === 'baixar') { const n = montar(c, livre); if (!n) erro('Isso não forma um jogo'); usar(H, j, c); H.jogos.push({ k: Math.max(0, ...H.jogos.map(x => x.k)) + 1, d: j, ...n }); }
-    else if (o.a === 'encaixar') { const n = g && juntar(g, c, livre); if (!n) erro('Não encaixa nesse jogo'); usar(H, j, c); Object.assign(g, n); }
+    if (o.a === 'baixar') { const n = montar(c, livre, o.ini); if (!n) erro('Isso não forma um jogo'); usar(H, j, c); H.jogos.push({ k: Math.max(0, ...H.jogos.map(x => x.k)) + 1, d: j, ...n }); }
+    else if (o.a === 'encaixar') { const n = g && juntar(g, c, livre, o.ini); if (!n) erro('Não encaixa nesse jogo'); usar(H, j, c); Object.assign(g, n); }
     else if (o.a === 'trocar') { const i = g ? lugar(g, c[0] || X) : -1; if (i < 0) erro('Essa carta não entra no lugar do coringa'); usar(H, j, [c[0]]); g.c[i] = c[0]; H.maos[j].push(X); H.deve.push(X); }
     else erro('Pedido inválido');
   }
