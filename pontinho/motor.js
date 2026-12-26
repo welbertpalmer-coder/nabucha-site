@@ -1,0 +1,128 @@
+// Regras do Pontinho. O mesmo arquivo roda no celular e no servidor (ver servidor-pontinho/montar.mjs).
+const Motor = (() => {
+  const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], NAIPES = ['E', 'C', 'P', 'O'], CORINGA = 'X', MAX_CORINGA = 4;
+  const ESPECIAIS = { mao: 'De mão', limpa: 'Sem coringa', encaixe: 'Última carta encaixada' };
+  const CFG = { limite: 100, voltas: 0, esp: { on: false, tipos: ['mao'], bonus: 'dobra', valor: 10 } }; // chegou no limite, sai. voltas: 0 = não volta, -1 = volta sempre
+  const erro = m => { const e = new Error(m); e.regra = true; throw e; };
+  const rank = c => c === CORINGA ? CORINGA : c.slice(0, -1);
+  const valor = c => { const r = rank(c); return r === CORINGA ? 20 : r === 'A' ? 15 : 'JQK'.includes(r) ? 10 : Number(r); };
+  const soma = cs => cs.reduce((t, c) => t + valor(c), 0);
+  const cartaOk = c => c === CORINGA || (typeof c === 'string' && RANKS.includes(c.slice(0, -1)) && NAIPES.includes(c.slice(-1)));
+  const maoOk = cs => { if (!Array.isArray(cs) || cs.length > 30) return false; const n = {}; return cs.every(c => cartaOk(c) && (n[c] = (n[c] || 0) + 1) <= (c === CORINGA ? MAX_CORINGA : 2)); };
+  // sorteio: cada um tira uma carta de valor diferente, então nunca empata. Sai do código do pedido,
+  // assim o celular e o servidor chegam no mesmo resultado sem ninguém poder escolher.
+  function sortear(semente, ids) {
+    let h = 2166136261; for (const c of semente) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+    const al = () => { h = h + 0x6D2B79F5 >>> 0; let t = Math.imul(h ^ h >>> 15, h | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const r = [...RANKS]; for (let i = r.length - 1; i > 0; i--) { const k = Math.floor(al() * (i + 1)); [r[i], r[k]] = [r[k], r[i]]; }
+    const c = {}; ids.forEach((id, i) => c[id] = r[i] + NAIPES[Math.floor(al() * 4)]);
+    const forca = id => { const v = RANKS.indexOf(rank(c[id])); return v === 0 ? 13 : v; };
+    return { c, ordem: [...ids].sort((a, b) => forca(b) - forca(a)) };
+  }
+  const txt = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, n);
+  const idOk = x => typeof x === 'string' && /^[a-z0-9]{4,24}$/.test(x);
+  const int = (x, a, b, p) => { x = Math.round(Number(x)); return x >= a && x <= b ? x : p; };
+
+  const novo = (nome, pid, t) => ({ nome: txt(nome, 40) || 'Pontinho', dono: pid, criado: t, regras: '', cfg: JSON.parse(JSON.stringify(CFG)), jog: [], disp: {}, mesas: [], hist: [], ops: [] });
+  function limparCfg(c) {
+    c = c || {}; const e = c.esp || {}, tipos = Object.keys(ESPECIAIS).filter(k => (e.tipos || []).includes(k));
+    return { limite: int(c.limite, 20, 1000, 100), voltas: int(c.voltas, -1, 9, 0), esp: { on: !!e.on && tipos.length > 0, tipos, bonus: e.bonus === 'desconta' ? 'desconta' : 'dobra', valor: int(e.valor, 1, 200, 10) } };
+  }
+  // Placar sai sempre das rodadas guardadas; por isso desfazer é só tirar a última
+  function calc(p) {
+    const j = {}, linhas = []; let n = 0, emb = p.emb, andar = false;
+    p.jog.forEach(id => j[id] = { id, pts: 0, estado: p.tarde && p.tarde[id] ? 'ausente' : 'dentro', saiu: false, rod: 0, voltas: 0, estouros: 0, batidas: 0, esp: 0, ult: null });
+    const dentro = () => p.jog.map(i => j[i]).filter(x => x.estado === 'dentro');
+    // depois de cada rodada a vez de embaralhar passa para o próximo da roda que ainda está jogando
+    const prox = id => { const i = p.jog.indexOf(id); for (let k = 1; k <= p.jog.length; k++) { const x = j[p.jog[(i + k) % p.jog.length]]; if (x.estado === 'dentro') return x.id; } return id; };
+    for (const ev of p.ev) {
+      if (ev.t === 'r' && andar) { emb = prox(emb); andar = false; }
+      if (ev.t === 'r') {
+        n++; const vale = dentro(), dob = ev.e && p.cfg.esp.bonus === 'dobra' ? 2 : 1;
+        for (const x of vale) {
+          x.rod++;
+          if (x.id === ev.b) { x.batidas++; const a = x.pts; if (ev.e) { x.esp++; if (p.cfg.esp.bonus === 'desconta') x.pts = Math.max(0, x.pts - p.cfg.esp.valor); } x.ult = x.pts - a; }
+          else { x.ult = (ev.p[x.id] || 0) * dob; x.pts += x.ult; }
+        }
+        linhas.push({ n, b: ev.b, e: ev.e, emb, v: Object.fromEntries(vale.map(x => [x.id, [x.ult, x.pts]])) }); andar = true;
+        for (const x of vale) if (x.pts >= p.cfg.limite) { x.estouros++; x.estado = p.cfg.voltas >= 0 && x.voltas >= p.cfg.voltas ? 'fora' : 'estourado'; }
+      } else if (ev.t === 'v') { j[ev.j].pts = Math.max(...dentro().map(x => x.pts)); j[ev.j].voltas++; j[ev.j].estado = 'dentro'; linhas.push({ de: ev.j, txt: 'volta ' + j[ev.j].pts }); }
+      else if (ev.t === 'n') { const x = j[ev.j]; x.pts = Math.max(...dentro().map(y => y.pts)); x.estado = 'dentro'; x.saiu = false; linhas.push({ de: ev.j, txt: 'entra ' + x.pts }); }
+      else if (ev.t === 'l') { j[ev.j].estado = 'fora'; j[ev.j].saiu = true; linhas.push({ de: ev.j, txt: 'foi embora' }); }
+      else if (ev.t === 's') j[ev.j].estado = 'fora';
+      else if (ev.t === 'e') { emb = ev.j; andar = false; }
+    }
+    const lista = p.jog.map(i => j[i]), pend = lista.filter(x => x.estado === 'estourado'), d = dentro();
+    if (andar || (j[emb] && j[emb].estado === 'fora')) emb = prox(emb);
+    return { j, linhas, emb, comeca: prox(emb), lista, pend, dentro: d, rodada: n + 1, feitas: n, venc: p.venc || (!pend.length && d.length === 1 && n ? d[0].id : null) };
+  }
+  const viva = m => !!m.partida && !m.partida.fim;
+  const visual = (x, op) => { x.av = /^[a-z]{2,10}$/.test(op.av || '') ? op.av : x.av || 'rei'; x.c = int(op.c, 0, 7, x.c || 0); };
+  function acertarFim(S, M, t) {
+    const p = M.partida, c = calc(p); S.hist = S.hist.filter(h => h.id !== p.id); p.fim = null;
+    if (!c.venc) return;
+    p.fim = p.fimT = p.fimT || t; const j = {}; c.lista.filter(x => x.rod).forEach(x => j[x.id] = [x.batidas, x.estouros, x.esp]);
+    S.hist.push({ id: p.id, t: p.fim, v: c.venc, n: c.feitas, m: M.nome, j });
+  }
+  // op: {id, o, ...}; pid: identificação do celular; t: hora. Muda S ou lança erro com a frase para a pessoa.
+  function aplicar(S, op, pid, t) {
+    if (!op || !idOk(op.id)) erro('Pedido inválido');
+    if (S.ops.includes(op.id)) return S;
+    const M = S.mesas.find(x => x.id === op.m) || null, p = M && M.partida, dono = S.dono === pid, mesa = !!p && p.dono === pid, tem = id => S.jog.some(x => x.id === id);
+    const soDono = () => dono || erro('Só quem criou o grupo pode fazer isso');
+    const soMesa = () => mesa || erro('Só quem abriu a mesa pode fazer isso');
+    const aberta = () => { if (!p || p.fim) erro('A partida já terminou'); return calc(p); };
+    const soMinhaMesa = () => { if (!M) erro('Essa mesa não existe mais'); if (M.dono !== pid && !dono && !mesa) erro('Só quem criou a mesa pode fazer isso'); };
+    const livre = id => { const o = S.mesas.find(x => x !== M && (viva(x) ? calc(x.partida).lista.some(y => y.id === id && y.estado !== 'fora') : x.lug.includes(id))); if (o && viva(o)) erro(S.jog.find(x => x.id === id).nome + ' está jogando na ' + o.nome); if (o) o.lug = o.lug.filter(x => x !== id); };
+    const daRodada = () => { const c = aberta(); if (op.r !== c.rodada) erro('Essa rodada já foi fechada'); if (c.pend.length) erro('Falta decidir quem volta'); return c; };
+    const joga = c => { if (!c.j[op.j] || c.j[op.j].estado !== 'dentro') erro('Esse jogador não está na rodada'); if (!mesa && S.disp[pid] !== op.j) erro('Cada um lança as próprias cartas'); };
+    switch (op.o) {
+      case 'jogador': { const nome = txt(op.nome, 18); if (!nome) erro('Escreva o nome'); if (!idOk(op.j) || tem(op.j)) erro('Pedido inválido'); if (S.jog.length >= 40) erro('O grupo está cheio'); if (S.jog.some(x => x.nome.toLowerCase() === nome.toLowerCase())) erro('Já tem ' + nome + ' no grupo'); if (op.sou && S.disp[pid]) erro('Você já está neste grupo'); const x = { id: op.j, nome, antigas: 0 }; visual(x, op); S.jog.push(x); if (op.sou) S.disp[pid] = op.j; break; }
+      case 'sou': if (!tem(op.j)) erro('Jogador não encontrado'); if (Object.keys(S.disp).some(k => k !== pid && S.disp[k] === op.j)) erro('Outra pessoa já usa esse jogador'); S.disp[pid] = op.j; break;
+      case 'soltar': { soDono(); for (const k in S.disp) if (S.disp[k] === op.j && k !== S.dono) delete S.disp[k]; break; }
+      case 'visual': { const x = S.jog.find(y => y.id === op.j); if (!x || !dono && S.disp[pid] !== op.j) erro('Só o próprio jogador ou o dono do grupo'); visual(x, op); break; }
+      case 'renomear': { if (!dono && S.disp[pid] !== op.j) erro('Só o próprio jogador ou o dono do grupo'); const x = S.jog.find(y => y.id === op.j), nome = txt(op.nome, 18); if (!x || !nome) erro('Escreva o nome'); if (S.jog.some(y => y !== x && y.nome.toLowerCase() === nome.toLowerCase())) erro('Já tem ' + nome + ' no grupo'); x.nome = nome; break; }
+      case 'antigas': { soDono(); const x = S.jog.find(y => y.id === op.j); if (!x) erro('Jogador não encontrado'); x.antigas = int(op.n, 0, 9999, 0); break; }
+      case 'ativo': { soDono(); const x = S.jog.find(y => y.id === op.j); if (!x) erro('Jogador não encontrado'); x.off = !op.v; break; }
+      // sem nenhuma partida some de vez; com histórico, só sai da lista e as vitórias ficam
+      case 'excluir': { soDono(); const x = S.jog.find(y => y.id === op.j); if (!x) erro('Jogador não encontrado'); if (S.mesas.some(m => viva(m) && calc(m.partida).lista.some(y => y.id === op.j && y.estado !== 'fora'))) erro(x.nome + ' está numa partida'); S.mesas.forEach(m => m.lug = m.lug.filter(y => y !== op.j)); if (x.antigas || S.hist.some(h => op.j in h.j) || S.mesas.some(m => m.partida && m.partida.jog.includes(op.j)) || S.disp[pid] === op.j) x.off = true; else { S.jog = S.jog.filter(y => y !== x); for (const k in S.disp) if (S.disp[k] === op.j) delete S.disp[k]; } break; }
+      case 'grupo': soDono(); S.nome = txt(op.nome, 40) || S.nome; break;
+      case 'regras': soDono(); S.regras = txt(op.txt, 3000); break;
+      case 'mesa': { const nome = txt(op.nome, 24); if (!nome) erro('Dê um nome para a mesa'); if (!idOk(op.m) || M) erro('Pedido inválido'); if (S.mesas.length >= 12) erro('São no máximo 12 mesas'); if (S.mesas.some(x => x.nome.toLowerCase() === nome.toLowerCase())) erro('Já tem uma ' + nome); S.mesas.push({ id: op.m, nome, dono: pid, lug: [], partida: null }); break; }
+      case 'nomemesa': { soMinhaMesa(); const nome = txt(op.nome, 24); if (!nome) erro('Dê um nome para a mesa'); if (S.mesas.some(x => x !== M && x.nome.toLowerCase() === nome.toLowerCase())) erro('Já tem uma ' + nome); M.nome = nome; break; }
+      case 'tirarmesa': soMinhaMesa(); if (viva(M)) erro('Termine ou cancele a partida antes'); S.mesas = S.mesas.filter(x => x !== M); break;
+      case 'sentar': { if (!M) erro('Essa mesa não existe mais'); if (viva(M)) erro('A partida já começou'); if (!tem(op.j)) erro('Jogador não encontrado'); if (S.disp[pid] !== op.j) soMinhaMesa(); if (M.lug.includes(op.j)) break; if (M.lug.length >= 12) erro('A mesa está cheia'); livre(op.j); M.lug.push(op.j); break; }
+      case 'levantar': if (!M) erro('Essa mesa não existe mais'); if (S.disp[pid] !== op.j) soMinhaMesa(); M.lug = M.lug.filter(x => x !== op.j); break;
+      case 'ordem': { soMinhaMesa(); if (viva(M)) erro('A partida já começou'); const l = [...new Set(op.lug || [])]; if (l.length !== M.lug.length || !l.every(x => M.lug.includes(x))) erro('A mesa mudou. Tente de novo.'); M.lug = l; break; }
+      case 'embaralha': { const c = daRodada(); soMesa(); if (!c.j[op.j] || c.j[op.j].estado !== 'dentro') erro('Esse jogador não está na rodada'); p.ev.push({ t: 'e', j: op.j }); break; }
+      case 'iniciar': {
+        soMinhaMesa(); if (p && !p.fim) erro('Já tem uma partida aberta'); const jog = [...new Set(op.jog || [])];
+        if (!idOk(op.p) || S.hist.some(h => h.id === op.p)) erro('Pedido inválido'); if (jog.length < 2 || jog.length > 12 || !jog.every(tem)) erro('Escolha de 2 a 12 jogadores');
+        if (op.com && !jog.includes(op.com)) erro('Quem começa precisa estar na mesa'); jog.forEach(livre); S.cfg = limparCfg(op.cfg);
+        const so = op.com && !op.roda ? null : sortear(op.id, jog), roda = op.roda ? so.ordem : jog, com = op.com || so.ordem[0]; M.lug = roda; M.partida = { id: op.p, dono: pid, ini: t, cfg: S.cfg, jog: roda, emb: roda[(roda.indexOf(com) - 1 + roda.length) % roda.length], sort: so && { c: so.c, com, roda: !!op.roda }, ev: [], lanc: {}, b: null, e: null, fim: null, venc: null }; break;
+      }
+      case 'lancar': { const c = daRodada(); joga(c); if (!maoOk(op.cartas)) erro('Confira as cartas'); p.lanc[op.j] = op.cartas; if (p.b === op.j) p.b = p.e = null; break; }
+      case 'limpar': { const c = daRodada(); joga(c); delete p.lanc[op.j]; if (p.b === op.j) p.b = p.e = null; break; }
+      case 'bateu': { const c = daRodada(); joga(c); if (!mesa && p.b && p.b !== op.j) erro('Outra pessoa já marcou que bateu'); const e = op.e || null; if (e && !(p.cfg.esp.on && p.cfg.esp.tipos.includes(e))) erro('Essa batida não vale nesta partida'); p.b = op.j; p.e = e; delete p.lanc[op.j]; break; }
+      case 'fechar': { const c = daRodada(); soMesa(); if (!p.b) erro('Falta marcar quem bateu'); const pts = {}, cs = {}; for (const x of c.dentro) if (x.id !== p.b) { if (!p.lanc[x.id]) erro('Ainda falta gente lançar'); pts[x.id] = soma(p.lanc[x.id]); } p.ev.push({ t: 'r', b: p.b, e: p.e, p: pts }); p.lanc = {}; p.b = p.e = null; acertarFim(S, M, t); break; }
+      case 'volta': case 'sai': { const c = aberta(); soMesa(); if (!c.pend.some(x => x.id === op.j)) erro('Esse jogador não estourou'); p.ev.push({ t: op.o === 'volta' ? 'v' : 's', j: op.j }); acertarFim(S, M, t); break; }
+      // chegou gente ou alguém foi embora no meio da partida
+      case 'entra': { const c = aberta(), x = c.j[op.j]; soMesa(); if (!tem(op.j)) erro('Jogador não encontrado'); if (c.pend.length) erro('Falta decidir quem volta'); if (x && !x.saiu) erro('Esse jogador já está na partida'); if (c.dentro.length >= 12) erro('A mesa está cheia'); livre(op.j); if (!x) { p.jog.push(op.j); (p.tarde = p.tarde || {})[op.j] = 1; } if (!M.lug.includes(op.j)) M.lug.push(op.j); p.ev.push({ t: 'n', j: op.j }); break; }
+      case 'retira': { const c = aberta(), x = c.j[op.j]; soMesa(); if (!x || x.estado !== 'dentro') erro('Esse jogador não está na rodada'); if (c.pend.length) erro('Falta decidir quem volta'); if (c.dentro.length < 3) erro('Sobraria só uma pessoa. Encerre ou cancele a partida.'); delete p.lanc[op.j]; if (p.b === op.j) p.b = p.e = null; M.lug = M.lug.filter(y => y !== op.j); p.ev.push({ t: 'l', j: op.j }); break; }
+      case 'desfazer': { if (!p) erro('Nenhuma partida'); soMesa(); if (calc(p).feitas !== op.r) erro('Essa rodada já foi desfeita'); if (!op.r) erro('Ainda não tem rodada'); if (p.venc) p.venc = null; else { const k = p.ev.map(e => e.t).lastIndexOf('r'); p.ev = [...p.ev.slice(0, k), ...p.ev.slice(k + 1).filter(e => e.t === 'n' || e.t === 'l')]; } p.lanc = {}; p.b = p.e = null; p.fimT = null; acertarFim(S, M, t); break; }
+      case 'encerrar': { const c = aberta(); soMesa(); if (c.pend.length) erro('Falta decidir quem volta'); if (!c.feitas) erro('Jogue ao menos uma rodada'); const m = Math.min(...c.dentro.map(x => x.pts)); if (!c.dentro.some(x => x.id === op.j && x.pts === m)) erro('Vence quem tem menos pontos'); p.venc = op.j; acertarFim(S, M, t); break; }
+      case 'cancelar': if (!p || p.fim) erro('Nenhuma partida aberta'); if (!mesa && !dono) erro('Só quem abriu a mesa pode fazer isso'); M.partida = null; break;
+      case 'assumir': aberta(); p.dono = pid; break;
+      default: erro('Pedido inválido');
+    }
+    S.ops.push(op.id); if (S.ops.length > 80) S.ops.shift();
+    return S;
+  }
+  // de/ate em milissegundos; "antigas" só entram no placar de todos os tempos
+  function ranking(S, de, ate) {
+    const m = {}; S.jog.forEach(x => m[x.id] = { id: x.id, nome: x.nome, part: 0, vit: de ? 0 : x.antigas || 0, antigas: de ? 0 : x.antigas || 0, bat: 0, est: 0, esp: 0, seq: 0, _s: 0 });
+    [...S.hist].sort((a, b) => a.t - b.t).forEach(h => { if (de && h.t < de || ate && h.t >= ate) return; for (const id in h.j) { const x = m[id]; if (!x) continue; const [b, e, s] = h.j[id]; x.part++; x.bat += b; x.est += e; x.esp += s; if (h.v === id) { x.vit++; x.seq = Math.max(x.seq, ++x._s); } else x._s = 0; } });
+    return Object.values(m).map(x => ({ ...x, apr: x.part ? Math.round((x.vit - x.antigas) / x.part * 100) : null })).filter(x => x.part || x.vit).sort((a, b) => b.vit - a.vit || (b.apr || 0) - (a.apr || 0) || a.part - b.part || a.nome.localeCompare(b.nome));
+  }
+  return { RANKS, NAIPES, CORINGA, MAX_CORINGA, ESPECIAIS, CFG, rank, valor, soma, novo, calc, viva, sortear, aplicar, ranking };
+})();
