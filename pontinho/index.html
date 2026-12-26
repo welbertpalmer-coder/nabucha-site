@@ -44,7 +44,7 @@ nav svg{width:20px;height:20px;fill:currentColor}nav [aria-current]{background:#
 .tag{font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--az3);color:#fff}.jg.eu .tag{background:#e8edff;color:var(--az2)}.tag.v,.jg.eu .tag.v{background:var(--ver);color:#fff}.tag.a,.jg.eu .tag.a{background:var(--am);color:var(--ink)}
 /* personagens */
 .bn{display:block;overflow:visible;width:100%}.bn .cab{transform-origin:50px 50px}.bn.tenso .cab{animation:nervo .4s ease-in-out infinite}.bn.festa .cab{animation:pula .5s ease-in-out infinite alternate}.bn.tonto:not(.pers){filter:grayscale(.75)}.pers{position:relative;aspect-ratio:1}.pers i{position:absolute;inset:14% 7% 0;border-radius:50%;box-shadow:inset 0 0 0 3px rgba(255,255,255,.55)}.pers .cab{background-repeat:no-repeat;position:absolute;left:0;bottom:0;width:100%;height:100%;border-radius:0 0 46% 46%;user-select:none}.pers .cab{transform-origin:50% 90%!important}.pers.tonto .cab{animation:zonzo 1.7s ease-in-out infinite}@keyframes zonzo{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
-.vv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.vv button{border-radius:14px;background:#eef2ff;padding:7px 4px 8px;border:3px solid transparent;font-weight:800;font-size:14px;line-height:1.15;color:var(--sub);transition:transform .15s}.vv button{position:relative}.vv em{position:absolute;top:40px;left:-6px;min-width:27px;height:27px;border-radius:14px;background:var(--az);color:#fff;font:400 14px/27px var(--h);z-index:1}.maisum{display:grid;grid-template-columns:1fr auto;gap:8px}.maisum .bt{min-height:50px}
+.modo{display:grid;grid-template-columns:1fr 1fr;gap:9px}.modo button{border-radius:16px;padding:12px 8px;background:var(--az2);color:var(--cl);font-size:13.5px;font-weight:600;line-height:1.3;border:3px solid transparent}.modo.um{grid-template-columns:1fr}.modo.um button{padding:18px 16px;font-size:15px;background:var(--az)}.modo.um button:first-child{background:var(--am);color:var(--ink)}.modo.um button:first-child b{color:var(--ink)}.modo.um b{font-size:25px!important}.modo b{display:block;font:400 18px/1.25 var(--h);color:#fff;margin-bottom:3px}.modo [aria-pressed=true]{border-color:var(--am);background:#10276f}.vv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.vv button{border-radius:14px;background:#eef2ff;padding:7px 4px 8px;border:3px solid transparent;font-weight:800;font-size:14px;line-height:1.15;color:var(--sub);transition:transform .15s}.vv button{position:relative}.vv em{position:absolute;top:40px;left:-6px;min-width:27px;height:27px;border-radius:14px;background:var(--az);color:#fff;font:400 14px/27px var(--h);z-index:1}.maisum{display:grid;grid-template-columns:1fr auto;gap:8px}.maisum .bt{min-height:50px}
 .vv button:active{transform:scale(.94)}.vv .bn{width:58px;margin:0 auto 4px;filter:grayscale(1);opacity:.5}.vv span:not(.bn){display:block;overflow:hidden;text-overflow:ellipsis}.vv small{display:block;font-weight:600;font-size:12px}.vv [aria-pressed=true]{background:#fff6d2;border-color:var(--am);color:var(--ink)}.vv [aria-pressed=true] .bn{filter:none;opacity:1}
 .elenco{display:flex;justify-content:center;width:100%;max-width:420px}.elenco>span{width:30%;margin:0 -2.5%;animation:entra .7s cubic-bezier(.2,1.3,.4,1) backwards;animation-delay:calc(var(--i)*110ms)}.elenco .pers i{display:none}
 .cara{width:78px;flex:none;margin:-14px 0 -4px;align-self:end}
@@ -153,14 +153,14 @@ ul{margin:0;padding-left:20px;display:grid;gap:7px}.hs{display:flex;gap:10px;ali
 </defs></svg>
 <main class="app" id="app"></main><nav id="nav" hidden></nav><dialog id="dlg"></dialog><div id="voz" role="status" aria-live="polite" style="position:absolute;clip-path:inset(50%);height:1px;overflow:hidden"></div>
 <script src="qrcode.js"></script>
-<script src="motor.js"></script>
-<script src="cartas.js"></script>
-<script src="batida.js"></script>
-<script src="fichas.js"></script>
+<script src="motor.js?v=7"></script>
+<script src="cartas.js?v=7"></script>
+<script src="batida.js?v=7"></script>
+<script src="fichas.js?v=7"></script>
 <script>
 {
 const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://nabucha-pontinho.contato-nabucha.workers.dev';
-const SO_DEMO = !!window.SO_DEMO, SITE = 'https://nabucha.com.br/pontinho/';
+const VERSAO = 7, SO_DEMO = !!window.SO_DEMO, SITE = 'https://nabucha.com.br/pontinho/';
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), clone = x => JSON.parse(JSON.stringify(x));
 const hexa = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, '0')).join(''), novoId = () => hexa(6);
 const ler = (k, p) => { try { return JSON.parse(localStorage.getItem('pontinho.' + k)) ?? p; } catch (e) { return p; } }, gravar = (k, v) => { try { localStorage.setItem('pontinho.' + k, JSON.stringify(v)); } catch (e) {} };
@@ -367,8 +367,8 @@ const leque = () => `<div class="lq" aria-hidden="true">${[['A', 'E'], ['K', 'C'
 const elenco = l => `<div class="elenco" aria-hidden="true">${l.map(([av, h], i) => `<span style="--i:${i}">${Ficha.svg({ av, c: i * 2, nome: '' }, h)}</span>`).join('')}</div>`;
 function inicio() {
   const l = grupos();
-  return `<section class="heroi">${elenco([['caramelo', 'feliz'], ['galinha', 'tenso'], ['et', 'festa'], ['mumia', 'esperto']])}<h1>Pontinho</h1><p>O placar da mesa no celular de todo mundo.</p></section>
-  <button class="bt am" style="min-height:66px;font:400 24px/1 var(--h)" data-a="jogar">Jogar agora</button>
+  return `<section class="heroi">${elenco([['caramelo', 'feliz'], ['galinha', 'tenso'], ['et', 'festa'], ['mumia', 'esperto']])}<h1>Pontinho</h1><p>Online, cada um na sua casa, ou com o baralho na mesa.</p></section>
+  <button class="bt am" style="min-height:66px;font:400 24px/1 var(--h)" data-a="jogar">Jogar</button>${SO_DEMO ? `<a class="bt va" style="text-decoration:none" href="${SITE}" target="_blank" rel="noopener">Abrir o jogo de verdade</a>` : ''}
   <div class="pap">${U ? `<div class="ln"><span class="av" style="width:60px">${Ficha.svg(U)}</span><div><h3>${esc(U.nome)}</h3></div><button class="bt cl mini" data-a="perfil">Meu perfil</button></div>` : ''}${l.length ? `<h3>Seus grupos</h3>${l.map(x => `<button class="bt az" data-a="abrir" data-v="${esc(x.chave)}" data-j="${esc(x.id)}">${esc(x.nome)}</button>`).join('')}` : ''}${SO_DEMO ? '' : U ? '<button class="bt cl" data-a="criar">Criar outro grupo</button>' : '<button class="bt cl" data-a="login">Já tenho usuário</button>'}<button class="bt cl" data-a="demo">Ver uma partida de exemplo</button><p class="s">${SO_DEMO ? 'Esta é a prévia: nada fica salvo.' : 'Para entrar no grupo de alguém, aponte a câmera do celular para o QR code ou abra o link que mandaram.'}</p></div>`;
 }
 // a mesa vista de frente, cada um no seu lugar; você fica embaixo
@@ -525,17 +525,17 @@ function painelFechar() {
 let N = null;
 // tela de montar a mesa: tocar em quem vai jogar, na ordem da roda, e começar
 let prep = null;
-const novoN = () => { N = { mid, com: '', roda: false, aj: false, cfg: clone(S.cfg) }; };
+const novoN = () => { N = { mid, com: '', roda: false, aj: false, cfg: clone(S.cfg), on: modoOn }; };
 const ocupado = (m, id) => S.mesas.find(x => x !== m && (Motor.viva(x) ? Motor.calc(x.partida).lista.some(y => y.id === id && y.estado !== 'fora') : x.lug.includes(id)));
 function pintarNova() { mudou(); }
 function montar(m) {
   if (!N || N.mid !== m.id) novoN(); if (N.com && !m.lug.includes(N.com)) N.com = '';
   const c = N.cfg, e = c.esp, n = m.lug.length, l = S.jog.filter(x => !x.off);
-  return `<div><h1>Quem vai jogar?</h1><p class="az-s" style="margin-top:6px">Toque na ordem em que estão sentados.</p></div>
-  <div class="pap"><div class="vv">${l.map(x => { const k = m.lug.indexOf(x.id), o = ocupado(m, x.id); return `<button data-a="veio" data-j="${x.id}" aria-pressed="${k >= 0}">${k >= 0 ? `<em>${k + 1}</em>` : ''}${bon(x.id, k >= 0 ? 'feliz' : 'esperto')}<span>${esc(x.nome)}</span>${o ? `<small>${esc(o.nome)}</small>` : ''}</button>`; }).join('')}</div>
+  const temU = Object.values(S.disp);
+  return `${G.demo ? '' : `<div class="modo"><button data-a="onl" data-v="" aria-pressed="${!N.on}"><b>Offline</b>Baralho na mesa</button><button data-a="onl" data-v="1" aria-pressed="${!!N.on}"><b>Online</b>Cada um na sua casa</button></div>`}<div><h1>Quem vai jogar?</h1><p class="az-s" style="margin-top:6px">${N.on ? 'Até 8 pessoas. Cada uma precisa entrar pelo link e criar usuário.' : 'Toque na ordem em que estão sentados.'}</p></div>${N.on && temU.length < 2 ? `<button class="bt am" data-a="partilhar" data-j="${m.id}">Mandar o link para a turma entrar</button>` : ''}
+  <div class="pap"><div class="vv">${l.map(x => { const k = m.lug.indexOf(x.id), o = ocupado(m, x.id); return `<button data-a="veio" data-j="${x.id}" aria-pressed="${k >= 0}">${k >= 0 ? `<em>${k + 1}</em>` : ''}${bon(x.id, k >= 0 ? 'feliz' : 'esperto')}<span>${esc(x.nome)}</span>${o ? `<small>${esc(o.nome)}</small>` : N.on && !temU.includes(x.id) ? '<small>sem usuário</small>' : ''}</button>`; }).join('')}</div>
   <form class="maisum" data-f="mais"><input type="text" id="nv" maxlength="400" autocomplete="off" aria-label="Nome de quem chegou" placeholder="Nome de mais alguém"><button class="bt az mini">Adicionar</button></form>
   <div class="lin2"><button class="bt cl mini" style="width:100%" data-a="todos">Marcar todos</button><button class="bt cl mini" style="width:100%" data-a="ninguem">Desmarcar</button></div></div>
-  ${G.demo ? '' : `<div class="pap"><b>Como vai ser?</b><div class="chs"><button class="ch" data-a="onl" data-v="" aria-pressed="${!N.on}">Baralho na mesa</button><button class="ch" data-a="onl" data-v="1" aria-pressed="${!!N.on}">Online, cada um na sua casa</button></div>${N.on ? '<p class="s">O app embaralha e dá as cartas no celular de cada um. Até 8 pessoas, todas com usuário no grupo.</p>' : ''}</div>`}
   <div class="pap"><button class="ln" style="width:100%;text-align:left;border:0;padding:0" data-a="ajustes" aria-expanded="${N.aj}"><div><b>Regras da partida</b><div class="s">Sai com ${c.limite}. ${N.roda ? 'Sorteia os lugares' : N.com ? esc(nome(N.com)) + ' começa' : 'Sorteia quem começa'}. ${e.on ? 'Com batida especial' : 'Batida normal'}.</div></div><span class="bt cl mini">${N.aj ? 'Fechar' : 'Mudar'}</span></button>${N.aj ? `
   <h3>Quem começa?</h3><div class="chs"><button class="ch" data-a="ncom" data-v="" aria-pressed="${!N.com && !N.roda}">Sortear</button><button class="ch" data-a="ncom" data-v="*" aria-pressed="${N.roda}">Sortear também os lugares</button>${m.lug.map(j => `<button class="ch" data-a="ncom" data-v="${j}" aria-pressed="${N.com === j}">${esc(nome(j))}</button>`).join('')}</div><p class="s">Quem vem antes na roda embaralha a primeira. Depois a vez passa sozinha.</p>
   <div><div class="ln"><div><b>Sai quem chegar a</b></div><div class="stp"><button data-a="lim" data-v="-10" aria-label="Menos 10">−</button><b>${c.limite}</b><button data-a="lim" data-v="10" aria-label="Mais 10">+</button></div></div><div class="ln" style="display:grid;margin-top:10px"><b>Quem estoura pode voltar?</b><div class="chs">${[[-1, 'Sempre'], [1, '1 vez'], [2, '2 vezes'], [0, 'Não']].map(([v, t]) => `<button class="ch" data-a="vol" data-v="${v}" aria-pressed="${c.voltas === v}">${t}</button>`).join('')}</div></div>
@@ -585,7 +585,7 @@ function opcoes() {
 async function novoGrupo(n) { const d = await api('POST', '/g', { nome: n }); G = { id: d.id, chave: d.chave, v: d.v, base: d.g, pid: d.eu, fila: [] }; mid = null; antes = null; aba = 'mesa'; online = true; refazer(); salvar(); guardarGrupo(); irPraMesa(); ciclo(); }
 function criar() { escrever('Criar um grupo', 'Nome do grupo', 'Pontinho da família', 'Criar', async v => { const b = dlg.querySelector('form .bt'); b.disabled = true; try { await novoGrupo(v); fechar(); } catch (x) { toast(x.message); b.disabled = false; } }); }
 // "Jogar agora": cuida sozinho de usuário, grupo e mesa e para na escolha de quem joga
-let querJogar = false, turma = null;
+let querJogar = false, turma = null, modoOn = false;
 // link de preparo (#turma=nome,nome): os nomes ficam depois do #, não vão para o servidor do site, e entram no grupo de quem abriu
 function porTurma() { const l = turma; turma = null; for (const n of l) if (!S.jog.some(x => x.nome.toLowerCase() === n.toLowerCase())) op('jogador', { j: novoId(), nome: n, av: avLivre(), c: corLivre() }); mudou(); }
 async function jogar() {
@@ -593,14 +593,14 @@ async function jogar() {
   try { if (l.length) { await abrir(l[0].chave, l[0].id); if (turma && !(G && S && ehDono())) await novoGrupo('Pontinho da família'); else if (G && S && eu()) irPraMesa(); } else await novoGrupo('Pontinho da família'); if (turma && G && S && ehDono()) porTurma(); } catch (e) { toast(e.message); }
 }
 function irPraMesa() {
-  const v = S.mesas.find(Motor.viva), m = v || S.mesas.find(donoMesa); if (m) mid = m.id; else { const id = novoId(); if (op('mesa', { m: id, nome: 'Mesa principal' })) { mid = id; focar(); op('sentar', { j: eu() }); } }
+  const v = S.mesas.find(x => Motor.viva(x) && (!modoOn || x.partida.on)), m = v || S.mesas.find(x => donoMesa(x) && !Motor.viva(x)); if (m) mid = m.id; else { const id = novoId(), nm = ['Mesa principal', 'Mesa online', 'Mesa ' + (S.mesas.length + 1)].find(n => !S.mesas.some(x => x.nome === n)); if (op('mesa', { m: id, nome: nm })) { mid = id; focar(); op('sentar', { j: eu() }); } }
   if (m && !v && m.partida) prep = m.partida.id; N = null; antes = null; focar(); mudou(); scrollTo(0, 0);
 }
 const avLivre = () => { const k = Object.keys(Ficha.PERSONAGENS), n = k.map(a => S ? S.jog.filter(x => x.av === a).length : Math.random()); const l = k.filter((a, i) => n[i] === Math.min(...n)); return l[Math.floor(Math.random() * l.length)]; };
 const corLivre = () => { const n = [0, 1, 2, 3, 4, 5, 6, 7].map(c => S.jog.filter(x => x.c === c).length); return n.indexOf(Math.min(...n)); };
 const A = {
   medalhas, edmed: d => edMed(d.v), votar(d) { const m = MS(), h = histDe(m); if (h && op('voto', { p: h.id, k: d.v, j: d.j })) vibra(30); }, apurar() { const h = histDe(MS()); if (h) op('apurar', { p: h.id }); }, genero(d) { if (op('genero', { j: d.j, g: d.v })) A.edjog({ j: d.j }); },
-  fechar, criar, convidar, opcoes, jogar, demo: () => demo(true), abrir: d => abrir(d.v, d.j), entrarprimeiro: entrarPrimeiro, cadastro, login, perfil, entrarlista() { fechar(); entrarNaLista(); },
+  fechar, criar, convidar, opcoes, jogar() { if (SO_DEMO) return jogar(); abre('modo', cab('Como vai ser?') + `<div class="modo um"><button data-a="modo" data-v="1"><b>Online</b>Cada um na sua casa. O app embaralha e dá as cartas.</button><button data-a="modo" data-v=""><b>Offline</b>Todo mundo junto, com baralho de verdade. O app marca os pontos.</button></div>`); }, modo(d) { modoOn = !!d.v; fechar(); jogar(); }, demo: () => demo(true), abrir: d => abrir(d.v, d.j), entrarprimeiro: entrarPrimeiro, cadastro, login, perfil, entrarlista() { fechar(); entrarNaLista(); },
   fav(d) { F.av = d.v; provar(); vibra(10); }, fcor(d) { F.c = +d.v; provar(); vibra(10); }, avatar: d => avatar(d.j),
   async sairu() { try { await api('POST', '/u/sair'); fechar(); sairLocal(); } catch (e) { toast(e.message); } }, apagaru() { perguntar('Apagar seu usuário?', 'Você sai de todos os grupos. As partidas antigas continuam contando no ranking da turma.', 'Apagar meu usuário', async () => { try { await api('DELETE', '/u'); sairLocal(); toast('Usuário apagado'); } catch (e) { toast(e.message); } }); },
   mesas() { mid = null; antes = null; focar(); mudou(); scrollTo(0, 0); }, vermesa(d) { mid = d.j; antes = null; focar(); mudou(); G.demo && robos(); scrollTo(0, 0); }, partilhar: d => partilhar(S.mesas.find(x => x.id === d.j)),
@@ -645,7 +645,7 @@ const A = {
   ncom(d) { N.roda = d.v === '*'; N.com = N.roda ? '' : d.v; pintarNova(); },
   lim(d) { N.cfg.limite = Math.min(1000, Math.max(20, N.cfg.limite + +d.v)); pintarNova(); }, vol(d) { N.cfg.voltas = +d.v; pintarNova(); },
   eon() { N.cfg.esp.on = !N.cfg.esp.on; if (!N.cfg.esp.tipos.length) N.cfg.esp.tipos = ['mao']; pintarNova(); }, etp(d) { const t = N.cfg.esp.tipos; if (t.includes(d.v) && t.length === 1) return toast('Deixe ao menos uma, ou desligue a chave'); N.cfg.esp.tipos = t.includes(d.v) ? t.filter(x => x !== d.v) : [...t, d.v]; pintarNova(); }, ebo(d) { N.cfg.esp.bonus = d.v; pintarNova(); }, eva(d) { N.cfg.esp.valor = Math.min(200, Math.max(5, N.cfg.esp.valor + +d.v)); pintarNova(); },
-  onl(d) { N.on = !!d.v; mudou(); },
+  onl(d) { N.on = modoOn = !!d.v; mudou(); },
   iniciar() { const n = N, on = n.on && !G.demo; if (on) { if (document.fullscreenEnabled && innerWidth < 1000) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); const s = MS().lug.filter(j => !Object.values(S.disp).includes(j)); if (s.length) return toast('Para jogar online falta criar usuário: ' + s.map(nome).join(', ')); if (MS().lug.length > 8) return toast('Online cabem até 8 na mesa'); } mudou.k = ''; prep = null; N = null; op('iniciar', { p: novoId(), jog: [...MS().lug], cfg: n.cfg, com: n.com, roda: n.roda, ...(on ? { on: 1 } : {}) }); scrollTo(0, 0); },
   olupa(d) { O.zoom = d.v; O.abriu = d.v ? 1 : 0; vibra(8); mudou(); }, opula(d) { const h = O.h, p = S.partida, o = p.jog.filter(j => j in h.qt || h.jogos.some(g => g.d === j)), i = o.indexOf(O.zoom); if (o.length) A.olupa({ v: o[(i + +d.v + o.length) % o.length] }); },
   ocheia() { document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => mudou()).catch(() => toast('Seu navegador não deixou')); }, chat: abrirChat, async falar(d) { if (await jogarO({ a: 'falar', x: d.v })) fechar(); },
@@ -678,6 +678,9 @@ function chegada() { const t = /^#turma=(.+)$/.exec(location.hash); if (t) { his
   const m = /^#g=([\w-]{22})(?:&m=([a-z0-9]{4,24}))?$/.exec(location.hash); if (m) { history.replaceState(null, '', location.pathname); fechar(); abrir(m[1], '', m[2]); return true; } }
 addEventListener('hashchange', chegada); addEventListener('resize', () => { if (emOnline() && $('.arena')) mudou(); }); { let x0 = null; document.addEventListener('touchstart', e => { x0 = e.target.closest('.lupa') && O.zoom && O.zoom !== '*' ? e.touches[0].clientX : null; }, { passive: true }); document.addEventListener('touchend', e => { if (x0 == null) return; const d = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 60) A.opula({ v: d < 0 ? 1 : -1 }); }); } document.addEventListener('fullscreenchange', () => { if ($('.arena')) mudou(); });
 mudou(); chegada(); conferirU();
+// versão nova no ar: recarrega sozinho, sem interromper quem está digitando ou com folha aberta
+async function versao() { if (SO_DEMO) return; try { const v = (await (await fetch('versao.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (/^\d+$/.test(v) && +v > VERSAO && !dlg.open && !cenas.length && sessionStorage.getItem('pontinho.v') !== v) { sessionStorage.setItem('pontinho.v', v); await Promise.all([location.pathname, 'motor.js?v=' + v, 'cartas.js?v=' + v, 'batida.js?v=' + v, 'fichas.js?v=' + v].map(u => fetch(u, { cache: 'reload' }))); location.reload(); } } catch (e) {} }
+versao(); document.addEventListener('visibilitychange', () => { if (!document.hidden) versao(); }); setInterval(versao, 300000);
 }
 </script>
 </body>
