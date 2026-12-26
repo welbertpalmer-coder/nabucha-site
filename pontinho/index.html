@@ -83,6 +83,16 @@ nav svg{width:20px;height:20px;fill:currentColor}nav [aria-current]{background:#
 /* folhas */
 dialog{border:0;padding:0;color:var(--ink);background:#fff;width:100%;max-width:620px;max-height:94dvh;margin:auto auto 0;border-radius:24px 24px 0 0;overflow:auto;overscroll-behavior:contain}
 dialog[open]{animation:sobe .28s cubic-bezier(.2,.9,.3,1)}@keyframes sobe{from{transform:translateY(60px);opacity:0}}
+/* Opções: a caderneta ocupa a tela toda */
+dialog.cheia{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;overflow:hidden;background:var(--az)}
+.cheia .fl{height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:calc(12px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.cheia header h2,.cheia .s{color:#fff}.cheia .s{margin:0;font-size:13px}.cheia .cad{flex:1;min-height:0;margin:0}.cheia .cad .rl{height:100%;box-sizing:border-box;overflow:auto;padding-top:0;overscroll-behavior:contain}
+.cheia .cad table{height:100%;border-collapse:separate;border-spacing:0}.cheia .cad thead th{position:sticky;top:0;z-index:2;background:#fffef8;padding-top:22px;border-bottom:1px solid #cfdbf6}.cheia .cad thead th.eu{background:#eef3ff}.cheia .cad thead th:first-child{z-index:3}.cheia .cad::before{z-index:4}
+.cheia .cad tfoot td{position:sticky;bottom:0;z-index:2;background:#fffef8}.cheia .cad tfoot td.eu{background:#eef3ff}.cheia .cad tfoot td.per{background:#ffe3e7}.cheia .cad tfoot td:first-child{z-index:3}.cheia .cad .foi{opacity:1}.cheia .cad .foi>*{opacity:.42}
+.cheia .cad .sobra td{height:auto;background-image:repeating-linear-gradient(transparent 0 37px,#cfdbf6 37px 38px)}
+.cheia .cad .sobra td:first-child{background-image:none}.cheia .cad tfoot td small{font-size:12px;margin-right:0}
+.cheia .acs{display:flex;flex-wrap:wrap;gap:8px}.cheia .acs .bt{flex:1 1 150px;width:auto}.cheia .acs .bt{min-height:50px;padding:8px 10px;font-size:16px}
+@media(max-height:500px){.cheia .cad .bn{display:none}.cheia .cad thead th{padding-top:18px}.cheia .cad tfoot td{height:46px;font-size:20px}.cheia .fl>.s{display:none}.cheia .acs .bt{min-height:44px}}
 dialog::backdrop{background:rgba(9,18,56,.66)}@media(min-width:700px){dialog{margin:auto;border-radius:24px}}
 .fl{padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:14px}.fl header{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .x{width:44px;height:44px;border-radius:50%;background:#eef2ff;color:var(--az2);font-size:22px;flex:none;line-height:1}
@@ -286,7 +296,7 @@ function mesas() {
 function caderneta(p, c, tudo) {
   const J = p.jog, ls = tudo ? c.linhas : c.linhas.slice(-5), men = Math.min(...c.dentro.map(x => x.pts)), cl = id => (id === eu() ? 'eu' : '') + (c.j[id].estado === 'fora' ? ' foi' : '');
   const cel = (l, id) => { const v = l.v[id]; if (!v) return `<td class="${cl(id)}"></td>`; return `<td class="${cl(id)}">${id === l.b ? `<span class="bt1">${v[1]}</span>` : v[1] >= p.cfg.limite ? `<span class="es">${v[1]}</span>` : `<small>+${v[0]}</small>${v[1]}`}</td>`; };
-  return `<div class="cad"><div class="rl"><table style="min-width:${30 + J.length * 65}px"><thead><tr><th aria-label="Rodada"></th>${J.map(id => `<th scope="col" class="${cl(id)}">${bon(id, humor(c.j[id], p))}<span>${esc(nome(id))}</span></th>`).join('')}</tr></thead><tbody>${ls.map(l => l.de ? `<tr class="vo"><td></td>${J.map(id => `<td class="${cl(id)}">${id === l.de ? l.txt : ''}</td>`).join('')}</tr>` : `<tr><td>${l.n}</td>${J.map(id => cel(l, id)).join('')}</tr>`).join('') || `<tr><td>1</td>${J.map(id => `<td class="${cl(id)}"></td>`).join('')}</tr>`}</tbody>
+  return `<div class="cad"><div class="rl"><table style="min-width:${30 + J.length * 65}px"><thead><tr><th aria-label="Rodada"></th>${J.map(id => `<th scope="col" class="${cl(id)}">${bon(id, humor(c.j[id], p))}<span>${esc(nome(id))}</span></th>`).join('')}</tr></thead><tbody>${ls.map(l => l.de ? `<tr class="vo"><td></td>${J.map(id => `<td class="${cl(id)}">${id === l.de ? l.txt : ''}</td>`).join('')}</tr>` : `<tr><td>${l.n}</td>${J.map(id => cel(l, id)).join('')}</tr>`).join('') || `<tr><td>1</td>${J.map(id => `<td class="${cl(id)}"></td>`).join('')}</tr>`}${tudo ? `<tr class="sobra" aria-hidden="true"><td></td>${J.map(id => `<td class="${cl(id)}"></td>`).join('')}</tr>` : ''}</tbody>
   <tfoot><tr><td></td>${J.map(id => { const x = c.j[id], f = p.cfg.limite - x.pts; return `<td class="${cl(id)}${x.estado !== 'fora' && f <= p.cfg.limite * .2 ? ' per' : ''}"><span ${c.feitas && x.estado === 'dentro' && x.pts === men ? 'class="bt1" style="height:auto;padding:3px 8px"' : ''}>${x.pts}</span><small>${x.estado === 'fora' ? 'saiu' : f <= 0 ? 'estourou' : 'faltam ' + f}</small></td>`; }).join('')}</tr></tfoot></table></div></div>`;
 }
 function vez(p, c) {
@@ -343,7 +353,7 @@ function grupo() {
 }
 
 /* ---------- folhas ---------- */
-const dlg = $('#dlg'); function abre(nomeF, h, foco) { const s = dlg.open && folha === nomeF ? dlg.scrollTop : 0; folha = nomeF; dlg.innerHTML = `<div class="fl">${h}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = s; if (foco) { const f = dlg.querySelector(foco); f && f.focus(); } }
+const dlg = $('#dlg'); function abre(nomeF, h, foco) { const s = dlg.open && folha === nomeF ? dlg.scrollTop : 0; folha = nomeF; dlg.className = nomeF === 'opc' ? 'cheia' : ''; dlg.innerHTML = `<div class="fl">${h}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = s; if (foco) { const f = dlg.querySelector(foco); f && f.focus(); } }
 function fechar() { folha = null; if (dlg.open) dlg.close(); } dlg.addEventListener('close', () => folha = null); dlg.addEventListener('click', e => { if (e.target === dlg) fechar(); });
 const cab = t => `<header><h2>${t}</h2><button class="x" data-a="fechar" aria-label="Fechar">×</button></header>`;
 let tt; function toast(m) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = m; (dlg.open ? dlg : document.body).append(d); clearTimeout(tt); tt = setTimeout(() => d.remove(), 3600); }
@@ -427,8 +437,9 @@ async function enviarU(r, b) { const x = $('#ub'); x.disabled = true; try { usua
 function entrarPrimeiro() { if (U) return chegueiNoGrupo(); abre('user', cab('Entrar para jogar') + `<p class="s">Com um usuário você senta na mesa, lança as suas cartas e entra no ranking dos campeões.</p><button class="bt am" data-a="cadastro">Criar meu usuário</button><button class="bt cl" data-a="login">Já tenho usuário</button>`); }
 function opcoes() {
   const p = S.partida, c = Motor.calc(p), n = c.feitas;
-  abre('opc', cab('Caderneta') + caderneta(p, c, true) + '<p class="s">Amarelo é quem bateu. Círculo vermelho é quem estourou.</p>'
-    + (ehMesa() ? `${n ? '<button class="bt cl" data-a="desfazer">Desfazer última rodada</button>' : ''}${!p.fim && n && !c.pend.length ? '<button class="bt cl" data-a="encerrar">Encerrar agora</button>' : ''}` : p.fim ? '' : '<button class="bt cl" data-a="assumir">Assumir a mesa neste celular</button>') + (!p.fim && (ehMesa() || ehDono()) ? '<button class="bt pe" data-a="cancelar">Cancelar a partida</button>' : ''));
+  abre('opc', cab('Caderneta') + caderneta(p, c, true) + '<p class="s">Amarelo é quem bateu. Círculo vermelho é quem estourou.</p><div class="acs">'
+    + (ehMesa() ? `${n ? '<button class="bt cl" data-a="desfazer">Desfazer última rodada</button>' : ''}${!p.fim && n && !c.pend.length ? '<button class="bt cl" data-a="encerrar">Encerrar agora</button>' : ''}` : p.fim ? '' : '<button class="bt cl" data-a="assumir">Assumir a mesa neste celular</button>') + (!p.fim && (ehMesa() || ehDono()) ? '<button class="bt pe" data-a="cancelar">Cancelar a partida</button>' : '') + '</div>');
+  const rl = dlg.querySelector('.rl'), u = rl.querySelector('th.eu'); rl.scrollTop = rl.scrollHeight; if (u && rl.scrollWidth > rl.clientWidth) rl.scrollLeft = u.offsetLeft - rl.clientWidth / 2;
 }
 async function novoGrupo(n) { const d = await api('POST', '/g', { nome: n }); G = { id: d.id, chave: d.chave, v: d.v, base: d.g, pid: d.eu, fila: [] }; mid = null; antes = null; aba = 'mesa'; online = true; refazer(); salvar(); guardarGrupo(); irPraMesa(); ciclo(); }
 function criar() { escrever('Criar um grupo', 'Nome do grupo', 'Pontinho da família', 'Criar', async v => { const b = dlg.querySelector('form .bt'); b.disabled = true; try { await novoGrupo(v); fechar(); } catch (x) { toast(x.message); b.disabled = false; } }); }
