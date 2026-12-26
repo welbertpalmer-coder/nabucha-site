@@ -433,10 +433,12 @@ function opcoes() {
 async function novoGrupo(n) { const d = await api('POST', '/g', { nome: n }); G = { id: d.id, chave: d.chave, v: d.v, base: d.g, pid: d.eu, fila: [] }; mid = null; antes = null; aba = 'mesa'; online = true; refazer(); salvar(); guardarGrupo(); irPraMesa(); ciclo(); }
 function criar() { escrever('Criar um grupo', 'Nome do grupo', 'Pontinho da família', 'Criar', async v => { const b = dlg.querySelector('form .bt'); b.disabled = true; try { await novoGrupo(v); fechar(); } catch (x) { toast(x.message); b.disabled = false; } }); }
 // "Jogar agora": cuida sozinho de usuário, grupo e mesa e para na escolha de quem joga
-let querJogar = false;
+let querJogar = false, turma = null;
+// link de preparo (#turma=nome,nome): os nomes ficam depois do #, não vão para o servidor do site, e entram no grupo de quem abriu
+function porTurma() { const l = turma; turma = null; for (const n of l) if (!S.jog.some(x => x.nome.toLowerCase() === n.toLowerCase())) op('jogador', { j: novoId(), nome: n, av: avLivre(), c: corLivre() }); mudou(); }
 async function jogar() {
   if (SO_DEMO) return demo(); if (!U) { querJogar = true; return cadastro(); } querJogar = false; const l = grupos();
-  try { if (l.length) { await abrir(l[0].chave, l[0].id); if (G && S && eu()) irPraMesa(); } else await novoGrupo('Pontinho da família'); } catch (e) { toast(e.message); }
+  try { if (l.length) { await abrir(l[0].chave, l[0].id); if (turma && !(G && S && ehDono())) await novoGrupo('Pontinho da família'); else if (G && S && eu()) irPraMesa(); } else await novoGrupo('Pontinho da família'); if (turma && G && S && ehDono()) porTurma(); } catch (e) { toast(e.message); }
 }
 function irPraMesa() {
   const v = S.mesas.find(Motor.viva), m = v || S.mesas.find(donoMesa); if (m) mid = m.id; else { const id = novoId(); if (op('mesa', { m: id, nome: 'Mesa principal' })) { mid = id; focar(); op('sentar', { j: eu() }); } }
@@ -511,7 +513,8 @@ const A = {
 };
 document.addEventListener('submit', e => { if (e.target.dataset.f !== 'mais') return; e.preventDefault(); const i = $('#nv'), l = i.value.split(/[,;\n]/).map(x => x.trim()).filter(Boolean); if (!l.length) return i.focus(); i.value = ''; for (const n of l) { const ja = S.jog.find(x => x.nome.toLowerCase() === n.toLowerCase()); if (ja) { if (ja.off) op('ativo', { j: ja.id, v: true }); if (!MS().lug.includes(ja.id)) op('sentar', { j: ja.id }); continue; } const j = novoId(); if (op('jogador', { j, nome: n, av: avLivre(), c: corLivre() }) && MS().lug.length < 12) op('sentar', { j }); } const v = $('#nv'); v && v.focus(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a](b.dataset, b); });
-function chegada() { const m = /^#g=([\w-]{22})(?:&m=([a-z0-9]{4,24}))?$/.exec(location.hash); if (m) { history.replaceState(null, '', location.pathname); fechar(); abrir(m[1], '', m[2]); return true; } }
+function chegada() { const t = /^#turma=(.+)$/.exec(location.hash); if (t) { history.replaceState(null, '', location.pathname); try { turma = [...new Set(decodeURIComponent(t[1]).split(',').map(x => x.trim().slice(0, 18)).filter(Boolean))].slice(0, 30); } catch (e) { return; } if (U) perguntar('Pôr a turma no seu grupo?', esc(turma.join(', ')), 'Pôr a turma', () => { fechar(); jogar(); }, 'am'); else jogar(); return true; }
+  const m = /^#g=([\w-]{22})(?:&m=([a-z0-9]{4,24}))?$/.exec(location.hash); if (m) { history.replaceState(null, '', location.pathname); fechar(); abrir(m[1], '', m[2]); return true; } }
 addEventListener('hashchange', chegada);
 mudou(); chegada(); conferirU();
 }
