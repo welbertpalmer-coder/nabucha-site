@@ -6,7 +6,8 @@ const TABELAS = [
   `CREATE TABLE IF NOT EXISTS usuarios (id TEXT PRIMARY KEY, login TEXT UNIQUE, nome TEXT, av TEXT, c INTEGER, sal TEXT, pin TEXT, erros INTEGER, ate INTEGER, criado INTEGER)`,
   `CREATE TABLE IF NOT EXISTS sessoes (hash TEXT PRIMARY KEY, uid TEXT)`,
   `CREATE TABLE IF NOT EXISTS membros (uid TEXT, gid TEXT, PRIMARY KEY (uid, gid))`,
-  `CREATE TABLE IF NOT EXISTS usos (chave TEXT, dia INTEGER, n INTEGER, PRIMARY KEY (chave, dia))`
+  `CREATE TABLE IF NOT EXISTS usos (chave TEXT, dia INTEGER, n INTEGER, PRIMARY KEY (chave, dia))`,
+  `CREATE TABLE IF NOT EXISTS maos (p TEXT PRIMARY KEY, gid TEXT, v INTEGER, gv INTEGER, dados TEXT)`
 ];
 let pronto = false;
 async function preparar(env) { if (!pronto) { await env.DB.batch(TABELAS.map(t => env.DB.prepare(t))); pronto = true; } }
@@ -69,10 +70,10 @@ async function rotas(req, env, u) {
   if (rota === 'GET /g') { if (g.v === Number(u.searchParams.get('v'))) return { v: g.v }; const d = await ler(); return resp(JSON.parse(d.dados), d.v); }
   logado(); if (!membro) throw new Erro(403, 'Entre no grupo para jogar');
   // dois celulares ao mesmo tempo: quem chegar depois relê e tenta de novo, ninguém apaga o do outro
-  const mudar = async (ops, extra) => {
+  const mudar = async (ops, uid) => {
     for (let i = 0; i < 12; i++) {
       const r = await ler(); let S = JSON.parse(r.dados); const recusas = [];
-      for (const op of ops) { const antes = JSON.stringify(S); try { Motor.aplicar(S, op, eu.id, t); } catch (e) { S = JSON.parse(antes); if (!e.regra) console.error(e); recusas.push({ id: op && op.id, erro: e.regra ? e.message : 'Pedido inválido' }); } }
+      for (const op of ops) { const antes = JSON.stringify(S); try { Motor.aplicar(S, op, uid || eu.id, t); } catch (e) { S = JSON.parse(antes); if (!e.regra) console.error(e); recusas.push({ id: op && op.id, erro: e.regra ? e.message : 'Pedido inválido' }); } }
       const novo = JSON.stringify(S); if (novo === r.dados) return { ...resp(S, r.v), recusas };
       if (novo.length > MAX_DOC) throw new Erro(413, 'O histórico do grupo encheu');
       const w = await db(`UPDATE grupos SET dados = ?, v = v + 1, quando = ? WHERE id = ? AND v = ?`, novo, t, g.id, r.v).run();
@@ -80,15 +81,39 @@ async function rotas(req, env, u) {
     }
     throw new Erro(503, 'Muita gente ao mesmo tempo. Tentando de novo.');
   };
+  // jogo online: as cartas ficam numa tabela à parte e cada um recebe só a própria mão
+  const mesaOnline = async (p, o, v) => {
+    for (let i = 0; i < 10; i++) {
+      const L = await db(`SELECT v, gv, dados FROM maos WHERE p = ? AND gid = ?`, p, g.id).first(); if (!o && L && L.v === v && L.gv === g.v) return { v };
+      const r = await ler(), S = JSON.parse(r.dados), M = S.mesas.find(x => x.partida && x.partida.id === p), P = M && M.partida, j = S.disp[eu.id]; g.v = r.v;
+      if (!P || !P.on) throw new Erro(404, 'Essa partida não existe mais'); let H = L && JSON.parse(L.dados); const c = Motor.calc(P), antes = L && L.dados;
+      const fala = o && o.a === 'falar'; if (fala && !j) throw new Erro(403, 'Entre no grupo para jogar');
+      if (P.fim) { await db(`DELETE FROM maos WHERE p = ?`, p).run(); return { v: 0, h: null, fim: 1 }; }
+      if (c.pend.length && !(fala && H)) { if (o) throw new Erro(400, 'Essa rodada já acabou'); return { v: L ? L.v : 0, h: H ? Mesa.ver(H, j) : null }; }
+      const ids = c.dentro.map(x => x.id), op = (n, x) => ({ id: 'on' + n + p.slice(0, 12) + c.rodada, m: M.id, r: c.rodada, o: n, ...x });
+      // alguém bateu: os pontos entram no placar como se tivessem sido lançados na mão
+      if (!c.pend.length && H && H.r === c.rodada && H.fim) { const e = c.dentro.filter(x => x.id !== H.fim.b); await mudar([op('bateu', { j: H.fim.b, e: H.fim.e }), ...e.map((x, k) => ({ ...op('lancar', { j: x.id, cartas: H.maos[x.id] || [] }), id: 'on' + k + 'l' + p.slice(0, 12) + c.rodada })), op('fechar')], P.dono); if (o && !fala) throw new Erro(400, 'Essa rodada já acabou'); continue; }
+      if (c.pend.length) ; else if (!H || H.r !== c.rodada) { if (o && !fala && H) throw new Erro(400, 'Essa rodada já acabou'); const chat = H && H.chat; H = Mesa.dar(p, c.rodada, ids, c.comeca, sorte, t); if (chat) H.chat = chat; } else H.ord.filter(x => !ids.includes(x)).forEach(x => Mesa.sair(H, x, t));
+      if (o) { try { if (fala) Mesa.falar(H, j, o.x, t); else Mesa.jogar(H, j, o, t, sorte, P.cfg.esp.on ? P.cfg.esp.tipos : []); } catch (e) { if (!e.regra) console.error(e); throw new Erro(400, e.regra ? e.message : 'Pedido inválido'); } }
+      const novo = JSON.stringify(H), n = L ? L.v + 1 : 1, w = L ? await db(`UPDATE maos SET v = ?, gv = ?, dados = ? WHERE p = ? AND v = ?`, novo === antes ? L.v : n, g.v, novo, p, L.v).run() : await db(`INSERT INTO maos VALUES (?,?,1,?,?) ON CONFLICT(p) DO NOTHING`, p, g.id, g.v, novo).run();
+      if (!w.meta.changes) continue; if (H.fim) { o = null; v = -1; const h = Mesa.ver(H, j); await mesaOnline(p, null, -1); return { v: n, h, acabou: 1 }; }
+      return { v: novo === antes ? L.v : n, h: Mesa.ver(H, j) };
+    }
+    throw new Erro(503, 'Muita gente ao mesmo tempo. Tentando de novo.');
+  };
   if (rota === 'POST /g/op') { const ops = (await corpo(req)).ops; if (!Array.isArray(ops) || !ops.length || ops.length > 40) throw new Erro(400, 'Formato inválido'); return mudar(ops); }
+  if (rota === 'GET /j') return mesaOnline(String(u.searchParams.get('p') || ''), null, Number(u.searchParams.get('v')));
+  if (rota === 'POST /j') { const b = await corpo(req); return mesaOnline(String(b.p || ''), b.o || {}, -1); }
   const S = JSON.parse((await ler()).dados), dono = () => { if (S.dono !== eu.id) throw new Erro(403, 'Só quem criou o grupo pode fazer isso'); };
   const girar = async () => { g.chave = novaChave(); await db(`UPDATE grupos SET chave = ?, v = v + 1 WHERE id = ?`, g.chave, g.id).run(); };
   if (rota === 'POST /g/link') { dono(); await girar(); const d = await ler(); return resp(JSON.parse(d.dados), d.v); }
   // tirar o acesso também troca o link, senão a pessoa entraria de novo pelo antigo
   if (rota === 'POST /g/tirar') { dono(); const b = await corpo(req), alvo = Object.keys(S.disp).find(k => S.disp[k] === b.j); if (!alvo || alvo === eu.id) throw new Erro(400, 'Jogador sem usuário'); await db(`DELETE FROM membros WHERE uid = ? AND gid = ?`, alvo, g.id).run(); await girar(); return mudar([{ id: (await sha(novaChave())).slice(0, 12), o: 'soltar', j: b.j }]); }
-  if (rota === 'DELETE /g') { dono(); await env.DB.batch([db(`DELETE FROM grupos WHERE id = ?`, g.id), db(`DELETE FROM membros WHERE gid = ?`, g.id)]); return { ok: true }; }
+  if (rota === 'DELETE /g') { dono(); await env.DB.batch([db(`DELETE FROM grupos WHERE id = ?`, g.id), db(`DELETE FROM membros WHERE gid = ?`, g.id), db(`DELETE FROM maos WHERE gid = ?`, g.id)]); return { ok: true }; }
   throw new Erro(404, 'Não encontrado');
 }
+// embaralho sem viés, com o sorteio seguro do servidor
+const sorte = n => { const b = new Uint32Array(1), l = 4294967296 - 4294967296 % n; do crypto.getRandomValues(b); while (b[0] >= l); return b[0] % n; };
 async function meus(env, uid) { return (await env.DB.prepare(`SELECT g.id, g.chave, json_extract(g.dados, '$.nome') AS nome FROM membros m JOIN grupos g ON g.id = m.gid WHERE m.uid = ? ORDER BY g.quando DESC LIMIT 30`).bind(uid).all()).results; }
 export default { async fetch(req, env) {
   const o = req.headers.get('Origin') || ''; if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
@@ -211,8 +236,8 @@ const Motor = (() => {
       case 'iniciar': {
         soMinhaMesa(); if (p && !p.fim) erro('Já tem uma partida aberta'); const jog = [...new Set(op.jog || [])];
         if (!idOk(op.p) || S.hist.some(h => h.id === op.p)) erro('Pedido inválido'); if (jog.length < 2 || jog.length > 12 || !jog.every(tem)) erro('Escolha de 2 a 12 jogadores');
-        if (op.com && !jog.includes(op.com)) erro('Quem começa precisa estar na mesa'); jog.forEach(livre); if (p) S.hist.filter(h => h.id === p.id && h.k).forEach(apurar); S.cfg = limparCfg(op.cfg);
-        const so = op.com && !op.roda ? null : sortear(op.id, jog), roda = op.roda ? so.ordem : jog, com = op.com || so.ordem[0]; M.lug = roda; M.partida = { id: op.p, dono: pid, ini: t, cfg: S.cfg, jog: roda, emb: roda[(roda.indexOf(com) - 1 + roda.length) % roda.length], sort: so && { c: so.c, com, roda: !!op.roda }, ev: [], lanc: {}, b: null, e: null, fim: null, venc: null }; break;
+        if (op.com && !jog.includes(op.com)) erro('Quem começa precisa estar na mesa'); if (op.on && jog.length > 8) erro('Online cabem até 8 na mesa'); jog.forEach(livre); if (p) S.hist.filter(h => h.id === p.id && h.k).forEach(apurar); S.cfg = limparCfg(op.cfg);
+        const so = op.com && !op.roda ? null : sortear(op.id, jog), roda = op.roda ? so.ordem : jog, com = op.com || so.ordem[0]; M.lug = roda; M.partida = { id: op.p, dono: pid, ini: t, cfg: S.cfg, jog: roda, emb: roda[(roda.indexOf(com) - 1 + roda.length) % roda.length], sort: so && { c: so.c, com, roda: !!op.roda }, ev: [], lanc: {}, b: null, e: null, fim: null, venc: null, ...(op.on ? { on: 1 } : {}) }; break;
       }
       case 'lancar': { const c = daRodada(); joga(c); if (!maoOk(op.cartas)) erro('Confira as cartas'); p.lanc[op.j] = op.cartas; if (p.b === op.j) p.b = p.e = null; break; }
       case 'limpar': { const c = daRodada(); joga(c); delete p.lanc[op.j]; if (p.b === op.j) p.b = p.e = null; break; }
@@ -242,4 +267,80 @@ const Motor = (() => {
     return Object.values(m).map(x => ({ ...x, apr: x.part ? Math.round((x.vit - x.antigas) / x.part * 100) : null })).filter(x => x.part || x.vit).sort((a, b) => b.vit - a.vit || (b.apr || 0) - (a.apr || 0) || a.part - b.part || a.nome.localeCompare(b.nome));
   }
   return { RANKS, NAIPES, CORINGA, MAX_CORINGA, ESPECIAIS, CFG, rank, valor, soma, novo, calc, viva, sortear, aplicar, ranking, VOTO, AUTO };
+})();
+
+// Pontinho online: a mão de cada um, o monte, o lixo e os jogos da mesa. Roda no servidor, que é quem embaralha;
+// o celular usa as mesmas funções só para conferir a jogada antes de mandar.
+const Mesa = (() => {
+  const R = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], N = ['E', 'C', 'P', 'O'], X = 'X', MAX = 8, PARADO = 45000;
+  const erro = m => { const e = new Error(m); e.regra = true; throw e; };
+  const num = c => R.indexOf(c.slice(0, -1)) + 1, nai = c => c.slice(-1), val = c => c === X ? 20 : num(c) === 1 ? 15 : Math.min(10, num(c));
+  const baralho = () => [0, 1].flatMap(() => [...N.flatMap(n => R.map(r => r + n)), X, X]);
+  const misturar = (l, rnd) => { for (let i = l.length - 1; i > 0; i--) { const k = rnd(i + 1); [l[i], l[k]] = [l[k], l[i]]; } return l; };
+  // tira as cartas da lista; falso se faltar alguma
+  const tirar = (l, cs) => { const r = [...l]; for (const c of cs) { const i = r.indexOf(c); if (i < 0) return null; r.splice(i, 1); } return r; };
+  // sequência: o coringa só entra no meio, entre duas cartas; na batida (livre) vale também na ponta
+  function seq(g, cs, livre) {
+    const nat = cs.filter(c => c !== X), x = cs.length - nat.length, n = g ? g.n : nat[0] && nai(nat[0]); if (!n || nat.some(c => nai(c) !== n)) return null;
+    const base = {}; if (g) g.c.forEach((c, i) => base[g.i + i] = c); const as = nat.filter(c => num(c) === 1).length; if (as > 2) return null;
+    for (const op of as === 2 ? [[1, 14]] : as ? [[14], [1]] : [[]]) {
+      const m = { ...base }, pos = [...op]; let ok = true, k = 0;
+      for (const c of nat) { const p = num(c) === 1 ? pos[k++] : num(c); if (m[p]) { ok = false; break; } m[p] = c; } if (!ok) continue;
+      let ps = Object.keys(m).map(Number), a = Math.min(...ps), b = Math.max(...ps), s = x; for (let p = a; p <= b; p++) if (!m[p]) { m[p] = X; s--; } if (s < 0) continue;
+      if (s && livre && b < 14) { m[++b] = X; s--; } if (s && livre && a > 1) { m[--a] = X; s--; } if (s) continue;
+      const c = []; for (let p = a; p <= b; p++) c.push(m[p]); if (c.length < 3 || c.filter(y => y !== X).length < 2 || c.some((y, i) => y === X && c[i + 1] === X) || !livre && (c[0] === X || c[c.length - 1] === X)) continue;
+      return { t: 's', n, i: a, c };
+    }
+    return null;
+  }
+  // trinca: três naipes diferentes. Carta repetida dos mesmos naipes entra por cima; o quarto naipe não.
+  function trinca(g, cs, livre) {
+    const nat = cs.filter(c => c !== X), x = cs.length - nat.length, tudo = [...(g ? g.c : []), ...nat], v = tudo[0] && num(tudo[0]); if (!nat.length || tudo.some(c => c === X || num(c) !== v)) return null;
+    const q = new Set(tudo.map(nai)).size; if (g ? q !== 3 || x : x ? !livre || x !== 1 || q !== 2 : q !== 3) return null; return { t: 't', c: [...tudo, ...Array(x).fill(X)] };
+  }
+  const montar = (cs, livre) => cs.length < 3 ? null : trinca(null, cs, livre) || seq(null, cs, livre);
+  const juntar = (g, cs, livre) => cs.length ? (g.t === 't' ? trinca : seq)(g, cs, livre) : null;
+  // no lugar de qual carta o coringa está
+  const lugar = (g, c) => g.t !== 's' || c === X || nai(c) !== g.n ? -1 : g.c.findIndex((y, i) => y === X && (g.i + i === num(c) || g.i + i === 14 && num(c) === 1));
+
+  function dar(p, r, ord, comeca, rnd, t) { const m = misturar(baralho(), rnd), maos = {}; ord.forEach(j => maos[j] = m.splice(0, 9)); return { p, r, ord: [...ord], vez: comeca, fase: 'compra', monte: m, lixo: [], maos, jogos: [], deve: [], foto: null, nova: null, de: null, baixou: {}, mex: 0, log: [], t, fim: null }; }
+  const anota = (H, j, a, x) => { H.log.push({ j, a, ...x }); if (H.log.length > 8) H.log.shift(); };
+  const prox = (H, j) => H.ord[(H.ord.indexOf(j) + 1) % H.ord.length];
+  const foto = (H, j) => H.foto = { m: [...H.maos[j]], g: H.jogos.map(g => ({ ...g, c: [...g.c] })), l: [...H.lixo], f: H.fase, n: H.nova };
+  function voltar(H, j) { const f = H.foto; H.maos[j] = f.m; H.jogos = f.g; H.lixo = f.l; H.fase = f.f; H.nova = f.n; H.deve = []; H.mex = 0; if (H.fase === 'compra') H.foto = null; else foto(H, j); }
+  function comprar(H, j, rnd) { if (!H.monte.length && H.lixo.length > 1) { const u = H.lixo.pop(); H.monte = misturar(H.lixo, rnd); H.lixo = [u]; anota(H, j, 'mistura'); } const c = H.monte.pop() || null; if (c) H.maos[j].push(c); H.nova = c; H.fase = 'joga'; H.mex = 0; H.deve = []; foto(H, j); anota(H, j, c ? 'monte' : 'sem'); }
+  function usar(H, j, cs) { const m = tirar(H.maos[j], cs); if (!m) erro('Essa carta não está na sua mão'); H.maos[j] = m; cs.forEach(c => { const i = H.deve.indexOf(c); if (i >= 0) H.deve.splice(i, 1); }); H.mex = 1; }
+  function passo(H, j, o, livre) {
+    const c = Array.isArray(o.c) ? o.c.slice(0, 14) : [], g = H.jogos.find(x => x.k === o.k);
+    if (o.a === 'baixar') { const n = montar(c, livre); if (!n) erro('Isso não forma um jogo'); usar(H, j, c); H.jogos.push({ k: Math.max(0, ...H.jogos.map(x => x.k)) + 1, d: j, ...n }); }
+    else if (o.a === 'encaixar') { const n = g && juntar(g, c, livre); if (!n) erro('Não encaixa nesse jogo'); usar(H, j, c); Object.assign(g, n); }
+    else if (o.a === 'trocar') { const i = g ? lugar(g, c[0] || X) : -1; if (i < 0) erro('Essa carta não entra no lugar do coringa'); usar(H, j, [c[0]]); g.c[i] = c[0]; H.maos[j].push(X); H.deve.push(X); }
+    else erro('Pedido inválido');
+  }
+  // E: batidas especiais ligadas nesta partida
+  function bateu(H, j, E, ps, desc) { const x = { mao: !H.baixou[j], limpa: !H.jogos.some(g => g.d === j && g.c.includes(X)), encaixe: !desc && !!ps.length && ps[ps.length - 1].a === 'encaixar' }; H.fim = { b: j, e: (E || []).find(k => x[k]) || null }; H.foto = null; anota(H, j, 'bateu'); }
+  function jogar(H, j, o, t, rnd, E) {
+    if (H.fim) erro('Essa rodada já acabou'); if (!H.ord.includes(j)) erro('Você não está nesta rodada'); const minha = H.vez === j, joga = () => { if (!minha) erro('Ainda não é a sua vez'); if (H.fase !== 'joga') erro('Compre uma carta primeiro'); }, compra = () => { if (!minha) erro('Ainda não é a sua vez'); if (H.fase !== 'compra') erro('Você já comprou'); };
+    const topo = H.lixo[H.lixo.length - 1], pegar = () => { if (!topo) erro('O lixo está vazio'); if (topo === X) erro('Coringa do lixo ninguém pega'); if (H.maos[j].length < 2) erro('Com uma carta só, não pode pegar do lixo'); if (H.de === j) erro('Essa carta foi você que jogou'); };
+    if (o.a === 'auto') { if (minha || t - H.t < PARADO) erro('Espere mais um pouco'); const d = H.vez; if (H.foto) voltar(H, d); if (H.fase === 'compra') comprar(H, d, rnd); const m = H.maos[d], c = H.nova && H.nova !== X ? H.nova : m.filter(y => y !== X).sort((a, b) => val(b) - val(a))[0] || X; H.mex = 0; usar(H, d, [c]); H.lixo.push(c); H.de = d; anota(H, d, 'auto', { c }); if (!H.maos[d].length) bateu(H, d, E, [], c); else virar(H, t); return H; }
+    if (o.a === 'comprar') { compra(); comprar(H, j, rnd); }
+    else if (o.a === 'lixo') { compra(); pegar(); foto(H, j); H.lixo.pop(); H.maos[j].push(topo); H.deve = [topo]; H.nova = topo; H.fase = 'joga'; H.mex = 0; anota(H, j, 'lixo', { c: topo }); }
+    else if (o.a === 'voltar') { joga(); if (!H.foto) erro('Nada para desfazer'); if (H.foto.f === 'compra') H.log.pop(); voltar(H, j); }
+    else if (o.a === 'baixar' || o.a === 'encaixar' || o.a === 'trocar') { joga(); passo(H, j, o, false); if (!H.maos[j].length) bateu(H, j, E, [o]); }
+    else if (o.a === 'descartar') { joga(); if (H.deve.length) erro(H.deve.includes(X) ? 'Use o coringa que você pegou, ou desfaça' : 'Use a carta que pegou do lixo, ou desfaça'); const m = H.mex; usar(H, j, [o.c]); H.lixo.push(o.c); H.de = j; anota(H, j, 'jogou', { c: o.c }); if (!H.maos[j].length) { bateu(H, j, E, [], o.c); return H; } if (m) H.baixou[j] = 1; virar(H, t); }
+    else if (o.a === 'bater') {
+      // tudo de uma vez: na sua vez, ou fora dela com a carta que está em cima do lixo
+      if (o.fora) { if (minha && H.fase === 'joga') erro('Você já comprou'); pegar(); if (!minha && H.foto) voltar(H, H.vez); H.lixo.pop(); H.maos[j].push(topo); H.deve = [topo]; H.vez = j; H.fase = 'joga'; } else joga();
+      const ps = Array.isArray(o.ps) ? o.ps.slice(0, 14) : []; ps.forEach(q => passo(H, j, q, true)); if (o.d) { if (H.deve.length) erro('Ainda não dá para bater'); usar(H, j, [o.d]); H.lixo.push(o.d); } if (H.maos[j].length) erro('Ainda não dá para bater'); bateu(H, j, E, ps, o.d);
+    } else erro('Pedido inválido');
+    H.t = t; return H;
+  }
+  // chat da mesa: mensagens curtas, guardadas só enquanto a partida dura
+  function falar(H, j, x, t) { x = String(x == null ? '' : x).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 60); if (!x) erro('Escreva a mensagem'); const q = H.chat = H.chat || [], u = [...q].reverse().find(m => m.j === j); if (u && t - u.t < 800) erro('Calma, uma de cada vez'); q.push({ n: (q.length ? q[q.length - 1].n : 0) + 1, j, x, t }); if (q.length > 40) q.shift(); }
+  function virar(H, t) { H.vez = prox(H, H.vez); H.fase = 'compra'; H.deve = []; H.foto = null; H.nova = null; H.mex = 0; H.t = t; }
+  // alguém foi embora no meio: as cartas vão para o fundo do monte
+  function sair(H, j, t) { if (H.vez === j) { if (H.foto) voltar(H, j); virar(H, t); } H.monte.unshift(...H.maos[j]); delete H.maos[j]; H.ord = H.ord.filter(x => x !== j); if (H.de === j) H.de = null; }
+  // o que cada celular pode saber: só a própria mão
+  function ver(H, j) { const eu = H.vez === j; return { p: H.p, r: H.r, ord: H.ord, vez: H.vez, fase: H.fase, monte: H.monte.length, lixo: H.lixo.slice(-1), nl: H.lixo.length, jogos: H.jogos, qt: Object.fromEntries(H.ord.map(x => [x, H.maos[x].length])), mao: H.maos[j] || null, de: H.de, log: H.log, chat: H.chat || [], t: H.t, fim: H.fim, deve: eu ? H.deve : [], nova: eu ? H.nova : null, volta: eu && !!H.foto && (H.mex || H.foto.f === 'compra') ? 1 : 0 }; }
+  return { R, N, X, MAX, PARADO, num, nai, val, baralho, tirar, montar, juntar, lugar, dar, jogar, falar, sair, ver };
 })();

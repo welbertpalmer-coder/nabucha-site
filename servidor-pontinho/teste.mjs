@@ -7,7 +7,7 @@ const cel = () => crypto.randomBytes(16).toString('hex'), id = () => crypto.rand
 let ch = '', gid = '', me = 'mesa1'; const call = async (d, m, p, b, or = 'https://nabucha.com.br') => { const r = await mf.dispatchFetch('http://w' + p, { method: m, headers: { Origin: or, Authorization: 'Bearer ' + d, 'X-Chave': ch, 'X-Grupo': gid }, body: b ? JSON.stringify(b) : undefined }); return { s: r.status, ...await r.json() }; };
 const op = async (d, o, x = {}) => { const r = await call(d, 'POST', '/g/op', { ops: [{ id: id(), o, m: me, ...x }] }); return { ...r, p: r.g?.mesas.find(y => y.id === (x.m || me))?.partida, err: r.recusas?.[0]?.erro || r.erro }; };
 const src = fs.readFileSync(new URL('../pontinho/motor.js', import.meta.url), 'utf8'), M = new Function(src + ';return Motor')();
-chk('worker usa o mesmo motor', fs.readFileSync(new URL('worker.js', import.meta.url), 'utf8').endsWith(src));
+chk('worker usa o mesmo motor', fs.readFileSync(new URL('worker.js', import.meta.url), 'utf8').includes(src));
 chk('valores: A15 K10 coringa20 7', M.soma(['AE', 'KC', 'X', '7O', '10P']) === 62);
 const A = cel(), B = cel(), C = cel(), V = cel(); let r = await call(A, 'POST', '/g', { nome: 'x' }); chk('sem usuário não cria grupo', r.s === 401, r);
 r = await call(A, 'POST', '/u', { nome: 'Ana', pin: '12' }); chk('PIN curto', r.s === 400, r); r = await call(A, 'POST', '/u', { nome: 'Ana', pin: '1234', av: 'dama', c: 2 }); chk('cria usuário', r.u?.nome === 'Ana', r); const uA = r.u.id;

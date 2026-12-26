@@ -114,8 +114,8 @@ const Motor = (() => {
       case 'iniciar': {
         soMinhaMesa(); if (p && !p.fim) erro('Já tem uma partida aberta'); const jog = [...new Set(op.jog || [])];
         if (!idOk(op.p) || S.hist.some(h => h.id === op.p)) erro('Pedido inválido'); if (jog.length < 2 || jog.length > 12 || !jog.every(tem)) erro('Escolha de 2 a 12 jogadores');
-        if (op.com && !jog.includes(op.com)) erro('Quem começa precisa estar na mesa'); jog.forEach(livre); if (p) S.hist.filter(h => h.id === p.id && h.k).forEach(apurar); S.cfg = limparCfg(op.cfg);
-        const so = op.com && !op.roda ? null : sortear(op.id, jog), roda = op.roda ? so.ordem : jog, com = op.com || so.ordem[0]; M.lug = roda; M.partida = { id: op.p, dono: pid, ini: t, cfg: S.cfg, jog: roda, emb: roda[(roda.indexOf(com) - 1 + roda.length) % roda.length], sort: so && { c: so.c, com, roda: !!op.roda }, ev: [], lanc: {}, b: null, e: null, fim: null, venc: null }; break;
+        if (op.com && !jog.includes(op.com)) erro('Quem começa precisa estar na mesa'); if (op.on && jog.length > 8) erro('Online cabem até 8 na mesa'); jog.forEach(livre); if (p) S.hist.filter(h => h.id === p.id && h.k).forEach(apurar); S.cfg = limparCfg(op.cfg);
+        const so = op.com && !op.roda ? null : sortear(op.id, jog), roda = op.roda ? so.ordem : jog, com = op.com || so.ordem[0]; M.lug = roda; M.partida = { id: op.p, dono: pid, ini: t, cfg: S.cfg, jog: roda, emb: roda[(roda.indexOf(com) - 1 + roda.length) % roda.length], sort: so && { c: so.c, com, roda: !!op.roda }, ev: [], lanc: {}, b: null, e: null, fim: null, venc: null, ...(op.on ? { on: 1 } : {}) }; break;
       }
       case 'lancar': { const c = daRodada(); joga(c); if (!maoOk(op.cartas)) erro('Confira as cartas'); p.lanc[op.j] = op.cartas; if (p.b === op.j) p.b = p.e = null; break; }
       case 'limpar': { const c = daRodada(); joga(c); delete p.lanc[op.j]; if (p.b === op.j) p.b = p.e = null; break; }

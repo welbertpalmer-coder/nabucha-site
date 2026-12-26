@@ -6,7 +6,8 @@ const TABELAS = [
   `CREATE TABLE IF NOT EXISTS usuarios (id TEXT PRIMARY KEY, login TEXT UNIQUE, nome TEXT, av TEXT, c INTEGER, sal TEXT, pin TEXT, erros INTEGER, ate INTEGER, criado INTEGER)`,
   `CREATE TABLE IF NOT EXISTS sessoes (hash TEXT PRIMARY KEY, uid TEXT)`,
   `CREATE TABLE IF NOT EXISTS membros (uid TEXT, gid TEXT, PRIMARY KEY (uid, gid))`,
-  `CREATE TABLE IF NOT EXISTS usos (chave TEXT, dia INTEGER, n INTEGER, PRIMARY KEY (chave, dia))`
+  `CREATE TABLE IF NOT EXISTS usos (chave TEXT, dia INTEGER, n INTEGER, PRIMARY KEY (chave, dia))`,
+  `CREATE TABLE IF NOT EXISTS maos (p TEXT PRIMARY KEY, gid TEXT, v INTEGER, gv INTEGER, dados TEXT)`
 ];
 let pronto = false;
 async function preparar(env) { if (!pronto) { await env.DB.batch(TABELAS.map(t => env.DB.prepare(t))); pronto = true; } }
@@ -69,10 +70,10 @@ async function rotas(req, env, u) {
   if (rota === 'GET /g') { if (g.v === Number(u.searchParams.get('v'))) return { v: g.v }; const d = await ler(); return resp(JSON.parse(d.dados), d.v); }
   logado(); if (!membro) throw new Erro(403, 'Entre no grupo para jogar');
   // dois celulares ao mesmo tempo: quem chegar depois relê e tenta de novo, ninguém apaga o do outro
-  const mudar = async (ops, extra) => {
+  const mudar = async (ops, uid) => {
     for (let i = 0; i < 12; i++) {
       const r = await ler(); let S = JSON.parse(r.dados); const recusas = [];
-      for (const op of ops) { const antes = JSON.stringify(S); try { Motor.aplicar(S, op, eu.id, t); } catch (e) { S = JSON.parse(antes); if (!e.regra) console.error(e); recusas.push({ id: op && op.id, erro: e.regra ? e.message : 'Pedido inválido' }); } }
+      for (const op of ops) { const antes = JSON.stringify(S); try { Motor.aplicar(S, op, uid || eu.id, t); } catch (e) { S = JSON.parse(antes); if (!e.regra) console.error(e); recusas.push({ id: op && op.id, erro: e.regra ? e.message : 'Pedido inválido' }); } }
       const novo = JSON.stringify(S); if (novo === r.dados) return { ...resp(S, r.v), recusas };
       if (novo.length > MAX_DOC) throw new Erro(413, 'O histórico do grupo encheu');
       const w = await db(`UPDATE grupos SET dados = ?, v = v + 1, quando = ? WHERE id = ? AND v = ?`, novo, t, g.id, r.v).run();
@@ -80,15 +81,39 @@ async function rotas(req, env, u) {
     }
     throw new Erro(503, 'Muita gente ao mesmo tempo. Tentando de novo.');
   };
+  // jogo online: as cartas ficam numa tabela à parte e cada um recebe só a própria mão
+  const mesaOnline = async (p, o, v) => {
+    for (let i = 0; i < 10; i++) {
+      const L = await db(`SELECT v, gv, dados FROM maos WHERE p = ? AND gid = ?`, p, g.id).first(); if (!o && L && L.v === v && L.gv === g.v) return { v };
+      const r = await ler(), S = JSON.parse(r.dados), M = S.mesas.find(x => x.partida && x.partida.id === p), P = M && M.partida, j = S.disp[eu.id]; g.v = r.v;
+      if (!P || !P.on) throw new Erro(404, 'Essa partida não existe mais'); let H = L && JSON.parse(L.dados); const c = Motor.calc(P), antes = L && L.dados;
+      const fala = o && o.a === 'falar'; if (fala && !j) throw new Erro(403, 'Entre no grupo para jogar');
+      if (P.fim) { await db(`DELETE FROM maos WHERE p = ?`, p).run(); return { v: 0, h: null, fim: 1 }; }
+      if (c.pend.length && !(fala && H)) { if (o) throw new Erro(400, 'Essa rodada já acabou'); return { v: L ? L.v : 0, h: H ? Mesa.ver(H, j) : null }; }
+      const ids = c.dentro.map(x => x.id), op = (n, x) => ({ id: 'on' + n + p.slice(0, 12) + c.rodada, m: M.id, r: c.rodada, o: n, ...x });
+      // alguém bateu: os pontos entram no placar como se tivessem sido lançados na mão
+      if (!c.pend.length && H && H.r === c.rodada && H.fim) { const e = c.dentro.filter(x => x.id !== H.fim.b); await mudar([op('bateu', { j: H.fim.b, e: H.fim.e }), ...e.map((x, k) => ({ ...op('lancar', { j: x.id, cartas: H.maos[x.id] || [] }), id: 'on' + k + 'l' + p.slice(0, 12) + c.rodada })), op('fechar')], P.dono); if (o && !fala) throw new Erro(400, 'Essa rodada já acabou'); continue; }
+      if (c.pend.length) ; else if (!H || H.r !== c.rodada) { if (o && !fala && H) throw new Erro(400, 'Essa rodada já acabou'); const chat = H && H.chat; H = Mesa.dar(p, c.rodada, ids, c.comeca, sorte, t); if (chat) H.chat = chat; } else H.ord.filter(x => !ids.includes(x)).forEach(x => Mesa.sair(H, x, t));
+      if (o) { try { if (fala) Mesa.falar(H, j, o.x, t); else Mesa.jogar(H, j, o, t, sorte, P.cfg.esp.on ? P.cfg.esp.tipos : []); } catch (e) { if (!e.regra) console.error(e); throw new Erro(400, e.regra ? e.message : 'Pedido inválido'); } }
+      const novo = JSON.stringify(H), n = L ? L.v + 1 : 1, w = L ? await db(`UPDATE maos SET v = ?, gv = ?, dados = ? WHERE p = ? AND v = ?`, novo === antes ? L.v : n, g.v, novo, p, L.v).run() : await db(`INSERT INTO maos VALUES (?,?,1,?,?) ON CONFLICT(p) DO NOTHING`, p, g.id, g.v, novo).run();
+      if (!w.meta.changes) continue; if (H.fim) { o = null; v = -1; const h = Mesa.ver(H, j); await mesaOnline(p, null, -1); return { v: n, h, acabou: 1 }; }
+      return { v: novo === antes ? L.v : n, h: Mesa.ver(H, j) };
+    }
+    throw new Erro(503, 'Muita gente ao mesmo tempo. Tentando de novo.');
+  };
   if (rota === 'POST /g/op') { const ops = (await corpo(req)).ops; if (!Array.isArray(ops) || !ops.length || ops.length > 40) throw new Erro(400, 'Formato inválido'); return mudar(ops); }
+  if (rota === 'GET /j') return mesaOnline(String(u.searchParams.get('p') || ''), null, Number(u.searchParams.get('v')));
+  if (rota === 'POST /j') { const b = await corpo(req); return mesaOnline(String(b.p || ''), b.o || {}, -1); }
   const S = JSON.parse((await ler()).dados), dono = () => { if (S.dono !== eu.id) throw new Erro(403, 'Só quem criou o grupo pode fazer isso'); };
   const girar = async () => { g.chave = novaChave(); await db(`UPDATE grupos SET chave = ?, v = v + 1 WHERE id = ?`, g.chave, g.id).run(); };
   if (rota === 'POST /g/link') { dono(); await girar(); const d = await ler(); return resp(JSON.parse(d.dados), d.v); }
   // tirar o acesso também troca o link, senão a pessoa entraria de novo pelo antigo
   if (rota === 'POST /g/tirar') { dono(); const b = await corpo(req), alvo = Object.keys(S.disp).find(k => S.disp[k] === b.j); if (!alvo || alvo === eu.id) throw new Erro(400, 'Jogador sem usuário'); await db(`DELETE FROM membros WHERE uid = ? AND gid = ?`, alvo, g.id).run(); await girar(); return mudar([{ id: (await sha(novaChave())).slice(0, 12), o: 'soltar', j: b.j }]); }
-  if (rota === 'DELETE /g') { dono(); await env.DB.batch([db(`DELETE FROM grupos WHERE id = ?`, g.id), db(`DELETE FROM membros WHERE gid = ?`, g.id)]); return { ok: true }; }
+  if (rota === 'DELETE /g') { dono(); await env.DB.batch([db(`DELETE FROM grupos WHERE id = ?`, g.id), db(`DELETE FROM membros WHERE gid = ?`, g.id), db(`DELETE FROM maos WHERE gid = ?`, g.id)]); return { ok: true }; }
   throw new Erro(404, 'Não encontrado');
 }
+// embaralho sem viés, com o sorteio seguro do servidor
+const sorte = n => { const b = new Uint32Array(1), l = 4294967296 - 4294967296 % n; do crypto.getRandomValues(b); while (b[0] >= l); return b[0] % n; };
 async function meus(env, uid) { return (await env.DB.prepare(`SELECT g.id, g.chave, json_extract(g.dados, '$.nome') AS nome FROM membros m JOIN grupos g ON g.id = m.gid WHERE m.uid = ? ORDER BY g.quando DESC LIMIT 30`).bind(uid).all()).results; }
 export default { async fetch(req, env) {
   const o = req.headers.get('Origin') || ''; if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
