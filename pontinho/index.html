@@ -85,6 +85,10 @@ nav svg{width:20px;height:20px;fill:currentColor}nav [aria-current]{background:#
 /* folhas */
 dialog{border:0;padding:0;color:var(--ink);background:#fff;width:100%;max-width:620px;max-height:94dvh;margin:auto auto 0;border-radius:24px 24px 0 0;overflow:auto;overscroll-behavior:contain}
 dialog[open]{animation:sobe .28s cubic-bezier(.2,.9,.3,1)}@keyframes sobe{from{transform:translateY(60px);opacity:0}}
+/* amigos, quem está online e convites */
+.pt{display:inline-block;width:12px;height:12px;border-radius:50%;background:#b6bdd1;border:2px solid #fff;flex:none}.pt.on{background:#19b36b}.pt.jg2{background:var(--am)}.amg{display:grid;grid-template-columns:auto 1fr auto;gap:11px;align-items:center;padding:9px 0;border-top:1px solid #dfe6f8}.amg:first-child{border:0}.amg .av{position:relative;width:50px}.amg .av .pt{position:absolute;right:-1px;bottom:1px}.amg .bt{width:auto;min-height:42px;padding:7px 14px;font-size:14px;text-decoration:none}
+.onl2{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:2px 0}.onl2 button{flex:0 0 74px;text-align:center;font-weight:800;font-size:13px;color:var(--ink)}.onl2 button>span:last-child{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.onl2 .av{position:relative;width:58px;display:block;margin:0 auto 3px}.onl2 .pt{position:absolute;right:0;bottom:1px}
+.cvt{position:fixed;z-index:25;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);width:min(440px,calc(100vw - 20px));background:#fff;color:var(--ink);border-radius:20px;border:4px solid var(--am);padding:12px;display:grid;grid-template-columns:62px 1fr;gap:4px 12px;align-items:center;box-shadow:0 10px 40px rgba(0,0,0,.45);animation:cvt .4s cubic-bezier(.2,1.4,.4,1)}@keyframes cvt{from{transform:translate(-50%,-140%)}}.cvt b{font:400 19px/1.2 var(--h)}.cvt .dir{grid-column:1/-1;margin-top:6px}.vv .pt{position:absolute;right:4px;top:4px}.fch .pt{margin-right:4px;width:10px;height:10px;border-width:1.5px;vertical-align:-1px}
 /* mesa online: tela cheia. Cada um no seu lugar com os próprios jogos na frente; monte e lixo perto da mão */
 .arena{position:fixed;inset:0;z-index:10;background:radial-gradient(ellipse at 50% 35%,#1b9a68,#0b5c3d);color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .arb{display:flex;gap:7px;padding:7px 10px 3px;align-items:center}.arb b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 17px/1.2 var(--h)}.arb .bt{width:auto;min-height:40px;padding:6px 12px;font-size:14px;background:rgba(6,40,27,.6);color:#fff}.arb .bt.am{background:var(--am);color:var(--ink)}
@@ -153,14 +157,14 @@ ul{margin:0;padding-left:20px;display:grid;gap:7px}.hs{display:flex;gap:10px;ali
 </defs></svg>
 <main class="app" id="app"></main><nav id="nav" hidden></nav><dialog id="dlg"></dialog><div id="voz" role="status" aria-live="polite" style="position:absolute;clip-path:inset(50%);height:1px;overflow:hidden"></div>
 <script src="qrcode.js"></script>
-<script src="motor.js?v=7"></script>
-<script src="cartas.js?v=7"></script>
-<script src="batida.js?v=7"></script>
-<script src="fichas.js?v=7"></script>
+<script src="motor.js?v=8"></script>
+<script src="cartas.js?v=8"></script>
+<script src="batida.js?v=8"></script>
+<script src="fichas.js?v=8"></script>
 <script>
 {
 const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://nabucha-pontinho.contato-nabucha.workers.dev';
-const VERSAO = 7, SO_DEMO = !!window.SO_DEMO, SITE = 'https://nabucha.com.br/pontinho/';
+const VERSAO = 8, SO_DEMO = !!window.SO_DEMO, SITE = 'https://nabucha.com.br/pontinho/';
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), clone = x => JSON.parse(JSON.stringify(x));
 const hexa = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, '0')).join(''), novoId = () => hexa(6);
 const ler = (k, p) => { try { return JSON.parse(localStorage.getItem('pontinho.' + k)) ?? p; } catch (e) { return p; } }, gravar = (k, v) => { try { localStorage.setItem('pontinho.' + k, JSON.stringify(v)); } catch (e) {} };
@@ -230,6 +234,31 @@ async function puxarO() {
   if (O === x && O.h && Date.now() - x.mud > 45000 && !x.par) { x.par = 1; mudou(); } dep(O.h && O.h.vez === eu() ? 2600 : 1500);
 }
 async function jogarO(o) { const x = O; if (x.env) return false; x.env = true; x.par = 0; try { const d = await api('POST', '/j', { p: x.p, o }); if (O !== x) return true; x.env = false; chegouO({ ...d, v: d.v }); return true; } catch (e) { if (O === x) { x.env = false; toast(e.message); x.v = -1; } return false; } finally { if (O === x) { x.env = false; puxarO(); } } }
+/* ---------- amigos: a lista se forma com quem já dividiu um grupo com você ---------- */
+let cvt = null; const porCvt = () => { if (cvt) (dlg.open ? dlg : document.body).append(cvt); }, tirarCvt = () => { if (cvt) cvt.remove(); cvt = null; };
+let Am = { l: [], ok: false, t: 0 }, aceito = null; const vistoC = new Set();
+const oculto = () => !!ler('oculto', false), amigo = id => Am.l.find(x => x.id === id), ponto = n => `<i class="pt${n === 3 ? ' jg2' : n ? ' on' : ''}" role="img" aria-label="${n === 3 ? 'jogando' : n ? 'online' : 'offline'}"></i>`;
+const donoDe = j => Object.keys(S.disp).find(k => S.disp[k] === j), onJ = j => { const a = amigo(donoDe(j)); return a ? a.on : j === eu() ? 1 : 0; };
+const faz = ms => ms == null ? 'Offline' : ms < 36e5 ? 'Visto há ' + Math.max(1, Math.round(ms / 6e4)) + ' min' : ms < 864e5 ? 'Visto há ' + pl(Math.round(ms / 36e5), 'hora', 'horas') : 'Visto há ' + pl(Math.round(ms / 864e5), 'dia', 'dias');
+async function verAmigos(novo) {
+  clearTimeout(Am.t); const de = Am; if (!U || SO_DEMO) return; const e = emOnline() ? 2 : G && !G.demo && mid ? 1 : 0;
+  if (!document.hidden) try { const d = await api('GET', `/a?e=${e}${novo || !Am.ok ? '&n=1' : ''}${oculto() ? '&oc=1' : ''}`), antes = JSON.stringify(Am.l.map(x => [x.id, x.on])); Am.l = d.amigos.sort((a, b) => (b.on > 0) - (a.on > 0) || (a.ha ?? 1e15) - (b.ha ?? 1e15) || a.nome.localeCompare(b.nome)); Am.ok = true;
+    if (JSON.stringify(Am.l.map(x => [x.id, x.on])) !== antes || novo) { if (folha === 'amigos') folhaAmigos(); if (!dlg.open && !document.activeElement?.matches('input,textarea') && (!G || aba === 'grupo' || aba === 'mesa')) mudou(); } d.conv.forEach(mostrarConvite); d.resp.forEach(r => { const a = amigo(r.para); if (a) toast(r.r === 1 ? a.nome + ' está entrando!' : a.nome + ' não pode agora'); }); } catch (x) { if (!x.rede && !x.s) console.error(x); }
+  if (Am === de) { clearTimeout(Am.t); Am.t = setTimeout(verAmigos, 20000); }
+}
+function mostrarConvite(c) {
+  const k = c.de + c.t; if (vistoC.has(k)) return; vistoC.add(k); if (emOnline() || G && G.id === c.gid && mid === c.m && eu() && MS()?.lug.includes(eu())) return; tirarCvt();
+  const d = cvt = document.createElement('div'); d.className = 'cvt'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-label', 'Convite'); d.innerHTML = `<span class="av">${Ficha.svg(c, 'festa')}</span><div><b>${esc(c.nome)} te chamou!</b><div class="s">Bora jogar pontinho no ${esc(c.grupo)}?</div></div><div class="dir"><button class="bt cl">Agora não</button><button class="bt am">Entrar</button></div>`;
+  const [nao, sim] = d.querySelectorAll('button'), resp = s => { tirarCvt(); api('POST', '/a', { o: 'resposta', x: c.de, sim: s }).catch(() => {}); }; nao.onclick = () => resp(0); sim.onclick = async () => { resp(1); fechar(); aceito = c.m; await abrir(c.chave, c.gid, c.m); }; porCvt(); vibra([120, 70, 120, 70, 240]); setTimeout(() => { if (cvt === d) tirarCvt(); }, 60000);
+}
+// aceitou um convite: assim que estiver no grupo, já senta na mesa
+function sentarAceito() { const m = MS(); if (!aceito || !S || !eu() || !m || m.id !== aceito) return; aceito = null; if (!Motor.viva(m) && !m.lug.includes(eu())) setTimeout(() => op('sentar', { j: eu() }), 50); }
+// partidas juntos, contando os grupos guardados neste celular
+function juntos(id) { let n = 0, v = 0; for (const g of grupos()) { const b = G && G.id === g.id ? S : (ler('g.' + g.id) || {}).base; if (!b) continue; const a = b.disp[U.id], z = b.disp[id]; if (a && z) for (const h of b.hist) if (a in h.j && z in h.j) { n++; if (h.v === a) v++; } } return { n, v }; }
+const linhaA = a => { const j = juntos(a.id); return `<div class="amg"><span class="av">${Ficha.svg(a)}${ponto(a.on)}</span><div><b>${esc(a.nome)}</b><div class="s">${a.on === 3 ? 'Jogando agora' : a.on ? 'Online' : faz(a.ha)}${j.n ? `<br>${pl(j.n, 'partida juntos', 'partidas juntos')}, você ganhou ${j.v}` : ''}</div></div>${a.on ? `<button class="bt ${a.on === 3 ? 'cl' : 'am'}" data-a="chamar" data-j="${a.id}">Chamar</button>` : `<button class="bt cl" data-a="amigo" data-j="${a.id}">Ver</button>`}</div>`; };
+const listaA = () => { const n = Am.l.filter(x => x.on).length; return Am.l.length ? `<p class="s">${n ? pl(n, 'amigo online', 'amigos online') : 'Ninguém online agora'}</p><div>${Am.l.map(linhaA).join('')}</div>` : `<p class="s">${Am.ok ? 'Quem entrar no seu grupo aparece aqui sozinho. Mande o link para a turma.' : 'Carregando...'}</p>`; };
+const chaveOff = () => `<div class="ln"><div><b>Aparecer offline</b><div class="s">Seus amigos não veem que você está aqui</div></div><button class="sw" role="switch" aria-checked="${oculto()}" aria-label="Aparecer offline" data-a="oculto"></button></div>`;
+function folhaAmigos() { abre('amigos', cab('Chamar amigos') + listaA() + `<button class="bt az" data-a="convidar">Mandar o link no WhatsApp</button>`); }
 const arrumar = (l, por) => [...l].sort((a, b) => { const k = c => c === 'X' ? 999 : por === 'naipe' ? 'EOPC'.indexOf(Mesa.nai(c)) * 20 + Mesa.num(c) : Mesa.num(c) * 5 + 'EOPC'.indexOf(Mesa.nai(c)); return k(a) - k(b); });
 const cartaH = (c, cls = '', at = '') => `<${at ? 'button ' + at : 'span'} class="ct${c === 'X' ? ' cz' : vm(Mesa.nai(c))}${cls}" ${at ? `aria-label="${c === 'X' ? 'Coringa' : c.slice(0, -1) + ' de ' + NOMES[Mesa.nai(c)]}"` : ''}>${c === 'X' ? '★' : c.slice(0, -1) + nai(Mesa.nai(c))}</${at ? 'button' : 'span'}>`;
 const marcadas = () => O.arr.filter((_, i) => O.sel.has(i));
@@ -252,7 +281,7 @@ function telaOnline(m, p, c) {
   const onde = joga && l.length ? [...[me, ...op].flatMap(j => h.jogos.filter(g => g.d === j)), ...h.jogos.filter(g => g.d !== me && !op.includes(g.d))] : [];
   const orf = h.jogos.filter(g => g.d !== me && !op.includes(g.d));
   return `<div class="arena"><div class="arb"><button class="bt" data-a="mesas" aria-label="Sair da mesa">‹ Sair</button><b>${esc(m.nome)}</b>${document.fullscreenEnabled && !document.fullscreenElement ? '<button class="bt" data-a="ocheia" aria-label="Tela cheia">⛶</button>' : ''}<button class="bt" data-a="opcoes">Placar</button><button class="bt am${nl ? ' nv' : ''}" data-a="chat">Chat</button></div>
-  <div class="ops" style="--k:${k}px;--l:${linhas}">${op.map((j, i) => `<div class="lgr${h.vez === j && !h.fim ? ' vz' : ''}${j in h.qt ? '' : ' foi'}${L[i][1] === '1/-1' ? ' meio2' : ''}" style="--r:${L[i][0]};--c:${L[i][1]}"><button class="fch" data-a="olupa" data-v="${j}" aria-label="Ver de perto os jogos de ${esc(nome(j))}">${bon(j, humor(c.j[j], p))}<span><b>${esc(nome(j))}</b>${j in h.qt ? pl(h.qt[j], 'carta', 'cartas') : 'fora'}, ${c.j[j].pts} pts</span></button><div class="jgs" data-a="olupa" data-v="${j}">${[...h.jogos.filter(g => g.d === j), ...(i ? [] : orf)].map(g => jogoMesa(g, joga, l)).join('')}</div>${bal(j)}</div>`).join('')}</div>
+  <div class="ops" style="--k:${k}px;--l:${linhas}">${op.map((j, i) => `<div class="lgr${h.vez === j && !h.fim ? ' vz' : ''}${j in h.qt ? '' : ' foi'}${L[i][1] === '1/-1' ? ' meio2' : ''}" style="--r:${L[i][0]};--c:${L[i][1]}"><button class="fch" data-a="olupa" data-v="${j}" aria-label="Ver de perto os jogos de ${esc(nome(j))}">${bon(j, humor(c.j[j], p))}<span><b>${amigo(donoDe(j)) ? ponto(onJ(j) ? 1 : 0) : ''}${esc(nome(j))}</b>${j in h.qt ? pl(h.qt[j], 'carta', 'cartas') : 'fora'}, ${c.j[j].pts} pts</span></button><div class="jgs" data-a="olupa" data-v="${j}">${[...h.jogos.filter(g => g.d === j), ...(i ? [] : orf)].map(g => jogoMesa(g, joga, l)).join('')}</div>${bal(j)}</div>`).join('')}</div>
   <div class="mid"><div class="meio"><button class="mt${compra ? ' pode' : ''}" data-a="omonte" aria-label="Comprar do monte"><i>${h.monte}</i></button>${h.lixo[0] ? cartaH(h.lixo[0], compra && pega || joga && l.length === 1 && !h.deve.length ? ' pode' : '', 'data-a="olixo"') : `<button class="lx${joga && l.length === 1 ? ' pode' : ''}" data-a="olixo">Lixo</button>`}<p>${contaO(h)}</p>${bal(me)}</div>
   ${onde.length ? `<div class="cabem" aria-label="Todos os jogos da mesa">${onde.map(g => `<div>${g.d === me ? 'Você' : esc(nome(g.d))}${jogoMesa(g, joga, l)}</div>`).join('')}</div>` : ''}<div class="meu" ${onde.length && !novo ? 'hidden' : ''}>${meus.length || novo ? `<div class="jgs">${meus.map(g => jogoMesa(g, joga, l)).join('')}${novo ? '<button class="vaga2" data-a="obaixar">Baixar aqui</button>' : ''}</div>` : ''}</div></div>
   ${h.mao ? `<div class="mxo"><div class="st"><span class="${vez ? 'suavez' : ''}">${h.fim ? 'Contando os pontos...' : compra ? 'Sua vez! Compre uma carta' : joga ? h.deve.length ? h.deve.includes('X') ? 'Use o coringa num jogo' : 'Use a carta do lixo num jogo' : l.length === 1 ? 'Toque no lixo para descartar' : 'Baixe jogos ou descarte' : 'Vez de ' + esc(nome(h.vez))}</span><button class="bt va" data-a="oordem">${O.por === 'naipe' ? 'Juntar números' : 'Juntar naipes'}</button></div>
@@ -291,7 +320,7 @@ async function chegueiNoGrupo() {
   const presos = Object.values(S.disp), soltos = S.jog.filter(x => !x.off && !presos.includes(x.id)); if (soltos.length) quemSou(soltos); else entrarNaLista();
 }
 function entrarNaLista() { let n = U.nome, k = 2; while (S.jog.some(x => x.nome.toLowerCase() === n.toLowerCase())) n = U.nome.slice(0, 15) + ' ' + k++; op('jogador', { j: novoId(), nome: n, av: U.av, c: U.c, sou: 1 }); }
-function sairLocal() { U = null; gravar('u', null); grupos().forEach(x => { try { localStorage.removeItem('pontinho.g.' + x.id); } catch (e) {} }); gravar('grupos', []); G = S = null; mid = null; clearTimeout(relogio); mudou(); }
+function sairLocal() { U = null; clearTimeout(Am.t); Am = { l: [], ok: false, t: 0 }; gravar('u', null); grupos().forEach(x => { try { localStorage.removeItem('pontinho.g.' + x.id); } catch (e) {} }); gravar('grupos', []); G = S = null; mid = null; clearTimeout(relogio); mudou(); }
 const usuario = d => { U = d.u; gravar('u', U); const l = grupos().filter(x => !d.grupos.some(y => y.id === x.id)); gravar('grupos', [...d.grupos, ...l]); };
 async function conferirU() { if (!U || SO_DEMO) return; try { usuario(await api('GET', '/u')); if (!G) mudou(); } catch (e) { if (e.s === 401) sairLocal(); } }
 /* ---------- demonstração: roda só neste celular, com jogadores inventados ---------- */
@@ -318,7 +347,7 @@ function mudou() {
   const m = MS(), chave = aba + mid + (m && m.partida ? m.partida.id : ''), mesmo = mudou.k === chave; mudou.k = chave; const mt = mesmo && $('.palco .monte'), mr = mt && mt.getBoundingClientRect(), feitas = mesmo && antes ? antes.feitas : -1;
   const cx = $('#nv'), dg = cx && { v: cx.value, f: document.activeElement === cx, a: cx.selectionStart };
   $('#app').innerHTML = `<header class="topo">${aba === 'mesa' && m ? '<button class="bt va mini" data-a="mesas" aria-label="Ver todas as mesas">Mesas</button>' : ''}<div><h2>${esc(aba === 'mesa' && m ? m.nome : S.nome)}</h2><small>${G.demo ? 'Partida de exemplo, nada fica salvo' : !online ? 'Sem internet. O que você lançar vai quando voltar.' : G.fila.length ? 'Enviando' : G.pid ? 'Ao vivo' : 'Você está só assistindo'}</small></div><button class="bt am mini" data-a="convidar">Chamar</button></header>${G.pid ? '' : '<button class="bt am" data-a="entrarprimeiro">Entrar para jogar</button>'}` + { mesa: m ? mesa : mesas, ranking, regras, grupo }[aba]();
-  const n = $('#nav'); n.hidden = false; n.innerHTML = [['mesa', 'Mesas', 'E'], ['ranking', 'Campeões', 'C'], ['regras', 'Regras', 'O'], ['grupo', 'Grupo', 'P']].map(([k, t, i]) => `<button data-a="aba" data-v="${k}" ${aba === k ? 'aria-current="page"' : ''}><svg aria-hidden="true"><use href="#n${i}"/></svg>${t}</button>`).join('');
+  const n = $('#nav'); n.hidden = false; n.innerHTML = [['mesa', 'Mesas', 'E'], ['ranking', 'Campeões', 'C'], ['regras', 'Regras', 'O'], ['grupo', 'Amigos', 'P']].map(([k, t, i]) => `<button data-a="aba" data-v="${k}" ${aba === k ? 'aria-current="page"' : ''}><svg aria-hidden="true"><use href="#n${i}"/></svg>${t}</button>`).join('');
   if (dg && $('#nv')) { const e = $('#nv'); e.value = dg.v; if (dg.f) { e.focus({ preventScroll: true }); e.setSelectionRange(dg.a, dg.a); } }
   if (mesmo) document.querySelectorAll('.palco').forEach(e => e.classList.add('parado'));
   const at = festa(), cd = $('.cad'); revelar(); if (cd) { cd.style.setProperty('--at', at + 'ms'); const rl = cd.querySelector('.rl'), u = cd.querySelector('th.eu'); if (u && rl.scrollWidth > rl.clientWidth) rl.scrollLeft = u.offsetLeft - rl.clientWidth / 2; if (feitas >= 0 && antes && antes.feitas > feitas && !calmo()) { const l = [...cd.querySelectorAll('tbody tr')].pop(); l.classList.add('nova'); [...l.children].forEach((x, i) => x.style.setProperty('--i', i)); } }
@@ -326,7 +355,7 @@ function mudou() {
   humores = {}; document.querySelectorAll('.palco .fx').forEach(e => { const [j, h] = e.dataset.h.split(':'); humores[j] = h; });
   S.jog.forEach(x => { if (!vistos.has(x.av)) { vistos.add(x.av); Ficha.carregar(x.av); } });
   const mn = $('.palco .monte'); if (mr && mn && !calmo()) { const b = mn.getBoundingClientRect(), dx = mr.left - b.left, dy = mr.top - b.top; if (Math.abs(dx) + Math.abs(dy) > 4 && antes && antes.feitas !== feitas) mn.animate([{ transform: `translate(-50%,-50%) translate(${dx}px,${dy}px)` }, { transform: 'translate(-50%,-50%)' }], { duration: 900, delay: at, fill: 'backwards', easing: 'cubic-bezier(.3,.9,.3,1)' }); }
-  const jo = emOnline() && aba === 'mesa' && !!m && !Motor.calc(S.partida).pend.length; if (!jo && document.fullscreenElement) document.exitFullscreen().catch(() => {}); ligarO();
+  sentarAceito(); const jo = emOnline() && aba === 'mesa' && !!m && !Motor.calc(S.partida).pend.length; if (!jo && document.fullscreenElement) document.exitFullscreen().catch(() => {}); ligarO();
   acordado(); if (folha === 'painel') painelFechar(); contagem();
 }
 // todo mundo lançou: a rodada fecha sozinha em 5 segundos, com chance de segurar
@@ -366,9 +395,9 @@ function confete() {
 const leque = () => `<div class="lq" aria-hidden="true">${[['A', 'E'], ['K', 'C'], ['Q', 'P'], ['2', 'O']].map(([r, n], i) => `<div class="ct${vm(n)}" style="--i:${i}"><b>${r}</b>${nai(n)}</div>`).join('')}</div>`;
 const elenco = l => `<div class="elenco" aria-hidden="true">${l.map(([av, h], i) => `<span style="--i:${i}">${Ficha.svg({ av, c: i * 2, nome: '' }, h)}</span>`).join('')}</div>`;
 function inicio() {
-  const l = grupos();
+  const l = grupos(), am = Am.l.filter(x => x.on);
   return `<section class="heroi">${elenco([['caramelo', 'feliz'], ['galinha', 'tenso'], ['et', 'festa'], ['mumia', 'esperto']])}<h1>Pontinho</h1><p>Online, cada um na sua casa, ou com o baralho na mesa.</p></section>
-  <button class="bt am" style="min-height:66px;font:400 24px/1 var(--h)" data-a="jogar">Jogar</button>${SO_DEMO ? `<a class="bt va" style="text-decoration:none" href="${SITE}" target="_blank" rel="noopener">Abrir o jogo de verdade</a>` : ''}
+  <button class="bt am" style="min-height:66px;font:400 24px/1 var(--h)" data-a="jogar">Jogar</button>${SO_DEMO ? `<a class="bt va" style="text-decoration:none" href="${SITE}" target="_blank" rel="noopener">Abrir o jogo de verdade</a>` : ''}${U && Am.l.length ? `<div class="pap"><div class="ln" style="border:0;padding:0"><h3>Amigos online</h3><button class="bt cl mini" data-a="amigos">Ver todos</button></div>${am.length ? `<div class="onl2">${am.map(a => `<button data-a="chamar" data-j="${a.id}" aria-label="Chamar ${esc(a.nome)}"><span class="av">${Ficha.svg(a)}${ponto(a.on)}</span><span>${esc(a.nome)}</span></button>`).join('')}</div><p class="s">Toque para chamar para jogar.</p>` : '<p class="s">Ninguém online agora.</p>'}</div>` : ''}
   <div class="pap">${U ? `<div class="ln"><span class="av" style="width:60px">${Ficha.svg(U)}</span><div><h3>${esc(U.nome)}</h3></div><button class="bt cl mini" data-a="perfil">Meu perfil</button></div>` : ''}${l.length ? `<h3>Seus grupos</h3>${l.map(x => `<button class="bt az" data-a="abrir" data-v="${esc(x.chave)}" data-j="${esc(x.id)}">${esc(x.nome)}</button>`).join('')}` : ''}${SO_DEMO ? '' : U ? '<button class="bt cl" data-a="criar">Criar outro grupo</button>' : '<button class="bt cl" data-a="login">Já tenho usuário</button>'}<button class="bt cl" data-a="demo">Ver uma partida de exemplo</button><p class="s">${SO_DEMO ? 'Esta é a prévia: nada fica salvo.' : 'Para entrar no grupo de alguém, aponte a câmera do celular para o QR code ou abra o link que mandaram.'}</p></div>`;
 }
 // a mesa vista de frente, cada um no seu lugar; você fica embaixo
@@ -488,13 +517,13 @@ function regras() {
 }
 function grupo() {
   const presos = Object.values(S.disp);
-  return `<h1>Grupo</h1><div class="pap"><h2>Jogadores</h2><div>${S.jog.map(x => `<div class="ln">${av(x.id)}<div><b>${esc(x.nome)}</b><div class="s">${x.id === eu() ? 'Você' : x.off ? 'Fora do grupo' : presos.includes(x.id) ? 'Tem usuário' : 'Sem usuário'}</div></div>${ehDono() || x.id === eu() ? `<button class="bt cl mini" data-a="edjog" data-j="${x.id}">Editar</button>` : ''}</div>`).join('') || '<p class="s">Ninguém ainda.</p>'}</div>${G.pid ? '<button class="bt az" data-a="addjog">Adicionar pessoas</button>' : ''}</div>
+  return `${G.demo || !U ? '' : `<h1>Amigos</h1><div class="pap">${listaA()}${chaveOff()}</div>`}<${G.demo || !U ? 'h1' : 'h2'}>${esc(S.nome)}</${G.demo || !U ? 'h1' : 'h2'}><div class="pap"><h2>Jogadores do grupo</h2><div>${S.jog.map(x => `<div class="ln">${av(x.id)}<div><b>${esc(x.nome)}</b><div class="s">${x.id === eu() ? 'Você' : x.off ? 'Fora do grupo' : presos.includes(x.id) ? 'Tem usuário' : 'Sem usuário'}</div></div>${ehDono() || x.id === eu() ? `<button class="bt cl mini" data-a="edjog" data-j="${x.id}">Editar</button>` : ''}</div>`).join('') || '<p class="s">Ninguém ainda.</p>'}</div>${G.pid ? '<button class="bt az" data-a="addjog">Adicionar pessoas</button>' : ''}</div>
   <div class="pap"><button class="bt cl" data-a="convidar">Chamar para o grupo</button><button class="bt cl" data-a="medalhas">Medalhas da zoeira</button>${U || G.demo ? '<button class="bt cl" data-a="perfil">Meu perfil e avatar</button>' : ''}${ehDono() ? `<button class="bt cl" data-a="edgrupo">Mudar o nome do grupo</button>${G.demo ? '' : '<button class="bt cl" data-a="trocar">Gerar um link novo</button><button class="bt pe" data-a="apagar">Apagar o grupo</button>'}` : ''}<button class="bt cl" data-a="inicio">Voltar ao começo</button></div>`;
 }
 
 /* ---------- folhas ---------- */
-const dlg = $('#dlg'); function abre(nomeF, h, foco) { const s = dlg.open && folha === nomeF ? dlg.scrollTop : 0; folha = nomeF; dlg.className = nomeF === 'opc' ? 'cheia' : ''; dlg.innerHTML = `<div class="fl">${h}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = s; if (foco) { const f = dlg.querySelector(foco); f && f.focus(); } }
-function fechar() { folha = null; if (dlg.open) dlg.close(); } dlg.addEventListener('close', () => folha = null); dlg.addEventListener('click', e => { if (e.target === dlg) fechar(); });
+const dlg = $('#dlg'); function abre(nomeF, h, foco) { const s = dlg.open && folha === nomeF ? dlg.scrollTop : 0; folha = nomeF; dlg.className = nomeF === 'opc' ? 'cheia' : ''; dlg.innerHTML = `<div class="fl">${h}</div>`; if (!dlg.open) dlg.showModal(); porCvt(); dlg.scrollTop = s; if (foco) { const f = dlg.querySelector(foco); f && f.focus(); } }
+function fechar() { folha = null; if (dlg.open) dlg.close(); } dlg.addEventListener('close', () => { folha = null; porCvt(); }); dlg.addEventListener('click', e => { if (e.target === dlg) fechar(); });
 const cab = t => `<header><h2>${t}</h2><button class="x" data-a="fechar" aria-label="Fechar">×</button></header>`;
 let tt; function toast(m) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = m; (dlg.open ? dlg : document.body).append(d); clearTimeout(tt); tt = setTimeout(() => d.remove(), 3600); }
 function perguntar(t, s, b, fn, cl = 'pe') { abre('perg', cab(t) + `<p class="s">${s}</p><button class="bt ${cl}" id="sim">${b}</button><button class="bt cl" data-a="fechar">Deixa como está</button>`); $('#sim').onclick = () => { fechar(); fn(); }; }
@@ -533,7 +562,7 @@ function montar(m) {
   const c = N.cfg, e = c.esp, n = m.lug.length, l = S.jog.filter(x => !x.off);
   const temU = Object.values(S.disp);
   return `${G.demo ? '' : `<div class="modo"><button data-a="onl" data-v="" aria-pressed="${!N.on}"><b>Offline</b>Baralho na mesa</button><button data-a="onl" data-v="1" aria-pressed="${!!N.on}"><b>Online</b>Cada um na sua casa</button></div>`}<div><h1>Quem vai jogar?</h1><p class="az-s" style="margin-top:6px">${N.on ? 'Até 8 pessoas. Cada uma precisa entrar pelo link e criar usuário.' : 'Toque na ordem em que estão sentados.'}</p></div>${N.on && temU.length < 2 ? `<button class="bt am" data-a="partilhar" data-j="${m.id}">Mandar o link para a turma entrar</button>` : ''}
-  <div class="pap"><div class="vv">${l.map(x => { const k = m.lug.indexOf(x.id), o = ocupado(m, x.id); return `<button data-a="veio" data-j="${x.id}" aria-pressed="${k >= 0}">${k >= 0 ? `<em>${k + 1}</em>` : ''}${bon(x.id, k >= 0 ? 'feliz' : 'esperto')}<span>${esc(x.nome)}</span>${o ? `<small>${esc(o.nome)}</small>` : N.on && !temU.includes(x.id) ? '<small>sem usuário</small>' : ''}</button>`; }).join('')}</div>
+  <div class="pap"><div class="vv">${l.map(x => { const k = m.lug.indexOf(x.id), o = ocupado(m, x.id); return `<button data-a="veio" data-j="${x.id}" aria-pressed="${k >= 0}">${k >= 0 ? `<em>${k + 1}</em>` : ''}${bon(x.id, k >= 0 ? 'feliz' : 'esperto')}<span>${esc(x.nome)}</span>${o ? `<small>${esc(o.nome)}</small>` : N.on && !temU.includes(x.id) ? '<small>sem usuário</small>' : ''}${N.on && x.id !== eu() && onJ(x.id) ? ponto(onJ(x.id)) : ''}</button>`; }).join('')}</div>${N.on && Am.l.length ? '<button class="bt am" data-a="amigos">Chamar amigos</button>' : ''}
   <form class="maisum" data-f="mais"><input type="text" id="nv" maxlength="400" autocomplete="off" aria-label="Nome de quem chegou" placeholder="Nome de mais alguém"><button class="bt az mini">Adicionar</button></form>
   <div class="lin2"><button class="bt cl mini" style="width:100%" data-a="todos">Marcar todos</button><button class="bt cl mini" style="width:100%" data-a="ninguem">Desmarcar</button></div></div>
   <div class="pap"><button class="ln" style="width:100%;text-align:left;border:0;padding:0" data-a="ajustes" aria-expanded="${N.aj}"><div><b>Regras da partida</b><div class="s">Sai com ${c.limite}. ${N.roda ? 'Sorteia os lugares' : N.com ? esc(nome(N.com)) + ' começa' : 'Sorteia quem começa'}. ${e.on ? 'Com batida especial' : 'Batida normal'}.</div></div><span class="bt cl mini">${N.aj ? 'Fechar' : 'Mudar'}</span></button>${N.aj ? `
@@ -574,7 +603,7 @@ function pintarF() {
     dlg.querySelector('form').onsubmit = async e => { e.preventDefault(); const v = { av: F.av, c: F.c }; if (d) { fechar(); return op('visual', { j: eu(), ...v }); } const b = $('#ub'); b.disabled = true; try { U = (await api('POST', '/u/perfil', { ...v, pin: $('#up').value })).u; gravar('u', U); fechar(); if (G && eu()) op('visual', { j: eu(), ...v }); else mudou(); toast('Perfil salvo'); } catch (x) { b.disabled = false; toast(x.message); } }; }
 }
 function login() { abre('user', cab('Entrar') + `<form class="fl" style="padding:0"><label class="cp">Apelido<input type="text" id="un" maxlength="18" autocomplete="off"></label>${pinCampo('PIN', 'up')}<button class="bt am" id="ub">Entrar</button></form><button class="bt cl" data-a="cadastro">Ainda não tenho usuário</button>`, '#un'); dlg.querySelector('form').onsubmit = e => { e.preventDefault(); enviarU('/u/entrar', { nome: $('#un').value, pin: $('#up').value }); }; }
-async function enviarU(r, b) { const x = $('#ub'); x.disabled = true; try { usuario(await api('POST', r, b)); fechar(); mudou(); if (G) chegueiNoGrupo(); else if (querJogar) jogar(); } catch (e) { x.disabled = false; toast(e.message); } }
+async function enviarU(r, b) { const x = $('#ub'); x.disabled = true; try { usuario(await api('POST', r, b)); fechar(); mudou(); verAmigos(true); if (G) chegueiNoGrupo(); else if (querJogar) jogar(); } catch (e) { x.disabled = false; toast(e.message); } }
 function entrarPrimeiro() { if (U) return chegueiNoGrupo(); abre('user', cab('Entrar para jogar') + `<p class="s">Com um usuário você senta na mesa, lança as suas cartas e entra no ranking dos campeões.</p><button class="bt am" data-a="cadastro">Criar meu usuário</button><button class="bt cl" data-a="login">Já tenho usuário</button>`); }
 function opcoes() {
   const p = S.partida, c = Motor.calc(p), n = c.feitas;
@@ -599,6 +628,12 @@ function irPraMesa() {
 const avLivre = () => { const k = Object.keys(Ficha.PERSONAGENS), n = k.map(a => S ? S.jog.filter(x => x.av === a).length : Math.random()); const l = k.filter((a, i) => n[i] === Math.min(...n)); return l[Math.floor(Math.random() * l.length)]; };
 const corLivre = () => { const n = [0, 1, 2, 3, 4, 5, 6, 7].map(c => S.jog.filter(x => x.c === c).length); return n.indexOf(Math.min(...n)); };
 const A = {
+  amigos() { folhaAmigos(); verAmigos(true); }, oculto() { gravar('oculto', !oculto()); verAmigos(true); if (G) mudou(); },
+  async chamar(d) {
+    const a = amigo(d.j); if (!a) return; if (!G || G.demo || !S || !mid) { modoOn = true; if (dlg.open) fechar(); await jogar(); } if (!G || !S || !mid) return toast('Entre numa mesa primeiro');
+    try { await api('POST', '/a', { o: 'chamar', x: a.id, g: G.id, m: mid }); toast('Chamamos ' + a.nome + '. Se aceitar, já senta na mesa.'); clearTimeout(Am.t); Am.t = setTimeout(verAmigos, 6000); } catch (e) { toast(e.message); }
+  },
+  amigo(d) { const a = amigo(d.j); if (!a) return; const j = juntos(a.id); abre('amigo', cab(esc(a.nome)) + `<div style="width:120px;margin:0 auto">${Ficha.svg(a)}</div><p class="s" style="text-align:center">${a.on ? 'Online' : faz(a.ha)}${j.n ? `. ${pl(j.n, 'partida juntos', 'partidas juntos')}, você ganhou ${j.v}.` : '.'}</p>${G && !G.demo && S ? `<a class="bt az" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('🃏 ' + a.nome + ', bora jogar pontinho? Toca no cartão 👇\n' + linkDe(MS()))}">Chamar no WhatsApp</a>` : ''}<button class="bt pe" id="ta">Tirar dos amigos</button><p class="s">Quem você tira não consegue mais te chamar.</p>`); $('#ta').onclick = async () => { try { await api('POST', '/a', { o: 'tirar', x: a.id }); fechar(); await verAmigos(true); toast(a.nome + ' saiu dos seus amigos'); } catch (e) { toast(e.message); } }; },
   medalhas, edmed: d => edMed(d.v), votar(d) { const m = MS(), h = histDe(m); if (h && op('voto', { p: h.id, k: d.v, j: d.j })) vibra(30); }, apurar() { const h = histDe(MS()); if (h) op('apurar', { p: h.id }); }, genero(d) { if (op('genero', { j: d.j, g: d.v })) A.edjog({ j: d.j }); },
   fechar, criar, convidar, opcoes, jogar() { if (SO_DEMO) return jogar(); abre('modo', cab('Como vai ser?') + `<div class="modo um"><button data-a="modo" data-v="1"><b>Online</b>Cada um na sua casa. O app embaralha e dá as cartas.</button><button data-a="modo" data-v=""><b>Offline</b>Todo mundo junto, com baralho de verdade. O app marca os pontos.</button></div>`); }, modo(d) { modoOn = !!d.v; fechar(); jogar(); }, demo: () => demo(true), abrir: d => abrir(d.v, d.j), entrarprimeiro: entrarPrimeiro, cadastro, login, perfil, entrarlista() { fechar(); entrarNaLista(); },
   fav(d) { F.av = d.v; provar(); vibra(10); }, fcor(d) { F.c = +d.v; provar(); vibra(10); }, avatar: d => avatar(d.j),
@@ -619,7 +654,7 @@ const A = {
   entra(d) { op('entra', { j: d.j }); A.pessoas(); }, retira(d) { perguntar(esc(nome(d.j)) + ' foi embora?', 'Sai desta partida, mas continua no grupo. Se voltar, entra com a pontuação mais alta da mesa.', 'Foi embora', () => op('retira', { j: d.j })); },
   tiraracesso(d) { perguntar('Tirar o acesso de ' + esc(nome(d.j)) + '?', 'A pessoa sai do grupo e o link muda, então chame os próximos pelo link novo. As vitórias dela ficam.', 'Tirar acesso', async () => { if (G.fila.length) return toast('Espere terminar de enviar'); try { const x = await api('POST', '/g/tirar', { j: d.j }); receber(x); refazer(); salvar(); guardarGrupo(); mudou(); } catch (e) { toast(e.message); } }); }, painel: painelFechar,
   inicio() { G = S = null; mid = null; antes = null; mudou.k = ''; bots.forEach(clearTimeout); clearTimeout(relogio); history.replaceState(null, '', location.pathname); mudou(); },
-  aba(d) { if (d.v === 'mesa' && aba === 'mesa') return A.mesas(); aba = d.v; mudou(); scrollTo(0, 0); }, per(d) { per = d.v; mudou(); },
+  aba(d) { if (d.v === 'grupo') verAmigos(true); if (d.v === 'mesa' && aba === 'mesa') return A.mesas(); aba = d.v; mudou(); scrollTo(0, 0); }, per(d) { per = d.v; mudou(); },
   cartas: d => cartas(d.j), abregrupo(d) { M.g = M.g === d.v ? null : d.v; vibra(8); pintarCartas(); },
   segurar() { clearInterval(cont.t); cont.t = 0; mostrar(); },
   trocaemb() { const c = Motor.calc(S.partida); abre('emb', cab('Quem embaralha agora?') + `<p class="s">A vez passa sozinha a cada rodada. Troque aqui só se a mesa se perdeu.</p><div class="chs">${c.dentro.map(x => `<button class="ch" data-a="emba" data-j="${x.id}" aria-pressed="${x.id === c.emb}">${esc(nome(x.id))}</button>`).join('')}</div>`); },
@@ -680,7 +715,7 @@ addEventListener('hashchange', chegada); addEventListener('resize', () => { if (
 mudou(); chegada(); conferirU();
 // versão nova no ar: recarrega sozinho, sem interromper quem está digitando ou com folha aberta
 async function versao() { if (SO_DEMO) return; try { const v = (await (await fetch('versao.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (/^\d+$/.test(v) && +v > VERSAO && !dlg.open && !cenas.length && sessionStorage.getItem('pontinho.v') !== v) { sessionStorage.setItem('pontinho.v', v); await Promise.all([location.pathname, 'motor.js?v=' + v, 'cartas.js?v=' + v, 'batida.js?v=' + v, 'fichas.js?v=' + v].map(u => fetch(u, { cache: 'reload' }))); location.reload(); } } catch (e) {} }
-versao(); document.addEventListener('visibilitychange', () => { if (!document.hidden) versao(); }); setInterval(versao, 300000);
+versao(); verAmigos(true); document.addEventListener('visibilitychange', () => { if (!document.hidden) { versao(); verAmigos(); } }); setInterval(versao, 300000);
 }
 </script>
 </body>

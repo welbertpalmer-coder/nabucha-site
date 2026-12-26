@@ -1,4 +1,5 @@
 const Y=["https://nabucha.com.br","https://www.nabucha.com.br","http://localhost:8098"],ne=["CREATE TABLE IF NOT EXISTS grupos (id TEXT PRIMARY KEY, chave TEXT UNIQUE, v INTEGER, dados TEXT, quando INTEGER)","CREATE TABLE IF NOT EXISTS usuarios (id TEXT PRIMARY KEY, login TEXT UNIQUE, nome TEXT, av TEXT, c INTEGER, sal TEXT, pin TEXT, erros INTEGER, ate INTEGER, criado INTEGER)","CREATE TABLE IF NOT EXISTS sessoes (hash TEXT PRIMARY KEY, uid TEXT)","CREATE TABLE IF NOT EXISTS membros (uid TEXT, gid TEXT, PRIMARY KEY (uid, gid))","CREATE TABLE IF NOT EXISTS usos (chave TEXT, dia INTEGER, n INTEGER, PRIMARY KEY (chave, dia))"];
+ne.push("CREATE TABLE IF NOT EXISTS amigos (uid TEXT, com TEXT, fora INTEGER, PRIMARY KEY (uid, com))","CREATE TABLE IF NOT EXISTS vistos (uid TEXT PRIMARY KEY, t INTEGER, e INTEGER)","CREATE TABLE IF NOT EXISTS convites (de TEXT, para TEXT, gid TEXT, m TEXT, t INTEGER, r INTEGER, PRIMARY KEY (de, para))");
 ne.push("CREATE TABLE IF NOT EXISTS maos (p TEXT PRIMARY KEY, gid TEXT, v INTEGER, gv INTEGER, dados TEXT)");
 const so=n=>{const u=new Uint32Array(1),l=4294967296-4294967296%n;do crypto.getRandomValues(u);while(u[0]>=l);return u[0]%n};
 const Mesa=(()=>{const q=["A","2","3","4","5","6","7","8","9","10","J","Q","K"],N=["E","C","P","O"],r=o=>{const e=new Error(o);throw e.regra=!0,e},d=o=>q.indexOf(o.slice(0,-1))+1,A=o=>o.slice(-1),y=o=>o==="X"?20:d(o)===1?15:Math.min(10,d(o)),R=()=>[0,1].flatMap(()=>[...N.flatMap(o=>q.map(e=>e+o)),"X","X"]),w=(o,e)=>{for(let n=o.length-1;n>0;n--){const a=e(n+1);
@@ -46,9 +47,23 @@ if(p==="POST /u/sair")return await v("DELETE FROM sessoes WHERE hash = ?",S).run
 if(p==="POST /u/perfil"){J();const c=await H(n),h=/^[a-z]{2,10}$/.test(c.av||"")?c.av:T.av,R=Math.min(7,Math.max(0,c.c|0));
 if(await v("UPDATE usuarios SET av = ?, c = ? WHERE id = ?",h,R,T.id).run(),c.pin){const a=X();await m.DB.batch([v("UPDATE usuarios SET sal = ?, pin = ?, erros = 0, ate = 0 WHERE id = ?",a,await _(se(c.pin),a),T.id),v("DELETE FROM sessoes WHERE uid = ? AND hash <> ?",T.id,S)])}
 return{u:{id:T.id,nome:T.nome,av:h,c:R}}}
-if(p==="DELETE /u")return J(),await m.DB.batch(["sessoes WHERE uid","membros WHERE uid","usuarios WHERE id"].map(c=>v(`DELETE FROM ${c} = ?`,T.id))),{ok:!0};
+if(p==="DELETE /u")return J(),await m.DB.batch(["sessoes WHERE uid","membros WHERE uid","usuarios WHERE id","amigos WHERE uid","amigos WHERE com","vistos WHERE uid","convites WHERE de","convites WHERE para"].map(c=>v(`DELETE FROM ${c} = ?`,T.id))),{ok:!0};
 if(p==="POST /g"){J(),await $(m,n,"g",15);const c=await H(n),h=X(),R="g"+(await W(h)).slice(0,15),a=Q.novo(c.nome,T.id,I);
 return Q.aplicar(a,{id:"inicio",o:"jogador",j:"j"+T.id.slice(1),nome:T.nome,av:T.av,c:T.c,sou:1},T.id,I),await m.DB.batch([v("INSERT INTO grupos VALUES (?,?,1,?,?)",R,h,JSON.stringify(a),I),v("INSERT INTO membros VALUES (?,?)",T.id,R)]),{id:R,chave:h,v:1,eu:T.id,g:ae(a)}}
+if(p==="GET /a"){J();const q=k=>N.searchParams.get(k),i=T.id;if(q("n"))await v("INSERT OR IGNORE INTO amigos SELECT DISTINCT a.uid, b.uid, 0 FROM membros a JOIN membros b ON b.gid = a.gid WHERE a.uid = ? AND b.uid <> a.uid",i).run();
+const[,l,c,h]=await m.DB.batch([q("oc")?v("DELETE FROM vistos WHERE uid = ?",i):v("INSERT INTO vistos VALUES (?,?,?) ON CONFLICT(uid) DO UPDATE SET t = excluded.t, e = excluded.e",i,I,Math.min(2,Math.max(0,q("e")|0))),
+v("SELECT u.id, u.nome, u.av, u.c, v.t, v.e FROM amigos a JOIN usuarios u ON u.id = a.com LEFT JOIN vistos v ON v.uid = u.id WHERE a.uid = ? AND a.fora = 0 LIMIT 200",i),
+v("SELECT c.de, c.gid, c.m, c.t, u.nome, u.av, u.c, g.chave, json_extract(g.dados, '$.nome') AS grupo FROM convites c JOIN usuarios u ON u.id = c.de JOIN grupos g ON g.id = c.gid WHERE c.para = ? AND c.r = 0 AND c.t > ?",i,I-18e4),
+v("DELETE FROM convites WHERE de = ? AND r > 0 RETURNING para, r",i)]);
+return{amigos:l.results.map(d=>({id:d.id,nome:d.nome,av:d.av,c:d.c,on:d.t&&I-d.t<6e4?d.e+1:0,ha:d.t?I-d.t:null})),conv:c.results,resp:h.results}}
+if(p==="POST /a"){J();const c=await H(n),i=T.id,d=String(c.x||"");
+if(c.o==="chamar"){const g=String(c.g||"");if(!await v("SELECT 1 AS s FROM membros WHERE uid = ? AND gid = ?",i,g).first())throw new b(403,"Entre no grupo para jogar");
+if(!await v("SELECT 1 AS s FROM amigos WHERE uid = ? AND com = ?",i,d).first())throw new b(404,"Essa pessoa não está nos seus amigos");
+const e=await v("SELECT t FROM convites WHERE de = ? AND para = ? AND r = 0",i,d).first();if(e&&I-e.t<2e4)throw new b(429,"Você acabou de chamar. Espere um pouco.");
+if(!await v("SELECT 1 AS s FROM amigos WHERE uid = ? AND com = ? AND fora = 1",d,i).first())await v("INSERT OR REPLACE INTO convites VALUES (?,?,?,?,?,0)",i,d,g,String(c.m||"").slice(0,24),I).run();return{ok:!0}}
+if(c.o==="resposta")return await v("UPDATE convites SET r = ? WHERE de = ? AND para = ?",c.sim?1:2,d,i).run(),{ok:!0};
+if(c.o==="tirar")return await m.DB.batch([v("UPDATE amigos SET fora = ? WHERE uid = ? AND com = ?",c.volta?0:1,i,d),v("DELETE FROM convites WHERE de = ? AND para = ?",d,i)]),{ok:!0};
+throw new b(400,"Formato inválido")}
 const z=n.headers.get("X-Chave")||"",K=n.headers.get("X-Grupo")||"",x=()=>{throw new b(404,"Grupo não encontrado")};let w=null,P=!1;
 T&&K&&(w=await v("SELECT g.id, g.chave, g.v FROM grupos g JOIN membros m ON m.gid = g.id WHERE g.id = ? AND m.uid = ?",K,T.id).first(),P=!!w);
 !w&&/^[\w-]{22}$/.test(z)&&(w=await v("SELECT id, chave, v FROM grupos WHERE chave = ?",z).first(),w&&T&&(P=!!await v("SELECT 1 AS s FROM membros WHERE uid = ? AND gid = ?",T.id,w.id).first()));

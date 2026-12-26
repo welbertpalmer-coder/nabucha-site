@@ -7,7 +7,10 @@ const TABELAS = [
   `CREATE TABLE IF NOT EXISTS sessoes (hash TEXT PRIMARY KEY, uid TEXT)`,
   `CREATE TABLE IF NOT EXISTS membros (uid TEXT, gid TEXT, PRIMARY KEY (uid, gid))`,
   `CREATE TABLE IF NOT EXISTS usos (chave TEXT, dia INTEGER, n INTEGER, PRIMARY KEY (chave, dia))`,
-  `CREATE TABLE IF NOT EXISTS maos (p TEXT PRIMARY KEY, gid TEXT, v INTEGER, gv INTEGER, dados TEXT)`
+  `CREATE TABLE IF NOT EXISTS maos (p TEXT PRIMARY KEY, gid TEXT, v INTEGER, gv INTEGER, dados TEXT)`,
+  `CREATE TABLE IF NOT EXISTS amigos (uid TEXT, com TEXT, fora INTEGER, PRIMARY KEY (uid, com))`,
+  `CREATE TABLE IF NOT EXISTS vistos (uid TEXT PRIMARY KEY, t INTEGER, e INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS convites (de TEXT, para TEXT, gid TEXT, m TEXT, t INTEGER, r INTEGER, PRIMARY KEY (de, para))`
 ];
 let pronto = false;
 async function preparar(env) { if (!pronto) { await env.DB.batch(TABELAS.map(t => env.DB.prepare(t))); pronto = true; } }
@@ -53,11 +56,32 @@ async function rotas(req, env, u) {
     if (b.pin) { const sal = novaChave(); await env.DB.batch([db(`UPDATE usuarios SET sal = ?, pin = ?, erros = 0, ate = 0 WHERE id = ?`, sal, await cifrar(pinOk(b.pin), sal), eu.id), db(`DELETE FROM sessoes WHERE uid = ? AND hash <> ?`, eu.id, h)]); }
     return { u: { id: eu.id, nome: eu.nome, av, c } };
   }
-  if (rota === 'DELETE /u') { logado(); await env.DB.batch(['sessoes WHERE uid', 'membros WHERE uid', 'usuarios WHERE id'].map(x => db(`DELETE FROM ${x} = ?`, eu.id))); return { ok: true }; }
+  if (rota === 'DELETE /u') { logado(); await env.DB.batch(['sessoes WHERE uid', 'membros WHERE uid', 'usuarios WHERE id', 'amigos WHERE uid', 'amigos WHERE com', 'vistos WHERE uid', 'convites WHERE de', 'convites WHERE para'].map(x => db(`DELETE FROM ${x} = ?`, eu.id))); return { ok: true }; }
   if (rota === 'POST /g') {
     logado(); await limite(env, req, 'g', 15); const b = await corpo(req), chave = novaChave(), id = 'g' + (await sha(chave)).slice(0, 15), S = Motor.novo(b.nome, eu.id, t);
     Motor.aplicar(S, { id: 'inicio', o: 'jogador', j: 'j' + eu.id.slice(1), nome: eu.nome, av: eu.av, c: eu.c, sou: 1 }, eu.id, t);
     await env.DB.batch([db(`INSERT INTO grupos VALUES (?,?,1,?,?)`, id, chave, JSON.stringify(S), t), db(`INSERT INTO membros VALUES (?,?)`, eu.id, id)]); return { id, chave, v: 1, eu: eu.id, g: publico(S) };
+  }
+  // amigos: quem já dividiu um grupo com a pessoa. e: 0 no app, 1 na mesa, 2 jogando; some da lista de online depois de 1 minuto sem sinal
+  if (rota === 'GET /a') {
+    logado(); const q = k => u.searchParams.get(k), I = eu.id;
+    if (q('n')) await db(`INSERT OR IGNORE INTO amigos SELECT DISTINCT a.uid, b.uid, 0 FROM membros a JOIN membros b ON b.gid = a.gid WHERE a.uid = ? AND b.uid <> a.uid`, I).run();
+    const [, L, C, R] = await env.DB.batch([q('oc') ? db(`DELETE FROM vistos WHERE uid = ?`, I) : db(`INSERT INTO vistos VALUES (?,?,?) ON CONFLICT(uid) DO UPDATE SET t = excluded.t, e = excluded.e`, I, t, Math.min(2, Math.max(0, q('e') | 0))),
+      db(`SELECT u.id, u.nome, u.av, u.c, v.t, v.e FROM amigos a JOIN usuarios u ON u.id = a.com LEFT JOIN vistos v ON v.uid = u.id WHERE a.uid = ? AND a.fora = 0 LIMIT 200`, I),
+      db(`SELECT c.de, c.gid, c.m, c.t, u.nome, u.av, u.c, g.chave, json_extract(g.dados, '$.nome') AS grupo FROM convites c JOIN usuarios u ON u.id = c.de JOIN grupos g ON g.id = c.gid WHERE c.para = ? AND c.r = 0 AND c.t > ?`, I, t - 180000),
+      db(`DELETE FROM convites WHERE de = ? AND r > 0 RETURNING para, r`, I)]);
+    return { amigos: L.results.map(x => ({ id: x.id, nome: x.nome, av: x.av, c: x.c, on: x.t && t - x.t < 60000 ? x.e + 1 : 0, ha: x.t ? t - x.t : null })), conv: C.results, resp: R.results };
+  }
+  if (rota === 'POST /a') {
+    logado(); const b = await corpo(req), I = eu.id, x = String(b.x || '');
+    if (b.o === 'chamar') {
+      const g = String(b.g || ''); if (!await db(`SELECT 1 AS s FROM membros WHERE uid = ? AND gid = ?`, I, g).first()) throw new Erro(403, 'Entre no grupo para jogar'); if (!await db(`SELECT 1 AS s FROM amigos WHERE uid = ? AND com = ?`, I, x).first()) throw new Erro(404, 'Essa pessoa não está nos seus amigos');
+      const v = await db(`SELECT t FROM convites WHERE de = ? AND para = ? AND r = 0`, I, x).first(); if (v && t - v.t < 20000) throw new Erro(429, 'Você acabou de chamar. Espere um pouco.');
+      if (!await db(`SELECT 1 AS s FROM amigos WHERE uid = ? AND com = ? AND fora = 1`, x, I).first()) await db(`INSERT OR REPLACE INTO convites VALUES (?,?,?,?,?,0)`, I, x, g, String(b.m || '').slice(0, 24), t).run(); return { ok: true };
+    }
+    if (b.o === 'resposta') { await db(`UPDATE convites SET r = ? WHERE de = ? AND para = ?`, b.sim ? 1 : 2, x, I).run(); return { ok: true }; }
+    if (b.o === 'tirar') { await env.DB.batch([db(`UPDATE amigos SET fora = ? WHERE uid = ? AND com = ?`, b.volta ? 0 : 1, I, x), db(`DELETE FROM convites WHERE de = ? AND para = ?`, x, I)]); return { ok: true }; }
+    throw new Erro(400, 'Formato inválido');
   }
   // quem tem o link assiste; quem tem usuário e entrou no grupo joga
   const ch = req.headers.get('X-Chave') || '', gid = req.headers.get('X-Grupo') || '', nao = () => { throw new Erro(404, 'Grupo não encontrado'); };
