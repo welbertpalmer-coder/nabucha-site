@@ -58,11 +58,27 @@ const Motor = (() => {
   }
   const viva = m => !!m.partida && !m.partida.fim;
   const visual = (x, op) => { x.av = /^[a-z]{2,10}$/.test(op.av || '') ? op.av : x.av || 'rei'; x.c = int(op.c, 0, 7, x.c || 0); };
+  // medalhas da zoeira: 3 vão a voto no fim da partida e 4 saem sozinhas dos números
+  const VOTO = ['farol', 'lei', 'copa', 'wifi', 'ferias', 'chorao', 'girafa'], AUTO = ['bomba', 'ima', 'vasco', 'zumbi'];
+  const mistura = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; h = Math.imul(h ^ h >>> 15, 2246822507); return (h ^ h >>> 13) >>> 0; };
+  const vale = (S, k) => !((S.med || {})[k] || {}).off;
+  function numeros(p, c) {
+    const r = {}, L = c.linhas.filter(l => l.v), J = c.lista.filter(x => x.rod), fim = {}, cor = {}; L.forEach(l => { for (const i in l.v) fim[i] = l.n; });
+    const b = L.find(l => Object.keys(l.v).some(i => l.v[i][1] >= p.cfg.limite)); if (b) r.bomba = [Object.keys(b.v).sort((x, y) => b.v[y][1] - b.v[x][1] || (x < y ? -1 : 1))[0]];
+    p.ev.forEach(e => { for (const i in e.x || {}) cor[i] = (cor[i] || 0) + e.x[i]; }); const m = Math.max(0, ...Object.values(cor)); if (m > 1) r.ima = Object.keys(cor).filter(i => cor[i] === m).sort().slice(0, 2);
+    const v = J.filter(x => x.id !== c.venc && !x.saiu).sort((x, y) => fim[y.id] - fim[x.id] || x.pts - y.pts || (x.id < y.id ? -1 : 1)); if (J.length > 2 && v[0]) r.vasco = [v[0].id];
+    if (c.j[c.venc].pts >= p.cfg.limite * .9) r.zumbi = [c.venc]; return r;
+  }
+  function apurar(h) {
+    for (const k of h.k || []) { const n = {}; Object.values((h.vt || {})[k] || {}).forEach(j => n[j] = (n[j] || 0) + 1); const m = Math.max(0, ...Object.values(n)), g = Object.keys(n).filter(j => n[j] === m).sort((x, y) => mistura(h.id + k + x) - mistura(h.id + k + y)); if (g.length) h.r[k] = g.slice(0, 2); }
+    delete h.k; delete h.vt;
+  }
   function acertarFim(S, M, t) {
     const p = M.partida, c = calc(p); S.hist = S.hist.filter(h => h.id !== p.id); p.fim = null;
     if (!c.venc) return;
     p.fim = p.fimT = p.fimT || t; const j = {}; c.lista.filter(x => x.rod).forEach(x => j[x.id] = [x.batidas, x.estouros, x.esp]);
-    S.hist.push({ id: p.id, t: p.fim, v: c.venc, n: c.feitas, m: M.nome, j });
+    const r = numeros(p, c), k = [...VOTO, ...Object.keys(S.med || {}).filter(x => !VOTO.includes(x) && !AUTO.includes(x))].filter(x => vale(S, x)).sort((x, y) => mistura(p.id + x) - mistura(p.id + y)).slice(0, 3); AUTO.forEach(x => vale(S, x) || delete r[x]);
+    S.hist.push({ id: p.id, t: p.fim, v: c.venc, n: c.feitas, m: M.nome, j, r, d: p.dono, ...(k.length ? { k, vt: {} } : {}) });
   }
   // op: {id, o, ...}; pid: identificação do celular; t: hora. Muda S ou lança erro com a frase para a pessoa.
   function aplicar(S, op, pid, t) {
@@ -98,19 +114,23 @@ const Motor = (() => {
       case 'iniciar': {
         soMinhaMesa(); if (p && !p.fim) erro('Já tem uma partida aberta'); const jog = [...new Set(op.jog || [])];
         if (!idOk(op.p) || S.hist.some(h => h.id === op.p)) erro('Pedido inválido'); if (jog.length < 2 || jog.length > 12 || !jog.every(tem)) erro('Escolha de 2 a 12 jogadores');
-        if (op.com && !jog.includes(op.com)) erro('Quem começa precisa estar na mesa'); jog.forEach(livre); S.cfg = limparCfg(op.cfg);
+        if (op.com && !jog.includes(op.com)) erro('Quem começa precisa estar na mesa'); jog.forEach(livre); if (p) S.hist.filter(h => h.id === p.id && h.k).forEach(apurar); S.cfg = limparCfg(op.cfg);
         const so = op.com && !op.roda ? null : sortear(op.id, jog), roda = op.roda ? so.ordem : jog, com = op.com || so.ordem[0]; M.lug = roda; M.partida = { id: op.p, dono: pid, ini: t, cfg: S.cfg, jog: roda, emb: roda[(roda.indexOf(com) - 1 + roda.length) % roda.length], sort: so && { c: so.c, com, roda: !!op.roda }, ev: [], lanc: {}, b: null, e: null, fim: null, venc: null }; break;
       }
       case 'lancar': { const c = daRodada(); joga(c); if (!maoOk(op.cartas)) erro('Confira as cartas'); p.lanc[op.j] = op.cartas; if (p.b === op.j) p.b = p.e = null; break; }
       case 'limpar': { const c = daRodada(); joga(c); delete p.lanc[op.j]; if (p.b === op.j) p.b = p.e = null; break; }
       case 'bateu': { const c = daRodada(); joga(c); if (!mesa && p.b && p.b !== op.j) erro('Outra pessoa já marcou que bateu'); const e = op.e || null; if (e && !(p.cfg.esp.on && p.cfg.esp.tipos.includes(e))) erro('Essa batida não vale nesta partida'); p.b = op.j; p.e = e; delete p.lanc[op.j]; break; }
-      case 'fechar': { const c = daRodada(); soMesa(); if (!p.b) erro('Falta marcar quem bateu'); const pts = {}, cs = {}; for (const x of c.dentro) if (x.id !== p.b) { if (!p.lanc[x.id]) erro('Ainda falta gente lançar'); pts[x.id] = soma(p.lanc[x.id]); } p.ev.push({ t: 'r', b: p.b, e: p.e, p: pts }); p.lanc = {}; p.b = p.e = null; acertarFim(S, M, t); break; }
+      case 'fechar': { const c = daRodada(); soMesa(); if (!p.b) erro('Falta marcar quem bateu'); const pts = {}, cs = {}; for (const x of c.dentro) if (x.id !== p.b) { if (!p.lanc[x.id]) erro('Ainda falta gente lançar'); pts[x.id] = soma(p.lanc[x.id]); const n = p.lanc[x.id].filter(y => y === CORINGA).length; if (n) cs[x.id] = n; } p.ev.push({ t: 'r', b: p.b, e: p.e, p: pts, x: cs }); p.lanc = {}; p.b = p.e = null; acertarFim(S, M, t); break; }
       case 'volta': case 'sai': { const c = aberta(); soMesa(); if (!c.pend.some(x => x.id === op.j)) erro('Esse jogador não estourou'); p.ev.push({ t: op.o === 'volta' ? 'v' : 's', j: op.j }); acertarFim(S, M, t); break; }
       // chegou gente ou alguém foi embora no meio da partida
       case 'entra': { const c = aberta(), x = c.j[op.j]; soMesa(); if (!tem(op.j)) erro('Jogador não encontrado'); if (c.pend.length) erro('Falta decidir quem volta'); if (x && !x.saiu) erro('Esse jogador já está na partida'); if (c.dentro.length >= 12) erro('A mesa está cheia'); livre(op.j); if (!x) { p.jog.push(op.j); (p.tarde = p.tarde || {})[op.j] = 1; } if (!M.lug.includes(op.j)) M.lug.push(op.j); p.ev.push({ t: 'n', j: op.j }); break; }
       case 'retira': { const c = aberta(), x = c.j[op.j]; soMesa(); if (!x || x.estado !== 'dentro') erro('Esse jogador não está na rodada'); if (c.pend.length) erro('Falta decidir quem volta'); if (c.dentro.length < 3) erro('Sobraria só uma pessoa. Encerre ou cancele a partida.'); delete p.lanc[op.j]; if (p.b === op.j) p.b = p.e = null; M.lug = M.lug.filter(y => y !== op.j); p.ev.push({ t: 'l', j: op.j }); break; }
       case 'desfazer': { if (!p) erro('Nenhuma partida'); soMesa(); if (calc(p).feitas !== op.r) erro('Essa rodada já foi desfeita'); if (!op.r) erro('Ainda não tem rodada'); if (p.venc) p.venc = null; else { const k = p.ev.map(e => e.t).lastIndexOf('r'); p.ev = [...p.ev.slice(0, k), ...p.ev.slice(k + 1).filter(e => e.t === 'n' || e.t === 'l')]; } p.lanc = {}; p.b = p.e = null; p.fimT = null; acertarFim(S, M, t); break; }
       case 'encerrar': { const c = aberta(); soMesa(); if (c.pend.length) erro('Falta decidir quem volta'); if (!c.feitas) erro('Jogue ao menos uma rodada'); const m = Math.min(...c.dentro.map(x => x.pts)); if (!c.dentro.some(x => x.id === op.j && x.pts === m)) erro('Vence quem tem menos pontos'); p.venc = op.j; acertarFim(S, M, t); break; }
+      case 'voto': { const h = S.hist.find(x => x.id === op.p), eu = S.disp[pid]; if (!h || !h.k) erro('Essa votação já fechou'); if (!eu || !h.j[eu]) erro('Só vota quem jogou a partida'); if (!h.k.includes(op.k) || !h.j[op.j]) erro('Pedido inválido'); (h.vt[op.k] = h.vt[op.k] || {})[eu] = op.j; if (Object.values(S.disp).filter(i => h.j[i]).every(i => h.k.every(k => (h.vt[k] || {})[i]))) apurar(h); break; }
+      case 'apurar': { const h = S.hist.find(x => x.id === op.p); if (!h || !h.k) erro('Essa votação já fechou'); if (!dono && h.d !== pid) erro('Só quem abriu a mesa pode fazer isso'); apurar(h); break; }
+      case 'medalha': { soDono(); const n = txt(op.n, 24), q = S.med = S.med || {}; if (!n) erro('Dê um nome para a medalha'); if (!/^[a-z][a-z0-9]{2,23}$/.test(op.k || '') || op.k in {}) erro('Pedido inválido'); if (!q[op.k] && Object.keys(q).length >= 40) erro('São no máximo 40 medalhas'); q[op.k] = { e: txt(op.e, 8) || '🏅', n, f: txt(op.f, 24) || n, d: txt(op.d, 70), off: !!op.off }; break; }
+      case 'genero': { const x = S.jog.find(y => y.id === op.j); if (!x || !dono && S.disp[pid] !== op.j) erro('Só o próprio jogador ou o dono do grupo'); x.g = op.g === 'f' ? 'f' : 'm'; break; }
       case 'cancelar': if (!p || p.fim) erro('Nenhuma partida aberta'); if (!mesa && !dono) erro('Só quem abriu a mesa pode fazer isso'); M.partida = null; break;
       case 'assumir': aberta(); p.dono = pid; break;
       default: erro('Pedido inválido');
@@ -124,5 +144,5 @@ const Motor = (() => {
     [...S.hist].sort((a, b) => a.t - b.t).forEach(h => { if (de && h.t < de || ate && h.t >= ate) return; for (const id in h.j) { const x = m[id]; if (!x) continue; const [b, e, s] = h.j[id]; x.part++; x.bat += b; x.est += e; x.esp += s; if (h.v === id) { x.vit++; x.seq = Math.max(x.seq, ++x._s); } else x._s = 0; } });
     return Object.values(m).map(x => ({ ...x, apr: x.part ? Math.round((x.vit - x.antigas) / x.part * 100) : null })).filter(x => x.part || x.vit).sort((a, b) => b.vit - a.vit || (b.apr || 0) - (a.apr || 0) || a.part - b.part || a.nome.localeCompare(b.nome));
   }
-  return { RANKS, NAIPES, CORINGA, MAX_CORINGA, ESPECIAIS, CFG, rank, valor, soma, novo, calc, viva, sortear, aplicar, ranking };
+  return { RANKS, NAIPES, CORINGA, MAX_CORINGA, ESPECIAIS, CFG, rank, valor, soma, novo, calc, viva, sortear, aplicar, ranking, VOTO, AUTO };
 })();
