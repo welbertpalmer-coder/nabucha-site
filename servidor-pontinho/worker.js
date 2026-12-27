@@ -120,6 +120,7 @@ async function rotas(req, env, u) {
       // alguém bateu: os pontos entram no placar como se tivessem sido lançados na mão
       if (!c.pend.length && H && H.r === c.rodada && H.fim) { const e = c.dentro.filter(x => x.id !== H.fim.b); await mudar([op('bateu', { j: H.fim.b, e: H.fim.e }), ...e.map((x, k) => ({ ...op('lancar', { j: x.id, cartas: H.maos[x.id] || [] }), id: 'on' + k + 'l' + p.slice(0, 12) + c.rodada })), op('fechar')], P.dono); if (o && !fala) throw new Erro(400, 'Essa rodada já acabou'); continue; }
       if (c.pend.length) ; else if (!H || H.r !== c.rodada) { if (o && !fala && H) throw new Erro(400, 'Essa rodada já acabou'); const chat = H && H.chat; H = Mesa.dar(p, c.rodada, ids, c.comeca, sorte, t); if (chat) H.chat = chat; } else H.ord.filter(x => !ids.includes(x)).forEach(x => Mesa.sair(H, x, t));
+      if (H && !c.pend.length && !H.mc && !H.jogos.length && !H.deve.length && Motor.maoCheia(P)) H.mc = 1;
       if (o) { try { if (fala) Mesa.falar(H, j, o.x, t); else Mesa.jogar(H, j, o, t, sorte, P.cfg.esp.on ? P.cfg.esp.tipos : []); } catch (e) { if (!e.regra) console.error(e); throw new Erro(400, e.regra ? e.message : 'Pedido inválido'); } }
       const novo = JSON.stringify(H), n = L ? L.v + 1 : 1, w = L ? await db(`UPDATE maos SET v = ?, gv = ?, dados = ? WHERE p = ? AND v = ?`, novo === antes ? L.v : n, g.v, novo, p, L.v).run() : await db(`INSERT INTO maos VALUES (?,?,1,?,?) ON CONFLICT(p) DO NOTHING`, p, g.id, g.v, novo).run();
       if (!w.meta.changes) continue; if (H.fim) { o = null; v = -1; const h = Mesa.ver(H, j); await mesaOnline(p, null, -1); return { v: n, h, acabou: 1 }; }
@@ -270,7 +271,7 @@ const Motor = (() => {
       case 'lancar': { const c = daRodada(); joga(c); if (!maoOk(op.cartas)) erro('Confira as cartas'); p.lanc[op.j] = op.cartas; if (p.b === op.j) p.b = p.e = null; break; }
       case 'limpar': { const c = daRodada(); joga(c); delete p.lanc[op.j]; if (p.b === op.j) p.b = p.e = null; break; }
       case 'bateu': { const c = daRodada(); joga(c); if (!mesa && p.b && p.b !== op.j) erro('Outra pessoa já marcou que bateu'); const e = op.e || null; if (e && !(p.cfg.esp.on && p.cfg.esp.tipos.includes(e))) erro('Essa batida não vale nesta partida'); p.b = op.j; p.e = e; delete p.lanc[op.j]; break; }
-      case 'fechar': { const c = daRodada(); soMesa(); if (!p.b) erro('Falta marcar quem bateu'); const pts = {}, cs = {}; for (const x of c.dentro) if (x.id !== p.b) { if (!p.lanc[x.id]) erro('Ainda falta gente lançar'); pts[x.id] = soma(p.lanc[x.id]); const n = p.lanc[x.id].filter(y => y === CORINGA).length; if (n) cs[x.id] = n; } p.ev.push({ t: 'r', b: p.b, e: p.e, p: pts, x: cs }); p.lanc = {}; p.b = p.e = null; acertarFim(S, M, t); break; }
+      case 'fechar': { const c = daRodada(); soMesa(); if (!p.b) erro('Falta marcar quem bateu'); const pts = {}, cs = {}; for (const x of c.dentro) if (x.id !== p.b) { if (!p.lanc[x.id]) erro('Ainda falta gente lançar'); pts[x.id] = soma(p.lanc[x.id]); const n = p.lanc[x.id].filter(y => y === CORINGA).length; if (n) cs[x.id] = n; } p.ev.forEach(e => delete e.m); p.ev.push({ t: 'r', b: p.b, e: p.e, p: pts, x: cs, m: Object.fromEntries(Object.keys(pts).map(i => [i, p.lanc[i]])) }); p.lanc = {}; p.b = p.e = null; acertarFim(S, M, t); break; }
       case 'volta': case 'sai': { const c = aberta(); soMesa(); if (!c.pend.some(x => x.id === op.j)) erro('Esse jogador não estourou'); p.ev.push({ t: op.o === 'volta' ? 'v' : 's', j: op.j }); acertarFim(S, M, t); break; }
       // chegou gente ou alguém foi embora no meio da partida
       case 'entra': { const c = aberta(), x = c.j[op.j]; soMesa(); if (!tem(op.j)) erro('Jogador não encontrado'); if (c.pend.length) erro('Falta decidir quem volta'); if (x && !x.saiu) erro('Esse jogador já está na partida'); if (c.dentro.length >= 12) erro('A mesa está cheia'); livre(op.j); if (!x) { p.jog.push(op.j); (p.tarde = p.tarde || {})[op.j] = 1; } if (!M.lug.includes(op.j)) M.lug.push(op.j); p.ev.push({ t: 'n', j: op.j }); break; }
@@ -290,6 +291,8 @@ const Motor = (() => {
         if (f.length > 1) p.ev.push({ t: 'l', j: eu }); else if (c.feitas) { p.venc = f[0].id; acertarFim(S, M, t); } else M.partida = null;
         if (mesa) p.dono = Object.keys(S.disp).find(k => f.some(y => y.id === S.disp[k])) || pid; break;
       }
+      // só dois na partida: se os dois quiserem, ninguém baixa jogo, só bate com a mão inteira
+      case 'mao': { const c = aberta(), eu = S.disp[pid]; if (!c.j[eu] || c.j[eu].estado !== 'dentro') erro('Você não está nesta partida'); if (c.dentro.length !== 2) erro('A mão cheia é só quando tem dois jogando'); p.mc = Object.fromEntries(c.dentro.map(x => x.id).filter(i => p.mc && i in p.mc).map(i => [i, p.mc[i]])); p.mc[eu] = op.v ? 1 : 0; if (!op.v) p.mc = { [eu]: 0 }; break; }
       case 'cancelar': if (!p || p.fim) erro('Nenhuma partida aberta'); if (!mesa && !dono) erro('Só quem abriu a mesa pode fazer isso'); M.partida = null; break;
       case 'assumir': aberta(); p.dono = pid; break;
       default: erro('Pedido inválido');
@@ -303,7 +306,8 @@ const Motor = (() => {
     [...S.hist].sort((a, b) => a.t - b.t).forEach(h => { if (de && h.t < de || ate && h.t >= ate) return; for (const id in h.j) { const x = m[id]; if (!x) continue; const [b, e, s] = h.j[id]; x.part++; x.bat += b; x.est += e; x.esp += s; if (h.v === id) { x.vit++; x.seq = Math.max(x.seq, ++x._s); } else x._s = 0; } });
     return Object.values(m).map(x => ({ ...x, apr: x.part ? Math.round((x.vit - x.antigas) / x.part * 100) : null })).filter(x => x.part || x.vit).sort((a, b) => b.vit - a.vit || (b.apr || 0) - (a.apr || 0) || a.part - b.part || a.nome.localeCompare(b.nome));
   }
-  return { RANKS, NAIPES, CORINGA, MAX_CORINGA, ESPECIAIS, CFG, rank, valor, soma, novo, calc, viva, sortear, aplicar, ranking, VOTO, AUTO };
+  const maoCheia = p => { const d = calc(p).dentro; return !!p.mc && d.length === 2 && d.every(x => p.mc[x.id]); };
+  return { maoCheia, RANKS, NAIPES, CORINGA, MAX_CORINGA, ESPECIAIS, CFG, rank, valor, soma, novo, calc, viva, sortear, aplicar, ranking, VOTO, AUTO };
 })();
 
 // Pontinho online: a mão de cada um, o monte, o lixo e os jogos da mesa. Roda no servidor, que é quem embaralha;
@@ -330,27 +334,26 @@ const Mesa = (() => {
     }
     return null;
   }
-  // trinca: três naipes diferentes. Carta repetida dos mesmos naipes entra por cima; o quarto naipe não.
-  function trinca(g, cs, livre) {
-    const nat = cs.filter(c => c !== X), x = cs.length - nat.length, tudo = [...(g ? g.c : []), ...nat], v = tudo[0] && num(tudo[0]); if (!nat.length || tudo.some(c => c === X || num(c) !== v)) return null;
-    const q = new Set(tudo.map(nai)).size; if (g ? q !== 3 || x : x ? !livre || x !== 1 || q !== 2 : q !== 3) return null; return { t: 't', c: [...tudo, ...Array(x).fill(X)] };
-  }
+  // trinca: três naipes diferentes, sem coringa. Carta repetida dos mesmos naipes entra por cima; o quarto naipe não.
+  function trinca(g, cs) { const tudo = [...(g ? g.c : []), ...cs], v = tudo[0] && num(tudo[0]); if (!cs.length || tudo.some(c => c === X || num(c) !== v)) return null; return new Set(tudo.map(nai)).size === 3 ? { t: 't', c: tudo } : null; }
   const montar = (cs, livre, ini) => cs.length < 3 ? null : trinca(null, cs, livre) || seq(null, cs, livre, ini);
   const juntar = (g, cs, livre, ini) => cs.length ? (g.t === 't' ? trinca : seq)(g, cs, livre, ini) : null;
-  // no lugar de qual carta o coringa está
-  const lugar = (g, c) => g.t !== 's' || c === X || nai(c) !== g.n ? -1 : g.c.findIndex((y, i) => y === X && (g.i + i === num(c) || g.i + i === 14 && num(c) === 1));
+  // no lugar de qual carta o coringa está; g.f guarda onde ficou coringa já roubado, que não sai mais (todos = conta também esses)
+  const lugar = (g, c, todos) => g.t !== 's' || c === X || nai(c) !== g.n ? -1 : g.c.findIndex((y, i) => y === X && (todos || !(g.f || []).includes(g.i + i)) && (g.i + i === num(c) || g.i + i === 14 && num(c) === 1));
 
-  function dar(p, r, ord, comeca, rnd, t) { const m = misturar(baralho(), rnd), maos = {}; ord.forEach(j => maos[j] = m.splice(0, 9)); return { p, r, ord: [...ord], vez: comeca, fase: 'compra', monte: m, lixo: [], maos, jogos: [], deve: [], foto: null, nova: null, de: null, baixou: {}, mex: 0, log: [], t, fim: null }; }
+  function dar(p, r, ord, comeca, rnd, t) { const m = misturar(baralho(), rnd), maos = {}; ord.forEach(j => maos[j] = m.splice(0, 9)); return { p, r, ord: [...ord], vez: comeca, fase: 'compra', monte: m, lixo: [], maos, jogos: [], deve: [], foto: null, nova: null, de: null, baixou: {}, mex: 0, dup: 1, log: [], t, fim: null }; }
   const anota = (H, j, a, x) => { H.log.push({ j, a, ...x }); if (H.log.length > 8) H.log.shift(); };
   const prox = (H, j) => H.ord[(H.ord.indexOf(j) + 1) % H.ord.length];
   const foto = (H, j) => H.foto = { m: [...H.maos[j]], g: H.jogos.map(g => ({ ...g, c: [...g.c] })), l: [...H.lixo], f: H.fase, n: H.nova };
   function voltar(H, j) { const f = H.foto; H.maos[j] = f.m; H.jogos = f.g; H.lixo = f.l; H.fase = f.f; H.nova = f.n; H.deve = []; H.mex = 0; if (H.fase === 'compra') H.foto = null; else foto(H, j); }
   function comprar(H, j, rnd) { if (!H.monte.length && H.lixo.length > 1) { const u = H.lixo.pop(); H.monte = misturar(H.lixo, rnd); H.lixo = [u]; anota(H, j, 'mistura'); } const c = H.monte.pop() || null; if (c) H.maos[j].push(c); H.nova = c; H.fase = 'joga'; H.mex = 0; H.deve = []; foto(H, j); anota(H, j, c ? 'monte' : 'sem'); }
   function usar(H, j, cs) { const m = tirar(H.maos[j], cs); if (!m) erro('Essa carta não está na sua mão'); H.maos[j] = m; cs.forEach(c => { const i = H.deve.indexOf(c); if (i >= 0) H.deve.splice(i, 1); }); H.mex = 1; }
+  // usa as cartas e, se o coringa roubado foi junto, marca o lugar dele: cada coringa só é roubado uma vez
+  function firmar(H, j, c, g, de) { const q = () => H.deve.filter(y => y === X).length, a = q(); usar(H, j, c); for (let n = a - q(); n > 0; n--) { const i = g.c.findIndex((y, k) => y === X && !de.includes(g.i + k) && !(g.f || []).includes(g.i + k)); if (i >= 0) g.f = [...(g.f || []), g.i + i]; } return g; }
   function passo(H, j, o, livre) {
     const c = Array.isArray(o.c) ? o.c.slice(0, 14) : [], g = H.jogos.find(x => x.k === o.k);
-    if (o.a === 'baixar') { const n = montar(c, livre, o.ini); if (!n) erro('Isso não forma um jogo'); usar(H, j, c); H.jogos.push({ k: Math.max(0, ...H.jogos.map(x => x.k)) + 1, d: j, ...n }); }
-    else if (o.a === 'encaixar') { const n = g && juntar(g, c, livre, o.ini); if (!n) erro('Não encaixa nesse jogo'); usar(H, j, c); Object.assign(g, n); }
+    if (o.a === 'baixar') { const n = montar(c, livre, o.ini); if (!n) erro('Isso não forma um jogo'); firmar(H, j, c, n, []); H.jogos.push({ k: Math.max(0, ...H.jogos.map(x => x.k)) + 1, d: j, ...n }); }
+    else if (o.a === 'encaixar') { const n = g && juntar(g, c, livre, o.ini); if (!n) erro('Não encaixa nesse jogo'); Object.assign(g, firmar(H, j, c, { ...n, ...(g.f ? { f: g.f } : {}) }, g.c.flatMap((y, i) => y === X ? [g.i + i] : []))); }
     else if (o.a === 'trocar') { const i = g ? lugar(g, c[0] || X) : -1; if (i < 0) erro('Essa carta não entra no lugar do coringa'); usar(H, j, [c[0]]); g.c[i] = c[0]; H.maos[j].push(X); H.deve.push(X); }
     else erro('Pedido inválido');
   }
@@ -362,9 +365,11 @@ const Mesa = (() => {
     if (o.a === 'auto') { const d = H.vez, au = H.aus = H.aus || {}; if (minha || t - H.t < (au[d] ? 8000 : PARADO)) erro('Espere mais um pouco'); au[d] = 1; if (H.foto) voltar(H, d); if (H.fase === 'compra') comprar(H, d, rnd); const m = H.maos[d], c = H.nova && H.nova !== X ? H.nova : m.filter(y => y !== X).sort((a, b) => val(b) - val(a))[0] || X; H.mex = 0; usar(H, d, [c]); H.lixo.push(c); H.de = d; anota(H, d, 'auto', { c }); if (!H.maos[d].length) bateu(H, d, E, [], c); else virar(H, t); return H; }
     if (H.aus) delete H.aus[j];
     if (o.a === 'comprar') { compra(); comprar(H, j, rnd); }
-    else if (o.a === 'lixo') { compra(); pegar(); foto(H, j); H.lixo.pop(); H.maos[j].push(topo); H.deve = [topo]; H.nova = topo; H.fase = 'joga'; H.mex = 0; anota(H, j, 'lixo', { c: topo }); }
+    // quem abre a rodada pode recusar a primeira carta: ela vai para o lixo e vem outra
+    else if (o.a === 'outra') { joga(); if (!H.dup || H.mex || !H.nova) erro('Só quem começa a rodada pode recusar a primeira carta'); const c = H.nova; H.maos[j] = tirar(H.maos[j], [c]); H.lixo.push(c); H.de = j; H.dup = 0; comprar(H, j, rnd); H.log.pop(); anota(H, j, 'outra', { c }); }
+    else if (o.a === 'lixo') { if (H.mc) erro('Na mão cheia, o lixo só serve para bater'); compra(); pegar(); foto(H, j); H.lixo.pop(); H.maos[j].push(topo); H.deve = [topo]; H.nova = topo; H.fase = 'joga'; H.mex = 0; anota(H, j, 'lixo', { c: topo }); }
     else if (o.a === 'voltar') { joga(); if (!H.foto) erro('Nada para desfazer'); if (H.foto.f === 'compra') H.log.pop(); voltar(H, j); }
-    else if (o.a === 'baixar' || o.a === 'encaixar' || o.a === 'trocar') { joga(); passo(H, j, o, false); if (!H.maos[j].length) bateu(H, j, E, [o]); }
+    else if (o.a === 'baixar' || o.a === 'encaixar' || o.a === 'trocar') { if (H.mc) erro('Na mão cheia ninguém baixa jogo: só bate com a mão inteira'); joga(); passo(H, j, o, false); if (!H.maos[j].length) bateu(H, j, E, [o]); }
     else if (o.a === 'descartar') { joga(); if (H.deve.length) erro(H.deve.includes(X) ? 'Use o coringa que você pegou, ou desfaça' : 'Use a carta que pegou do lixo, ou desfaça'); const m = H.mex; usar(H, j, [o.c]); H.lixo.push(o.c); H.de = j; anota(H, j, 'jogou', { c: o.c }); if (!H.maos[j].length) { bateu(H, j, E, [], o.c); return H; } if (m) H.baixou[j] = 1; virar(H, t); }
     else if (o.a === 'bater') {
       // tudo de uma vez: na sua vez, ou fora dela com a carta que está em cima do lixo
@@ -375,10 +380,10 @@ const Mesa = (() => {
   }
   // chat da mesa: mensagens curtas, guardadas só enquanto a partida dura
   function falar(H, j, x, t) { x = String(x == null ? '' : x).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 60); if (!x) erro('Escreva a mensagem'); const q = H.chat = H.chat || [], u = [...q].reverse().find(m => m.j === j); if (u && t - u.t < 800) erro('Calma, uma de cada vez'); q.push({ n: (q.length ? q[q.length - 1].n : 0) + 1, j, x, t }); if (q.length > 40) q.shift(); }
-  function virar(H, t) { H.vez = prox(H, H.vez); H.fase = 'compra'; H.deve = []; H.foto = null; H.nova = null; H.mex = 0; H.t = t; }
+  function virar(H, t) { H.dup = 0; H.vez = prox(H, H.vez); H.fase = 'compra'; H.deve = []; H.foto = null; H.nova = null; H.mex = 0; H.t = t; }
   // alguém foi embora no meio: as cartas vão para o fundo do monte
   function sair(H, j, t) { if (H.vez === j) { if (H.foto) voltar(H, j); virar(H, t); } H.monte.unshift(...H.maos[j]); delete H.maos[j]; H.ord = H.ord.filter(x => x !== j); if (H.de === j) H.de = null; }
   // o que cada celular pode saber: só a própria mão
-  function ver(H, j) { const eu = H.vez === j; return { p: H.p, r: H.r, ord: H.ord, vez: H.vez, fase: H.fase, monte: H.monte.length, lixo: H.lixo.slice(-1), nl: H.lixo.length, jogos: H.jogos, qt: Object.fromEntries(H.ord.map(x => [x, H.maos[x].length])), mao: H.maos[j] || null, de: H.de, log: H.log, chat: H.chat || [], t: H.t, aus: H.aus || {}, fim: H.fim, deve: eu ? H.deve : [], nova: eu ? H.nova : null, volta: eu && !!H.foto && (H.mex || H.foto.f === 'compra') ? 1 : 0 }; }
+  function ver(H, j) { const eu = H.vez === j; return { p: H.p, r: H.r, ord: H.ord, vez: H.vez, fase: H.fase, monte: H.monte.length, lixo: H.lixo.slice(-1), nl: H.lixo.length, jogos: H.jogos, qt: Object.fromEntries(H.ord.map(x => [x, H.maos[x].length])), mao: H.maos[j] || null, de: H.de, log: H.log, chat: H.chat || [], t: H.t, aus: H.aus || {}, fim: H.fim, mc: H.mc ? 1 : 0, dup: eu && H.dup && H.fase === 'joga' && !H.mex && H.nova ? 1 : 0, deve: eu ? H.deve : [], nova: eu ? H.nova : null, volta: eu && !!H.foto && (H.mex || H.foto.f === 'compra') ? 1 : 0 }; }
   return { R, N, X, MAX, PARADO, num, nai, val, baralho, tirar, montar, juntar, lugar, dar, jogar, falar, sair, ver };
 })();

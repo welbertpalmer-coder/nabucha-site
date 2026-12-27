@@ -122,7 +122,7 @@ const Motor = (() => {
       case 'lancar': { const c = daRodada(); joga(c); if (!maoOk(op.cartas)) erro('Confira as cartas'); p.lanc[op.j] = op.cartas; if (p.b === op.j) p.b = p.e = null; break; }
       case 'limpar': { const c = daRodada(); joga(c); delete p.lanc[op.j]; if (p.b === op.j) p.b = p.e = null; break; }
       case 'bateu': { const c = daRodada(); joga(c); if (!mesa && p.b && p.b !== op.j) erro('Outra pessoa já marcou que bateu'); const e = op.e || null; if (e && !(p.cfg.esp.on && p.cfg.esp.tipos.includes(e))) erro('Essa batida não vale nesta partida'); p.b = op.j; p.e = e; delete p.lanc[op.j]; break; }
-      case 'fechar': { const c = daRodada(); soMesa(); if (!p.b) erro('Falta marcar quem bateu'); const pts = {}, cs = {}; for (const x of c.dentro) if (x.id !== p.b) { if (!p.lanc[x.id]) erro('Ainda falta gente lançar'); pts[x.id] = soma(p.lanc[x.id]); const n = p.lanc[x.id].filter(y => y === CORINGA).length; if (n) cs[x.id] = n; } p.ev.push({ t: 'r', b: p.b, e: p.e, p: pts, x: cs }); p.lanc = {}; p.b = p.e = null; acertarFim(S, M, t); break; }
+      case 'fechar': { const c = daRodada(); soMesa(); if (!p.b) erro('Falta marcar quem bateu'); const pts = {}, cs = {}; for (const x of c.dentro) if (x.id !== p.b) { if (!p.lanc[x.id]) erro('Ainda falta gente lançar'); pts[x.id] = soma(p.lanc[x.id]); const n = p.lanc[x.id].filter(y => y === CORINGA).length; if (n) cs[x.id] = n; } p.ev.forEach(e => delete e.m); p.ev.push({ t: 'r', b: p.b, e: p.e, p: pts, x: cs, m: Object.fromEntries(Object.keys(pts).map(i => [i, p.lanc[i]])) }); p.lanc = {}; p.b = p.e = null; acertarFim(S, M, t); break; }
       case 'volta': case 'sai': { const c = aberta(); soMesa(); if (!c.pend.some(x => x.id === op.j)) erro('Esse jogador não estourou'); p.ev.push({ t: op.o === 'volta' ? 'v' : 's', j: op.j }); acertarFim(S, M, t); break; }
       // chegou gente ou alguém foi embora no meio da partida
       case 'entra': { const c = aberta(), x = c.j[op.j]; soMesa(); if (!tem(op.j)) erro('Jogador não encontrado'); if (c.pend.length) erro('Falta decidir quem volta'); if (x && !x.saiu) erro('Esse jogador já está na partida'); if (c.dentro.length >= 12) erro('A mesa está cheia'); livre(op.j); if (!x) { p.jog.push(op.j); (p.tarde = p.tarde || {})[op.j] = 1; } if (!M.lug.includes(op.j)) M.lug.push(op.j); p.ev.push({ t: 'n', j: op.j }); break; }
@@ -142,6 +142,8 @@ const Motor = (() => {
         if (f.length > 1) p.ev.push({ t: 'l', j: eu }); else if (c.feitas) { p.venc = f[0].id; acertarFim(S, M, t); } else M.partida = null;
         if (mesa) p.dono = Object.keys(S.disp).find(k => f.some(y => y.id === S.disp[k])) || pid; break;
       }
+      // só dois na partida: se os dois quiserem, ninguém baixa jogo, só bate com a mão inteira
+      case 'mao': { const c = aberta(), eu = S.disp[pid]; if (!c.j[eu] || c.j[eu].estado !== 'dentro') erro('Você não está nesta partida'); if (c.dentro.length !== 2) erro('A mão cheia é só quando tem dois jogando'); p.mc = Object.fromEntries(c.dentro.map(x => x.id).filter(i => p.mc && i in p.mc).map(i => [i, p.mc[i]])); p.mc[eu] = op.v ? 1 : 0; if (!op.v) p.mc = { [eu]: 0 }; break; }
       case 'cancelar': if (!p || p.fim) erro('Nenhuma partida aberta'); if (!mesa && !dono) erro('Só quem abriu a mesa pode fazer isso'); M.partida = null; break;
       case 'assumir': aberta(); p.dono = pid; break;
       default: erro('Pedido inválido');
@@ -155,5 +157,6 @@ const Motor = (() => {
     [...S.hist].sort((a, b) => a.t - b.t).forEach(h => { if (de && h.t < de || ate && h.t >= ate) return; for (const id in h.j) { const x = m[id]; if (!x) continue; const [b, e, s] = h.j[id]; x.part++; x.bat += b; x.est += e; x.esp += s; if (h.v === id) { x.vit++; x.seq = Math.max(x.seq, ++x._s); } else x._s = 0; } });
     return Object.values(m).map(x => ({ ...x, apr: x.part ? Math.round((x.vit - x.antigas) / x.part * 100) : null })).filter(x => x.part || x.vit).sort((a, b) => b.vit - a.vit || (b.apr || 0) - (a.apr || 0) || a.part - b.part || a.nome.localeCompare(b.nome));
   }
-  return { RANKS, NAIPES, CORINGA, MAX_CORINGA, ESPECIAIS, CFG, rank, valor, soma, novo, calc, viva, sortear, aplicar, ranking, VOTO, AUTO };
+  const maoCheia = p => { const d = calc(p).dentro; return !!p.mc && d.length === 2 && d.every(x => p.mc[x.id]); };
+  return { maoCheia, RANKS, NAIPES, CORINGA, MAX_CORINGA, ESPECIAIS, CFG, rank, valor, soma, novo, calc, viva, sortear, aplicar, ranking, VOTO, AUTO };
 })();
