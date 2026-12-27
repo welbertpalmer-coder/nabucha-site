@@ -158,14 +158,14 @@ ul{margin:0;padding-left:20px;display:grid;gap:7px}.hs{display:flex;gap:10px;ali
 </defs></svg>
 <main class="app" id="app"></main><nav id="nav" hidden></nav><dialog id="dlg"></dialog><div id="voz" role="status" aria-live="polite" style="position:absolute;clip-path:inset(50%);height:1px;overflow:hidden"></div>
 <script src="qrcode.js"></script>
-<script src="motor.js?v=12"></script>
-<script src="cartas.js?v=12"></script>
-<script src="batida.js?v=12"></script>
-<script src="fichas.js?v=12"></script>
+<script src="motor.js?v=13"></script>
+<script src="cartas.js?v=13"></script>
+<script src="batida.js?v=13"></script>
+<script src="fichas.js?v=13"></script>
 <script>
 {
 const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://nabucha-pontinho.contato-nabucha.workers.dev';
-const VERSAO = 12, SO_DEMO = !!window.SO_DEMO, SITE = 'https://nabucha.com.br/pontinho/';
+const VERSAO = 13, SO_DEMO = !!window.SO_DEMO, SITE = 'https://nabucha.com.br/pontinho/';
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), clone = x => JSON.parse(JSON.stringify(x));
 const hexa = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, '0')).join(''), novoId = () => hexa(6);
 const ler = (k, p) => { try { return JSON.parse(localStorage.getItem('pontinho.' + k)) ?? p; } catch (e) { return p; } }, gravar = (k, v) => { try { localStorage.setItem('pontinho.' + k, JSON.stringify(v)); } catch (e) {} };
@@ -607,7 +607,7 @@ const regrasN = m => { const c = N.cfg, e = c.esp; return `<div class="pap"><but
   ${e.on ? `<h3>Quais valem?</h3><div class="chs">${Object.entries(Motor.ESPECIAIS).map(([k, t]) => `<button class="ch" data-a="etp" data-v="${k}" aria-pressed="${e.tipos.includes(k)}">${t}</button>`).join('')}</div><h3>Qual o bônus?</h3><div class="chs"><button class="ch" data-a="ebo" data-v="dobra" aria-pressed="${e.bonus === 'dobra'}">Dobra os pontos dos outros</button><button class="ch" data-a="ebo" data-v="desconta" aria-pressed="${e.bonus === 'desconta'}">Quem bateu recupera pontos</button></div>${e.bonus === 'desconta' ? `<div class="ln"><div><b>Recupera</b></div><div class="stp"><button data-a="eva" data-v="-5" aria-label="Menos 5">−</button><b>${e.valor}</b><button data-a="eva" data-v="5" aria-label="Mais 5">+</button></div></div>` : ''}` : ''}` : ''}</div>`; };
 // online: a mesa é uma sala. Cada um senta do próprio celular e só começa quem está com o app aberto
 const emL = m => !!m && (m.on === undefined ? !!(m.partida && m.partida.on) : !!m.on), naPartida = (m, j) => Motor.viva(m) && (Motor.calc(m.partida).j[j] || {}).estado === 'dentro';
-const presente = (j, k = 1) => j === eu() || !Am.p || (Am.p.get(donoDe(j)) || 0) >= k;
+const presente = (j, k = 1) => j === eu() || !Am.p || (Am.p.get(donoDe(j)) || 0) >= (k > 1 && S.partida && Date.now() - S.partida.ini < 15000 ? 1 : k);
 const barraModo = m => G.demo || !donoMesa(m) ? '' : `<div class="modo"><button data-a="onl" data-v="" aria-pressed="${!emL(m)}"><b>Offline</b>Baralho na mesa</button><button data-a="onl" data-v="1" aria-pressed="${emL(m)}"><b>Online</b>Cada um na sua casa</button></div>`;
 const zapA = (n, m) => `href="https://wa.me/?text=${encodeURIComponent('🃏 ' + n + ', bora jogar pontinho? Toca no cartão 👇\n' + linkDe(m))}" target="_blank" rel="noopener"`;
 function sala(m) {
