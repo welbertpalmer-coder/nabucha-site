@@ -51,7 +51,8 @@ const Mesa = (() => {
   function jogar(H, j, o, t, rnd, E) {
     if (H.fim) erro('Essa rodada já acabou'); if (!H.ord.includes(j)) erro('Você não está nesta rodada'); const minha = H.vez === j, joga = () => { if (!minha) erro('Ainda não é a sua vez'); if (H.fase !== 'joga') erro('Compre uma carta primeiro'); }, compra = () => { if (!minha) erro('Ainda não é a sua vez'); if (H.fase !== 'compra') erro('Você já comprou'); };
     const topo = H.lixo[H.lixo.length - 1], pegar = () => { if (!topo) erro('O lixo está vazio'); if (topo === X) erro('Coringa do lixo ninguém pega'); if (H.maos[j].length < 2) erro('Com uma carta só, não pode pegar do lixo'); if (H.de === j) erro('Essa carta foi você que jogou'); };
-    if (o.a === 'auto') { if (minha || t - H.t < PARADO) erro('Espere mais um pouco'); const d = H.vez; if (H.foto) voltar(H, d); if (H.fase === 'compra') comprar(H, d, rnd); const m = H.maos[d], c = H.nova && H.nova !== X ? H.nova : m.filter(y => y !== X).sort((a, b) => val(b) - val(a))[0] || X; H.mex = 0; usar(H, d, [c]); H.lixo.push(c); H.de = d; anota(H, d, 'auto', { c }); if (!H.maos[d].length) bateu(H, d, E, [], c); else virar(H, t); return H; }
+    if (o.a === 'auto') { const d = H.vez, au = H.aus = H.aus || {}; if (minha || t - H.t < (au[d] ? 8000 : PARADO)) erro('Espere mais um pouco'); au[d] = 1; if (H.foto) voltar(H, d); if (H.fase === 'compra') comprar(H, d, rnd); const m = H.maos[d], c = H.nova && H.nova !== X ? H.nova : m.filter(y => y !== X).sort((a, b) => val(b) - val(a))[0] || X; H.mex = 0; usar(H, d, [c]); H.lixo.push(c); H.de = d; anota(H, d, 'auto', { c }); if (!H.maos[d].length) bateu(H, d, E, [], c); else virar(H, t); return H; }
+    if (H.aus) delete H.aus[j];
     if (o.a === 'comprar') { compra(); comprar(H, j, rnd); }
     else if (o.a === 'lixo') { compra(); pegar(); foto(H, j); H.lixo.pop(); H.maos[j].push(topo); H.deve = [topo]; H.nova = topo; H.fase = 'joga'; H.mex = 0; anota(H, j, 'lixo', { c: topo }); }
     else if (o.a === 'voltar') { joga(); if (!H.foto) erro('Nada para desfazer'); if (H.foto.f === 'compra') H.log.pop(); voltar(H, j); }
@@ -70,6 +71,6 @@ const Mesa = (() => {
   // alguém foi embora no meio: as cartas vão para o fundo do monte
   function sair(H, j, t) { if (H.vez === j) { if (H.foto) voltar(H, j); virar(H, t); } H.monte.unshift(...H.maos[j]); delete H.maos[j]; H.ord = H.ord.filter(x => x !== j); if (H.de === j) H.de = null; }
   // o que cada celular pode saber: só a própria mão
-  function ver(H, j) { const eu = H.vez === j; return { p: H.p, r: H.r, ord: H.ord, vez: H.vez, fase: H.fase, monte: H.monte.length, lixo: H.lixo.slice(-1), nl: H.lixo.length, jogos: H.jogos, qt: Object.fromEntries(H.ord.map(x => [x, H.maos[x].length])), mao: H.maos[j] || null, de: H.de, log: H.log, chat: H.chat || [], t: H.t, fim: H.fim, deve: eu ? H.deve : [], nova: eu ? H.nova : null, volta: eu && !!H.foto && (H.mex || H.foto.f === 'compra') ? 1 : 0 }; }
+  function ver(H, j) { const eu = H.vez === j; return { p: H.p, r: H.r, ord: H.ord, vez: H.vez, fase: H.fase, monte: H.monte.length, lixo: H.lixo.slice(-1), nl: H.lixo.length, jogos: H.jogos, qt: Object.fromEntries(H.ord.map(x => [x, H.maos[x].length])), mao: H.maos[j] || null, de: H.de, log: H.log, chat: H.chat || [], t: H.t, aus: H.aus || {}, fim: H.fim, deve: eu ? H.deve : [], nova: eu ? H.nova : null, volta: eu && !!H.foto && (H.mex || H.foto.f === 'compra') ? 1 : 0 }; }
   return { R, N, X, MAX, PARADO, num, nai, val, baralho, tirar, montar, juntar, lugar, dar, jogar, falar, sair, ver };
 })();

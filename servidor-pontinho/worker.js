@@ -62,15 +62,17 @@ async function rotas(req, env, u) {
     Motor.aplicar(S, { id: 'inicio', o: 'jogador', j: 'j' + eu.id.slice(1), nome: eu.nome, av: eu.av, c: eu.c, sou: 1 }, eu.id, t);
     await env.DB.batch([db(`INSERT INTO grupos VALUES (?,?,1,?,?)`, id, chave, JSON.stringify(S), t), db(`INSERT INTO membros VALUES (?,?)`, eu.id, id)]); return { id, chave, v: 1, eu: eu.id, g: publico(S) };
   }
-  // amigos: quem já dividiu um grupo com a pessoa. e: 0 no app, 1 na mesa, 2 jogando; some da lista de online depois de 1 minuto sem sinal
+  // amigos: quem já dividiu um grupo com a pessoa. e: 0 no app, 1 na mesa, 2 jogando, +10 para quem prefere aparecer offline; some da lista de online depois de 1 minuto sem sinal
   if (rota === 'GET /a') {
     logado(); const q = k => u.searchParams.get(k), I = eu.id;
     if (q('n')) await db(`INSERT OR IGNORE INTO amigos SELECT DISTINCT a.uid, b.uid, 0 FROM membros a JOIN membros b ON b.gid = a.gid WHERE a.uid = ? AND b.uid <> a.uid`, I).run();
-    const [, L, C, R] = await env.DB.batch([q('oc') ? db(`DELETE FROM vistos WHERE uid = ?`, I) : db(`INSERT INTO vistos VALUES (?,?,?) ON CONFLICT(uid) DO UPDATE SET t = excluded.t, e = excluded.e`, I, t, Math.min(2, Math.max(0, q('e') | 0))),
+    const [, L, C, R, P] = await env.DB.batch([q('sai') ? db(`UPDATE vistos SET t = ? WHERE uid = ?`, t - 60000, I) : db(`INSERT INTO vistos VALUES (?,?,?) ON CONFLICT(uid) DO UPDATE SET t = excluded.t, e = excluded.e`, I, t, Math.min(2, Math.max(0, q('e') | 0)) + (q('oc') ? 10 : 0)),
       db(`SELECT u.id, u.nome, u.av, u.c, v.t, v.e FROM amigos a JOIN usuarios u ON u.id = a.com LEFT JOIN vistos v ON v.uid = u.id WHERE a.uid = ? AND a.fora = 0 LIMIT 200`, I),
       db(`SELECT c.de, c.gid, c.m, c.t, u.nome, u.av, u.c, g.chave, json_extract(g.dados, '$.nome') AS grupo FROM convites c JOIN usuarios u ON u.id = c.de JOIN grupos g ON g.id = c.gid WHERE c.para = ? AND c.r = 0 AND c.t > ?`, I, t - 180000),
-      db(`DELETE FROM convites WHERE de = ? AND r > 0 RETURNING para, r`, I)]);
-    return { amigos: L.results.map(x => ({ id: x.id, nome: x.nome, av: x.av, c: x.c, on: x.t && t - x.t < 60000 ? x.e + 1 : 0, ha: x.t ? t - x.t : null })), conv: C.results, resp: R.results };
+      db(`DELETE FROM convites WHERE de = ? AND r > 0 RETURNING para, r`, I),
+      // quem está na mesa ou no app agora, só para quem é do mesmo grupo
+      db(`SELECT s.uid, s.e FROM membros a JOIN membros b ON b.gid = a.gid JOIN vistos s ON s.uid = b.uid WHERE a.uid = ? AND a.gid = ? AND s.t > ? AND s.e <> 10`, I, q('g') || '', t - 45000)]);
+    return { amigos: L.results.map(x => ({ id: x.id, nome: x.nome, av: x.av, c: x.c, on: x.t && x.e < 10 && t - x.t < 60000 ? x.e + 1 : 0, ha: x.t && x.e < 10 ? t - x.t : null })), conv: C.results, resp: R.results, pres: P.results.map(x => [x.uid, x.e % 10]) };
   }
   if (rota === 'POST /a') {
     logado(); const b = await corpo(req), I = eu.id, x = String(b.x || '');
@@ -192,8 +194,8 @@ const Motor = (() => {
         }
         linhas.push({ n, b: ev.b, e: ev.e, emb, v: Object.fromEntries(vale.map(x => [x.id, [x.ult, x.pts]])) }); andar = true;
         for (const x of vale) if (x.pts >= p.cfg.limite) { x.estouros++; x.estado = p.cfg.voltas >= 0 && x.voltas >= p.cfg.voltas ? 'fora' : 'estourado'; }
-      } else if (ev.t === 'v') { j[ev.j].pts = Math.max(...dentro().map(x => x.pts)); j[ev.j].voltas++; j[ev.j].estado = 'dentro'; linhas.push({ de: ev.j, txt: 'volta ' + j[ev.j].pts }); }
-      else if (ev.t === 'n') { const x = j[ev.j]; x.pts = Math.max(...dentro().map(y => y.pts)); x.estado = 'dentro'; x.saiu = false; linhas.push({ de: ev.j, txt: 'entra ' + x.pts }); }
+      } else if (ev.t === 'v') { j[ev.j].pts = Math.max(...dentro().map(x => x.pts)); j[ev.j].voltas++; j[ev.j].estado = 'dentro'; linhas.push({ de: ev.j, txt: 'volta com ' + Math.max(0, p.cfg.limite - j[ev.j].pts) }); }
+      else if (ev.t === 'n') { const x = j[ev.j]; x.pts = Math.max(...dentro().map(y => y.pts)); x.estado = 'dentro'; x.saiu = false; linhas.push({ de: ev.j, txt: 'entra com ' + Math.max(0, p.cfg.limite - x.pts) }); }
       else if (ev.t === 'l') { j[ev.j].estado = 'fora'; j[ev.j].saiu = true; linhas.push({ de: ev.j, txt: 'foi embora' }); }
       else if (ev.t === 's') j[ev.j].estado = 'fora';
       else if (ev.t === 'e') { emb = ev.j; andar = false; }
@@ -235,7 +237,9 @@ const Motor = (() => {
     const soMesa = () => mesa || erro('Só quem abriu a mesa pode fazer isso');
     const aberta = () => { if (!p || p.fim) erro('A partida já terminou'); return calc(p); };
     const soMinhaMesa = () => { if (!M) erro('Essa mesa não existe mais'); if (M.dono !== pid && !dono && !mesa) erro('Só quem criou a mesa pode fazer isso'); };
-    const livre = id => { const o = S.mesas.find(x => x !== M && (viva(x) ? calc(x.partida).lista.some(y => y.id === id && y.estado !== 'fora') : x.lug.includes(id))); if (o && viva(o)) erro(S.jog.find(x => x.id === id).nome + ' está jogando na ' + o.nome); if (o) o.lug = o.lug.filter(x => x !== id); };
+    // partida largada (2 h sem rodada no online, 6 h com baralho) não prende ninguém; sala online vazia some
+    const vazia = x => { if (x.on && !viva(x) && !x.lug.length) S.mesas = S.mesas.filter(y => y !== x); };
+    const livre = id => { const o = S.mesas.find(x => x !== M && (viva(x) ? calc(x.partida).lista.some(y => y.id === id && y.estado !== 'fora') : x.lug.includes(id))); if (o && viva(o) && t - (o.t || o.partida.ini) > (o.partida.on ? 72e5 : 216e5)) o.partida = null; if (o && viva(o)) erro(S.jog.find(x => x.id === id).nome + ' está jogando na ' + o.nome); if (o) { o.lug = o.lug.filter(x => x !== id); vazia(o); } };
     const daRodada = () => { const c = aberta(); if (op.r !== c.rodada) erro('Essa rodada já foi fechada'); if (c.pend.length) erro('Falta decidir quem volta'); return c; };
     const joga = c => { if (!c.j[op.j] || c.j[op.j].estado !== 'dentro') erro('Esse jogador não está na rodada'); if (!mesa && S.disp[pid] !== op.j) erro('Cada um lança as próprias cartas'); };
     switch (op.o) {
@@ -250,18 +254,18 @@ const Motor = (() => {
       case 'excluir': { soDono(); const x = S.jog.find(y => y.id === op.j); if (!x) erro('Jogador não encontrado'); if (S.mesas.some(m => viva(m) && calc(m.partida).lista.some(y => y.id === op.j && y.estado !== 'fora'))) erro(x.nome + ' está numa partida'); S.mesas.forEach(m => m.lug = m.lug.filter(y => y !== op.j)); if (x.antigas || S.hist.some(h => op.j in h.j) || S.mesas.some(m => m.partida && m.partida.jog.includes(op.j)) || S.disp[pid] === op.j) x.off = true; else { S.jog = S.jog.filter(y => y !== x); for (const k in S.disp) if (S.disp[k] === op.j) delete S.disp[k]; } break; }
       case 'grupo': soDono(); S.nome = txt(op.nome, 40) || S.nome; break;
       case 'regras': soDono(); S.regras = txt(op.txt, 3000); break;
-      case 'mesa': { const nome = txt(op.nome, 24); if (!nome) erro('Dê um nome para a mesa'); if (!idOk(op.m) || M) erro('Pedido inválido'); if (S.mesas.length >= 12) erro('São no máximo 12 mesas'); if (S.mesas.some(x => x.nome.toLowerCase() === nome.toLowerCase())) erro('Já tem uma ' + nome); S.mesas.push({ id: op.m, nome, dono: pid, lug: [], partida: null }); break; }
+      case 'mesa': { const nome = txt(op.nome, 24); if (!nome) erro('Dê um nome para a mesa'); if (!idOk(op.m) || M) erro('Pedido inválido'); S.mesas = S.mesas.filter(x => !x.on || viva(x) || t - (x.t || 0) < 216e5); if (S.mesas.length >= 12) erro('São no máximo 12 mesas'); if (S.mesas.some(x => x.nome.toLowerCase() === nome.toLowerCase())) erro('Já tem uma ' + nome); S.mesas.push({ id: op.m, nome, dono: pid, lug: [], partida: null, t, ...(op.on ? { on: 1 } : {}) }); break; }
       case 'nomemesa': { soMinhaMesa(); const nome = txt(op.nome, 24); if (!nome) erro('Dê um nome para a mesa'); if (S.mesas.some(x => x !== M && x.nome.toLowerCase() === nome.toLowerCase())) erro('Já tem uma ' + nome); M.nome = nome; break; }
       case 'tirarmesa': soMinhaMesa(); if (viva(M)) erro('Termine ou cancele a partida antes'); S.mesas = S.mesas.filter(x => x !== M); break;
       case 'sentar': { if (!M) erro('Essa mesa não existe mais'); if (viva(M)) erro('A partida já começou'); if (!tem(op.j)) erro('Jogador não encontrado'); if (S.disp[pid] !== op.j) soMinhaMesa(); if (M.lug.includes(op.j)) break; if (M.lug.length >= 12) erro('A mesa está cheia'); livre(op.j); M.lug.push(op.j); break; }
-      case 'levantar': if (!M) erro('Essa mesa não existe mais'); if (S.disp[pid] !== op.j) soMinhaMesa(); M.lug = M.lug.filter(x => x !== op.j); break;
+      case 'levantar': if (!M) erro('Essa mesa não existe mais'); if (S.disp[pid] !== op.j) soMinhaMesa(); M.lug = M.lug.filter(x => x !== op.j); vazia(M); break;
       case 'ordem': { soMinhaMesa(); if (viva(M)) erro('A partida já começou'); const l = [...new Set(op.lug || [])]; if (l.length !== M.lug.length || !l.every(x => M.lug.includes(x))) erro('A mesa mudou. Tente de novo.'); M.lug = l; break; }
       case 'embaralha': { const c = daRodada(); soMesa(); if (!c.j[op.j] || c.j[op.j].estado !== 'dentro') erro('Esse jogador não está na rodada'); p.ev.push({ t: 'e', j: op.j }); break; }
       case 'iniciar': {
-        soMinhaMesa(); if (p && !p.fim) erro('Já tem uma partida aberta'); const jog = [...new Set(op.jog || [])];
+        if (!(M && M.on && M.lug.includes(S.disp[pid]))) soMinhaMesa(); if (p && !p.fim) erro('Já tem uma partida aberta'); const jog = [...new Set(op.jog || [])];
         if (!idOk(op.p) || S.hist.some(h => h.id === op.p)) erro('Pedido inválido'); if (jog.length < 2 || jog.length > 12 || !jog.every(tem)) erro('Escolha de 2 a 12 jogadores');
         if (op.com && !jog.includes(op.com)) erro('Quem começa precisa estar na mesa'); if (op.on && jog.length > 8) erro('Online cabem até 8 na mesa'); jog.forEach(livre); if (p) S.hist.filter(h => h.id === p.id && h.k).forEach(apurar); S.cfg = limparCfg(op.cfg);
-        const so = op.com && !op.roda ? null : sortear(op.id, jog), roda = op.roda ? so.ordem : jog, com = op.com || so.ordem[0]; M.lug = roda; M.partida = { id: op.p, dono: pid, ini: t, cfg: S.cfg, jog: roda, emb: roda[(roda.indexOf(com) - 1 + roda.length) % roda.length], sort: so && { c: so.c, com, roda: !!op.roda }, ev: [], lanc: {}, b: null, e: null, fim: null, venc: null, ...(op.on ? { on: 1 } : {}) }; break;
+        const so = op.com && !op.roda ? null : sortear(op.id, jog), roda = op.roda ? so.ordem : jog, com = op.com || so.ordem[0]; M.lug = roda; M.partida = { id: op.p, dono: pid, ini: t, cfg: S.cfg, jog: roda, emb: roda[(roda.indexOf(com) - 1 + roda.length) % roda.length], sort: so && { c: so.c, com, roda: !!op.roda }, ev: [], lanc: {}, b: null, e: null, fim: null, venc: null, ...(op.on ? { on: 1 } : {}) }; if (op.on) M.on = 1; break;
       }
       case 'lancar': { const c = daRodada(); joga(c); if (!maoOk(op.cartas)) erro('Confira as cartas'); p.lanc[op.j] = op.cartas; if (p.b === op.j) p.b = p.e = null; break; }
       case 'limpar': { const c = daRodada(); joga(c); delete p.lanc[op.j]; if (p.b === op.j) p.b = p.e = null; break; }
@@ -277,11 +281,20 @@ const Motor = (() => {
       case 'apurar': { const h = S.hist.find(x => x.id === op.p); if (!h || !h.k) erro('Essa votação já fechou'); if (!dono && h.d !== pid) erro('Só quem abriu a mesa pode fazer isso'); apurar(h); break; }
       case 'medalha': { soDono(); const n = txt(op.n, 24), q = S.med = S.med || {}; if (!n) erro('Dê um nome para a medalha'); if (!/^[a-z][a-z0-9]{2,23}$/.test(op.k || '') || op.k in {}) erro('Pedido inválido'); if (!q[op.k] && Object.keys(q).length >= 40) erro('São no máximo 40 medalhas'); q[op.k] = { e: txt(op.e, 8) || '🏅', n, f: txt(op.f, 24) || n, d: txt(op.d, 70), off: !!op.off }; break; }
       case 'genero': { const x = S.jog.find(y => y.id === op.j); if (!x || !dono && S.disp[pid] !== op.j) erro('Só o próprio jogador ou o dono do grupo'); x.g = op.g === 'f' ? 'f' : 'm'; break; }
+      // sala online: cada um senta por si, do próprio celular
+      case 'modomesa': soMinhaMesa(); if (viva(M)) erro('A partida já começou'); M.on = op.on ? 1 : 0; if (M.on) M.lug = M.lug.filter(x => x === S.disp[pid]); break;
+      // sair por conta própria: a partida segue com os outros; com só dois, quem fica vence, ou ela some se ninguém fechou rodada
+      case 'largar': {
+        const c = aberta(), eu = S.disp[pid], x = c.j[eu]; if (!x || x.estado !== 'dentro') erro('Você não está nesta partida'); if (c.pend.length) erro('Falta decidir quem volta');
+        delete p.lanc[eu]; if (p.b === eu) p.b = p.e = null; M.lug = M.lug.filter(y => y !== eu); const f = c.dentro.filter(y => y.id !== eu);
+        if (f.length > 1) p.ev.push({ t: 'l', j: eu }); else if (c.feitas) { p.venc = f[0].id; acertarFim(S, M, t); } else M.partida = null;
+        if (mesa) p.dono = Object.keys(S.disp).find(k => f.some(y => y.id === S.disp[k])) || pid; break;
+      }
       case 'cancelar': if (!p || p.fim) erro('Nenhuma partida aberta'); if (!mesa && !dono) erro('Só quem abriu a mesa pode fazer isso'); M.partida = null; break;
       case 'assumir': aberta(); p.dono = pid; break;
       default: erro('Pedido inválido');
     }
-    S.ops.push(op.id); if (S.ops.length > 80) S.ops.shift();
+    if (M) M.t = t; S.ops.push(op.id); if (S.ops.length > 80) S.ops.shift();
     return S;
   }
   // de/ate em milissegundos; "antigas" só entram no placar de todos os tempos
@@ -346,7 +359,8 @@ const Mesa = (() => {
   function jogar(H, j, o, t, rnd, E) {
     if (H.fim) erro('Essa rodada já acabou'); if (!H.ord.includes(j)) erro('Você não está nesta rodada'); const minha = H.vez === j, joga = () => { if (!minha) erro('Ainda não é a sua vez'); if (H.fase !== 'joga') erro('Compre uma carta primeiro'); }, compra = () => { if (!minha) erro('Ainda não é a sua vez'); if (H.fase !== 'compra') erro('Você já comprou'); };
     const topo = H.lixo[H.lixo.length - 1], pegar = () => { if (!topo) erro('O lixo está vazio'); if (topo === X) erro('Coringa do lixo ninguém pega'); if (H.maos[j].length < 2) erro('Com uma carta só, não pode pegar do lixo'); if (H.de === j) erro('Essa carta foi você que jogou'); };
-    if (o.a === 'auto') { if (minha || t - H.t < PARADO) erro('Espere mais um pouco'); const d = H.vez; if (H.foto) voltar(H, d); if (H.fase === 'compra') comprar(H, d, rnd); const m = H.maos[d], c = H.nova && H.nova !== X ? H.nova : m.filter(y => y !== X).sort((a, b) => val(b) - val(a))[0] || X; H.mex = 0; usar(H, d, [c]); H.lixo.push(c); H.de = d; anota(H, d, 'auto', { c }); if (!H.maos[d].length) bateu(H, d, E, [], c); else virar(H, t); return H; }
+    if (o.a === 'auto') { const d = H.vez, au = H.aus = H.aus || {}; if (minha || t - H.t < (au[d] ? 8000 : PARADO)) erro('Espere mais um pouco'); au[d] = 1; if (H.foto) voltar(H, d); if (H.fase === 'compra') comprar(H, d, rnd); const m = H.maos[d], c = H.nova && H.nova !== X ? H.nova : m.filter(y => y !== X).sort((a, b) => val(b) - val(a))[0] || X; H.mex = 0; usar(H, d, [c]); H.lixo.push(c); H.de = d; anota(H, d, 'auto', { c }); if (!H.maos[d].length) bateu(H, d, E, [], c); else virar(H, t); return H; }
+    if (H.aus) delete H.aus[j];
     if (o.a === 'comprar') { compra(); comprar(H, j, rnd); }
     else if (o.a === 'lixo') { compra(); pegar(); foto(H, j); H.lixo.pop(); H.maos[j].push(topo); H.deve = [topo]; H.nova = topo; H.fase = 'joga'; H.mex = 0; anota(H, j, 'lixo', { c: topo }); }
     else if (o.a === 'voltar') { joga(); if (!H.foto) erro('Nada para desfazer'); if (H.foto.f === 'compra') H.log.pop(); voltar(H, j); }
@@ -365,6 +379,6 @@ const Mesa = (() => {
   // alguém foi embora no meio: as cartas vão para o fundo do monte
   function sair(H, j, t) { if (H.vez === j) { if (H.foto) voltar(H, j); virar(H, t); } H.monte.unshift(...H.maos[j]); delete H.maos[j]; H.ord = H.ord.filter(x => x !== j); if (H.de === j) H.de = null; }
   // o que cada celular pode saber: só a própria mão
-  function ver(H, j) { const eu = H.vez === j; return { p: H.p, r: H.r, ord: H.ord, vez: H.vez, fase: H.fase, monte: H.monte.length, lixo: H.lixo.slice(-1), nl: H.lixo.length, jogos: H.jogos, qt: Object.fromEntries(H.ord.map(x => [x, H.maos[x].length])), mao: H.maos[j] || null, de: H.de, log: H.log, chat: H.chat || [], t: H.t, fim: H.fim, deve: eu ? H.deve : [], nova: eu ? H.nova : null, volta: eu && !!H.foto && (H.mex || H.foto.f === 'compra') ? 1 : 0 }; }
+  function ver(H, j) { const eu = H.vez === j; return { p: H.p, r: H.r, ord: H.ord, vez: H.vez, fase: H.fase, monte: H.monte.length, lixo: H.lixo.slice(-1), nl: H.lixo.length, jogos: H.jogos, qt: Object.fromEntries(H.ord.map(x => [x, H.maos[x].length])), mao: H.maos[j] || null, de: H.de, log: H.log, chat: H.chat || [], t: H.t, aus: H.aus || {}, fim: H.fim, deve: eu ? H.deve : [], nova: eu ? H.nova : null, volta: eu && !!H.foto && (H.mex || H.foto.f === 'compra') ? 1 : 0 }; }
   return { R, N, X, MAX, PARADO, num, nai, val, baralho, tirar, montar, juntar, lugar, dar, jogar, falar, sair, ver };
 })();

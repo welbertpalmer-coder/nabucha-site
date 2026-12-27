@@ -62,15 +62,17 @@ async function rotas(req, env, u) {
     Motor.aplicar(S, { id: 'inicio', o: 'jogador', j: 'j' + eu.id.slice(1), nome: eu.nome, av: eu.av, c: eu.c, sou: 1 }, eu.id, t);
     await env.DB.batch([db(`INSERT INTO grupos VALUES (?,?,1,?,?)`, id, chave, JSON.stringify(S), t), db(`INSERT INTO membros VALUES (?,?)`, eu.id, id)]); return { id, chave, v: 1, eu: eu.id, g: publico(S) };
   }
-  // amigos: quem já dividiu um grupo com a pessoa. e: 0 no app, 1 na mesa, 2 jogando; some da lista de online depois de 1 minuto sem sinal
+  // amigos: quem já dividiu um grupo com a pessoa. e: 0 no app, 1 na mesa, 2 jogando, +10 para quem prefere aparecer offline; some da lista de online depois de 1 minuto sem sinal
   if (rota === 'GET /a') {
     logado(); const q = k => u.searchParams.get(k), I = eu.id;
     if (q('n')) await db(`INSERT OR IGNORE INTO amigos SELECT DISTINCT a.uid, b.uid, 0 FROM membros a JOIN membros b ON b.gid = a.gid WHERE a.uid = ? AND b.uid <> a.uid`, I).run();
-    const [, L, C, R] = await env.DB.batch([q('oc') ? db(`DELETE FROM vistos WHERE uid = ?`, I) : db(`INSERT INTO vistos VALUES (?,?,?) ON CONFLICT(uid) DO UPDATE SET t = excluded.t, e = excluded.e`, I, t, Math.min(2, Math.max(0, q('e') | 0))),
+    const [, L, C, R, P] = await env.DB.batch([q('sai') ? db(`UPDATE vistos SET t = ? WHERE uid = ?`, t - 60000, I) : db(`INSERT INTO vistos VALUES (?,?,?) ON CONFLICT(uid) DO UPDATE SET t = excluded.t, e = excluded.e`, I, t, Math.min(2, Math.max(0, q('e') | 0)) + (q('oc') ? 10 : 0)),
       db(`SELECT u.id, u.nome, u.av, u.c, v.t, v.e FROM amigos a JOIN usuarios u ON u.id = a.com LEFT JOIN vistos v ON v.uid = u.id WHERE a.uid = ? AND a.fora = 0 LIMIT 200`, I),
       db(`SELECT c.de, c.gid, c.m, c.t, u.nome, u.av, u.c, g.chave, json_extract(g.dados, '$.nome') AS grupo FROM convites c JOIN usuarios u ON u.id = c.de JOIN grupos g ON g.id = c.gid WHERE c.para = ? AND c.r = 0 AND c.t > ?`, I, t - 180000),
-      db(`DELETE FROM convites WHERE de = ? AND r > 0 RETURNING para, r`, I)]);
-    return { amigos: L.results.map(x => ({ id: x.id, nome: x.nome, av: x.av, c: x.c, on: x.t && t - x.t < 60000 ? x.e + 1 : 0, ha: x.t ? t - x.t : null })), conv: C.results, resp: R.results };
+      db(`DELETE FROM convites WHERE de = ? AND r > 0 RETURNING para, r`, I),
+      // quem está na mesa ou no app agora, só para quem é do mesmo grupo
+      db(`SELECT s.uid, s.e FROM membros a JOIN membros b ON b.gid = a.gid JOIN vistos s ON s.uid = b.uid WHERE a.uid = ? AND a.gid = ? AND s.t > ? AND s.e <> 10`, I, q('g') || '', t - 45000)]);
+    return { amigos: L.results.map(x => ({ id: x.id, nome: x.nome, av: x.av, c: x.c, on: x.t && x.e < 10 && t - x.t < 60000 ? x.e + 1 : 0, ha: x.t && x.e < 10 ? t - x.t : null })), conv: C.results, resp: R.results, pres: P.results.map(x => [x.uid, x.e % 10]) };
   }
   if (rota === 'POST /a') {
     logado(); const b = await corpo(req), I = eu.id, x = String(b.x || '');
